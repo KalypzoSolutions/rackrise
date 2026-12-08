@@ -34,13 +34,14 @@ Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server 
 - [x] Balancing Strom: Kundenpreise verdoppelt, Mini-VPS 12 €/Woche (D-009)
 
 ## Phase 3: Greybox in Godot (M1 spielbar)
-- [ ] Garage als grauer Raum mit Werkbank, Regal und Admin-PC
-- [ ] Inventar mit Startteilen (fest, noch kein Markt)
-- [ ] Werkbank-Ansicht: Teile auf Steckplätze ziehen, ausbauen
-- [ ] Server ins Regal stellen und einschalten
-- [ ] Admin-PC: Konsolen-Fenster mit Eingabe, Verlauf, Tab-Vervollständigung
-- [ ] Postfach mit der einen Kundenanfrage, annehmen, bereitstellen
-- [ ] HUD: Geld, Datum, Ruf
+- [x] Garage als grauer Raum mit Werkbank, Regal und Admin-PC; Ego-Steuerung (WASD, Maus, E benutzen)
+- [x] Inventar mit Startteilen (fest, noch kein Markt)
+- [x] Werkbank als Fenster: Teile per Klick ein- und ausbauen, Werte und Fehlergründe sehen
+- [ ] Werkbank-Nahansicht in 3D mit Ziehen auf Steckplätze (D-004), sobald es Modelle gibt (`docs/MODELLE.md`)
+- [x] Server einschalten; fertige Server stehen im Regal, LED zeigt den Zustand (rot aus, gelb kein System/Neustart, grün läuft)
+- [x] Admin-PC: Konsolen-Fenster mit Eingabe, Verlauf, Tab-Vervollständigung; Server-Liste mit Klick-Weg
+- [x] Postfach mit der einen Kundenanfrage, annehmen, bereitstellen
+- [x] HUD: Geld, Datum, Uhrzeit, Ruf, Wochenabrechnung als Einblendung
 - [ ] Speichern und Laden
 
 ## Phase 4: M1 abschließen
