@@ -70,10 +70,11 @@ public sealed partial class Game
     private ActionResult BuyAt(Listing listing, decimal price)
     {
         if (!_listings.Contains(listing)) return ActionResult.Fail("Schon verkauft. An einen Typen namens Kevin.");
-        if (!Wallet.TrySpend(price))
+        if (!Wallet.TrySpend(price, $"Bitbasar: {listing.Part.Name} von {listing.Seller}"))
             return ActionResult.Fail($"Zu wenig Geld: Das würde über die Dispo-Grenze von {Tuning.OverdraftLimitEuro} € gehen.");
         _listings.Remove(listing);
         _deliveries.Add(new Delivery(listing.Part, Clock.Day + Tuning.DeliveryDays, listing.Seller));
+        _purchases.Add(new Purchase(listing.Id, listing.Part.Name, price, listing.Seller, Clock.Day, Clock.Day + Tuning.DeliveryDays));
         MarketVersion++;
         return ActionResult.Success;
     }
@@ -117,7 +118,7 @@ public sealed partial class Game
     {
         if (part.IsBroken) return ActionResult.Fail("Kaputtes kauft keiner. Ab zum Wertstoffhof (2 €).");
         if (!Inventory.Remove(part)) return ActionResult.Fail("Das Teil liegt nicht im Lager.");
-        Wallet.Earn(SellPrice(part));
+        Wallet.Earn(SellPrice(part), $"Schrotti kauft: {part.Name}");
         MarketVersion++;
         return ActionResult.Success;
     }
@@ -127,7 +128,7 @@ public sealed partial class Game
     {
         if (!DealerOpen) return ActionResult.Fail($"Die Blechbude verkauft erst ab Ruf {Tuning.ReputationDealer} an dich.");
         if (!DealerOffers.Contains(entry)) return ActionResult.Fail("Das hat die Blechbude (noch) nicht.");
-        if (!Wallet.TrySpend(DealerPrice(entry)))
+        if (!Wallet.TrySpend(DealerPrice(entry), $"Blechbude: {entry.Name}"))
             return ActionResult.Fail($"Zu wenig Geld: Das würde über die Dispo-Grenze von {Tuning.OverdraftLimitEuro} € gehen.");
         Inventory.Add(entry.Create(100));
         MarketVersion++;

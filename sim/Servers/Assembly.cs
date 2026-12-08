@@ -1,0 +1,98 @@
+using RackRise.Sim.Parts;
+
+namespace RackRise.Sim.Servers;
+
+/// <summary>
+/// Schrauben, Hebel und Kabel je Teil (docs/features/server-assembly/design.md, Regeln 9–11, D-015).
+/// Jeder Schritt hat eine feste Kennung. „Erledigt“ heißt: festgeschraubt, eingesteckt, geschlossen, aufgetragen.
+/// </summary>
+public static class Assembly
+{
+    // Gehäuse
+    public const string Panel = "panel";
+    public const string PanelScrew = "panel_screw_";
+
+    // Mainboard
+    public const string IoShield = "io_shield";
+    public const string Screw = "screw_";
+    public const string Frontpanel = "cable_frontpanel";
+
+    // CPU
+    public const string Lever = "lever";
+    public const string Paste = "paste";
+    public const string Cooler = "cooler";
+    public const string CoolerScrew = "cooler_screw_";
+    public const string CpuFan = "cable_cpu_fan";
+
+    // Platte
+    public const string SataData = "cable_sata_data";
+    public const string SataPower = "cable_sata_power";
+
+    // Netzteil
+    public const string Atx24 = "cable_atx24";
+    public const string Cpu8 = "cable_cpu8";
+
+    public const int PanelScrews = 2;
+    public const int CoolerScrews = 4;
+    public const int DriveScrews = 4;
+    public const int PsuScrews = 4;
+    public const int NicScrews = 1;
+
+    /// <summary>Board-Schrauben je Formfaktor (4–6).</summary>
+    public static int BoardScrews(FormFactor formFactor) => formFactor switch
+    {
+        FormFactor.MiniItx => 4,
+        FormFactor.MicroAtx => 5,
+        _ => 6,
+    };
+
+    /// <summary>Alle Schritte, die ein Teil in diesem Gehäuse braucht, in Einbau-Reihenfolge.</summary>
+    public static IReadOnlyList<string> StepsFor(Part part, Chassis? chassis) => part switch
+    {
+        Chassis => [Panel, .. Numbered(PanelScrew, PanelScrews)],
+        Motherboard b => [IoShield, .. Numbered(Screw, BoardScrews(b.FormFactor)), Frontpanel],
+        Cpu => [Lever, Paste, Cooler, .. Numbered(CoolerScrew, CoolerScrews), CpuFan],
+        Drive when chassis?.HotSwap == true => [], // werkzeuglos im Schlitten, Backplane statt Kabel
+        Drive => [.. Numbered(Screw, DriveScrews), SataData, SataPower],
+        PowerSupply => [.. Numbered(Screw, PsuScrews), Atx24, Cpu8],
+        NetworkCard => [.. Numbered(Screw, NicScrews)],
+        _ => [],
+    };
+
+    private static IEnumerable<string> Numbered(string prefix, int count) => Enumerable.Range(1, count).Select(i => prefix + i);
+
+    public static bool IsScrew(string step) => step.StartsWith(Screw, StringComparison.Ordinal) ||
+                                               step.StartsWith(PanelScrew, StringComparison.Ordinal) ||
+                                               step.StartsWith(CoolerScrew, StringComparison.Ordinal);
+
+    public static bool IsCable(string step) => step.StartsWith("cable_", StringComparison.Ordinal);
+
+    /// <summary>Anzeigename eines Schritts für Hinweise und Sichtprüfung.</summary>
+    public static string Describe(string step) => step switch
+    {
+        Panel => "Seitenteil",
+        IoShield => "I/O-Blende",
+        Frontpanel => "Frontpanel-Kabel (Einschaltknopf)",
+        Lever => "Sockelhebel",
+        Paste => "Wärmeleitpaste",
+        Cooler => "CPU-Kühler",
+        CpuFan => "Lüfterkabel an CPU_FAN",
+        SataData => "SATA-Datenkabel",
+        SataPower => "SATA-Stromkabel",
+        Atx24 => "24-Pin-Stecker",
+        Cpu8 => "8-Pin-CPU-Strom",
+        _ when step.StartsWith(PanelScrew, StringComparison.Ordinal) => "Rändelschraube " + step[PanelScrew.Length..],
+        _ when step.StartsWith(CoolerScrew, StringComparison.Ordinal) => "Kühlerschraube " + step[CoolerScrew.Length..],
+        _ when step.StartsWith(Screw, StringComparison.Ordinal) => "Schraube " + step[Screw.Length..],
+        _ => step,
+    };
+}
+
+/// <summary>Ein offener Schritt an einem Teil (für die Sichtprüfung, Taste F).</summary>
+public sealed record AssemblyIssue(Part Part, string Step)
+{
+    public override string ToString() => $"{Part.Name}: {Assembly.Describe(Step)}";
+}
+
+/// <summary>Wo ein Server gerade ist (Regel 12).</summary>
+public enum ServerLocation { Rack, Workbench, Carried, Floor }

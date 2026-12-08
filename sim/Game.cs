@@ -17,10 +17,11 @@ public sealed partial class Game
 
     public Game(decimal startCash = GameInfo.StartingCashEuro, GameRandom? random = null)
     {
-        Wallet = new Wallet(startCash);
+        Wallet = new Wallet(startCash) { Today = () => Clock.Day };
         Random = random ?? GameRandom.FromTime();
         Clock.WeekEnded += BillWeek;
         Terminal = new Terminal(this);
+        AlertRaised += OnAlertWhileSleeping;
     }
 
     public GameClock Clock { get; } = new();
@@ -44,6 +45,7 @@ public sealed partial class Game
         var game = new Game(GameInfo.StartingCashEuro, seed is { } s ? new GameRandom(s) : null);
         game.Inventory.AddRange(Catalog.StarterKit());
         game.RefreshMarket();
+        game.OfferSideJobs();
         game._inquiries.Add(new Inquiry(
             "Lena (Informatikstudentin)",
             Product.MiniVps,
@@ -53,6 +55,7 @@ public sealed partial class Game
 
     // ---------- Server und Teile ----------
 
+    /// <summary>Neuer Server, der schon im Regal steht und angeschlossen ist (Klick-Weg, Tests, alte Spielstände).</summary>
     public Server AddServer(string name)
     {
         if (_servers.Any(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
@@ -60,6 +63,29 @@ public sealed partial class Game
         var server = new Server(name);
         _servers.Add(server);
         return server;
+    }
+
+    /// <summary>Server, der gerade auf der Werkbank gebaut wird (höchstens einer, Werkbank-Plätze Garage = 1).</summary>
+    public Server? WorkbenchServer => _servers.FirstOrDefault(s => s.Location == ServerLocation.Workbench);
+
+    /// <summary>Neuen Server auf der Werkbank anfangen: noch nicht im Regal, keine Kabel (Zusammenbau Regeln 6, 12, 13).</summary>
+    public ActionResult<Server> StartServerOnWorkbench(string? name = null)
+    {
+        if (WorkbenchServer is { } busy) return ActionResult<Server>.Fail($"Auf der Werkbank liegt schon {busy.Name}.");
+        name ??= NextServerName();
+        if (FindServer(name) is not null) return ActionResult<Server>.Fail($"Es gibt schon einen Server namens {name}.");
+        var server = AddServer(name);
+        server.Location = ServerLocation.Workbench;
+        server.PowerConnected = false;
+        server.NetworkConnected = false;
+        return ActionResult<Server>.Success(server);
+    }
+
+    /// <summary>Freier Name kisteN.</summary>
+    public string NextServerName()
+    {
+        for (var i = 1; ; i++)
+            if (FindServer($"kiste{i}") is null) return $"kiste{i}";
     }
 
     /// <summary>IP-Adresse im Garagen-Netz. Der Admin-PC hat <see cref="AdminPcAddress"/>.</summary>
@@ -70,20 +96,29 @@ public sealed partial class Game
     public Server? FindServer(string name) =>
         _servers.FirstOrDefault(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Teil aus dem Inventar in den Server einbauen.</summary>
-    public ActionResult InstallPart(Server server, Part part)
+    /// <summary>
+    /// Teil aus dem Inventar in den Server einbauen. <paramref name="handsOn"/>: wie an der Werkbank, Schrauben und Kabel
+    /// fehlen danach noch (Zusammenbau Regel 9); sonst fertig verschraubt.
+    /// </summary>
+    public ActionResult InstallPart(Server server, Part part, bool handsOn = false)
     {
         if (!Inventory.Contains(part)) return ActionResult.Fail("Das Teil liegt nicht im Inventar.");
-        var result = server.TryInstall(part);
+        if (handsOn && server.Location is not ServerLocation.Workbench && !(part is Drive && server.Chassis?.HotSwap == true))
+            return ActionResult.Fail("Schrauben geht nur an der Werkbank.");
+        var result = server.TryInstall(part, handsOn);
         if (result.Ok) Inventory.Remove(part);
         return result;
     }
 
     /// <summary>Teil aus dem Server ausbauen und ins Inventar legen.</summary>
-    public ActionResult RemovePart(Server server, Part part)
+    public ActionResult RemovePart(Server server, Part part, bool handsOn = false)
     {
-        var result = server.TryRemove(part);
-        if (result.Ok) Inventory.Add(part);
+        var result = server.TryRemove(part, handsOn);
+        if (result.Ok)
+        {
+            Inventory.Add(part);
+            if (server.Location == ServerLocation.Workbench && !server.Parts.Any()) _servers.Remove(server); // leere Werkbank
+        }
         return result;
     }
 
@@ -91,7 +126,7 @@ public sealed partial class Game
     {
         if (!server.IsPoweredOn) return ActionResult.Fail("Der Server ist aus.");
         if (server.Job is not null) return ActionResult.Fail($"Der Server ist beschäftigt: {server.Job.Description}.");
-        server.Job = new ServerJob(kind, argument, seconds);
+        server.Job = new ServerJob(kind, argument, seconds * WorkFactor);
         return ActionResult.Success;
     }
 
@@ -113,24 +148,71 @@ public sealed partial class Game
 
     // ---------- Kunden ----------
 
+    /// <summary>Lässt sich die Anfrage annehmen? Cluster brauchen genug freie Server (Kunden, Edge cases).</summary>
+    public ActionResult CanAccept(Inquiry inquiry)
+    {
+        if (!_inquiries.Contains(inquiry)) return ActionResult.Fail("Diese Anfrage gibt es nicht (mehr).");
+        if (inquiry.Product.ServerCount > 1)
+        {
+            var free = _servers.Count(s => s.IsComplete && !ContractsOn(s).Any());
+            if (free < inquiry.Product.ServerCount)
+                return ActionResult.Fail($"Braucht {inquiry.Product.ServerCount} freie Server. Du hast {free}.");
+        }
+        return ActionResult.Success;
+    }
+
     public Contract AcceptInquiry(Inquiry inquiry)
     {
-        if (!_inquiries.Remove(inquiry)) throw new InvalidOperationException("Diese Anfrage gibt es nicht (mehr).");
+        var check = CanAccept(inquiry);
+        if (!check.Ok) throw new InvalidOperationException(check.Reason);
+        _inquiries.Remove(inquiry);
         var contract = new Contract(inquiry.CustomerName, inquiry.Product, Clock.TotalDays, inquiry.DurationWeeks);
         _contracts.Add(contract);
         return contract;
     }
 
     public IEnumerable<Contract> ContractsOn(Server server) =>
-        _contracts.Where(c => c.Status == ContractStatus.Active && ReferenceEquals(c.Server, server));
+        _contracts.Where(c => c.Status == ContractStatus.Active && c.Servers.Contains(server));
 
     public int FreeRamGb(Server server) => server.RamGb - ContractsOn(server).Sum(c => c.Product.Dedicated ? server.RamGb : c.Product.RamGb);
+
     public int FreeStorageGb(Server server) => server.StorageGb - ContractsOn(server).Sum(c => c.Product.Dedicated ? server.StorageGb : c.Product.StorageGb);
-    public double AllocatedCores(Server server) => ContractsOn(server).Sum(CoresOf);
+    public double AllocatedCores(Server server) => ContractsOn(server).Sum(c => CoresOn(c, server));
+
+    /// <summary>Firmen-Cluster auf mehreren Servern bereitstellen: jeder dediziert, alle verschieden (Kunden Regel 10).</summary>
+    public ActionResult Provision(Contract contract, IReadOnlyList<Server> servers)
+    {
+        if (contract.Product.ServerCount <= 1) return servers.Count == 1 ? Provision(contract, servers[0]) : ActionResult.Fail("Dieser Kunde braucht genau einen Server.");
+        if (contract.Status != ContractStatus.WaitingForProvisioning)
+            return ActionResult.Fail("Dieser Auftrag wartet nicht auf Bereitstellung.");
+        if (servers.Distinct().Count() != contract.Product.ServerCount)
+            return ActionResult.Fail($"Der Cluster braucht {contract.Product.ServerCount} verschiedene Server.");
+        foreach (var server in servers)
+        {
+            var check = CheckDedicated(server);
+            if (!check.Ok) return check;
+        }
+
+        contract.Servers.Clear();
+        contract.Servers.AddRange(servers);
+        contract.Status = ContractStatus.Active;
+        contract.TermStartDay = Clock.TotalDays;
+        return ActionResult.Success;
+    }
+
+    private ActionResult CheckDedicated(Server server)
+    {
+        if (!server.IsPoweredOn) return ActionResult.Fail($"{server.Name} ist aus.");
+        if (!server.OsInstalled) return ActionResult.Fail($"Auf {server.Name} ist noch kein System installiert (install-os).");
+        if (ContractsOn(server).Any()) return ActionResult.Fail($"Auf {server.Name} laufen schon Kunden. Der Cluster will jeden Server für sich.");
+        return ActionResult.Success;
+    }
 
     /// <summary>Kunden auf einem Server bereitstellen. Kerne dürfen überbucht werden, RAM und Speicher nicht.</summary>
     public ActionResult Provision(Contract contract, Server server)
     {
+        if (contract.Product.ServerCount > 1)
+            return ActionResult.Fail($"Ein Cluster braucht {contract.Product.ServerCount} Server auf einmal.");
         if (contract.Status != ContractStatus.WaitingForProvisioning)
             return ActionResult.Fail("Dieser Auftrag wartet nicht auf Bereitstellung.");
         if (!server.IsPoweredOn) return ActionResult.Fail($"{server.Name} ist aus.");
@@ -146,7 +228,8 @@ public sealed partial class Game
         if (FreeStorageGb(server) < contract.Product.StorageGb)
             return ActionResult.Fail($"Zu wenig freier Speicher auf {server.Name} ({FreeStorageGb(server)} GB frei, {contract.Product.StorageGb} GB nötig).");
 
-        contract.Server = server;
+        contract.Servers.Clear();
+        contract.Servers.Add(server);
         contract.Status = ContractStatus.Active;
         contract.TermStartDay = Clock.TotalDays;
         if (contract.Product.Dedicated) contract.WeeklyPriceEuro = Product.DedicatedPrice(server.Cores);
@@ -161,6 +244,7 @@ public sealed partial class Game
         DeliverParts();
         RefreshMarket();
         OnInquiryHour();
+        OfferSideJobs();
     }
 
     /// <summary>Spiel um <paramref name="realSeconds"/> Echtzeit weiterlaufen lassen. Pausiert läuft nichts weiter.</summary>
@@ -196,12 +280,8 @@ public sealed partial class Game
                 server.Job = null;
                 CompleteJob(server, job);
             }
-            if (server.IsPoweredOn)
-            {
-                var kwh = server.LoadWatts * GameClock.ToGameHours(seconds) / 1000;
-                _electricityThisWeek += (decimal)kwh * Tuning.ElectricityEuroPerKwh;
-            }
         }
+        SimulatePower(seconds);
 
         var now = Clock.TotalDays;
         ExpireInquiries(now + seconds / Tuning.RealSecondsPerDay);
@@ -262,8 +342,8 @@ public sealed partial class Game
         credits = decimal.Round(credits, 2);
         _electricityThisWeek = 0;
 
-        Wallet.Earn(income - credits);
-        Wallet.Charge(electricity);
+        if (income - credits > 0) Wallet.Earn(income - credits, $"Kunden Woche {week}" + (credits > 0 ? $" (abzgl. {credits:0.00} € Gutschrift)" : ""));
+        Wallet.Charge(electricity, $"Stadtwerke: Strom Woche {week}");
         Reputation.Change(repChange);
 
         LastStatement = new WeeklyStatement(week, income, credits, electricity, repChange, cancelled);

@@ -91,4 +91,109 @@ public static class Tuning
     public const string MonitoringPackage = "node-exporter";
     public const double SlaAlertBufferPercent = 1;
     public const int MaxAlerts = 50;
+    public const double TemperatureAlertCelsius = 40;
+    public const double PowerAlertPercent = 90;
+    public const int HistoryHours = 24;
+
+    // docs/features/customers/design.md, Regel 10 (Firmen-Cluster)
+    public const int ClusterServers = 3;
+    public const decimal ClusterEuroPerWeek = 250m;
+    public const double ClusterSlaPercent = 99.5;
+    public const int ClusterWeeks = 12;
+
+    // docs/features/power-heat/design.md
+    public const int FuseLimitWatts = 3000;
+    public const int AdminPcWatts = 150;
+    public const int CoffeeBrewWatts = 1000;
+    public const int FanWatts = 50;
+    public const int AirConditionerWatts = 900;
+    public const double OutsideCelsius = 20;
+    public const double CelsiusPer100Watts = 0.6;
+    public const double DoorCoolingCelsius = 5;
+    public const double FanCoolingCelsius = 3;
+    public const double AirConditionerCoolingCelsius = 10;
+    public const decimal FanEuro = 80m;
+    public const decimal AirConditionerEuro = 400m;
+    public const double HotWearCelsius = 35;
+    public const double HotWearFactor = 2;
+    public const double ThrottleCelsius = 45;
+    public const double ThrottleLoadFactor = 1.5;
+    public const double ShutdownCelsius = 55;
+
+    // docs/features/coffee/design.md
+    public const double EnergyStart = 100;
+    public const double EnergyDrainSecondsPerPoint = 10;
+    public const double CoffeeBrewSeconds = 10;
+    public const double CoffeeEnergy = 35;
+    public const decimal CoffeeEuro = 0.5m;
+    public const int CupsBeforeJitter = 4;
+    public const double JitterGameHours = 1;
+    public const double TiredBelow = 30;
+    public const double TiredFactor = 1.5;
+    public const double PassOutDays = 0.25;
+    public const double EnergyAfterPassOut = 60;
+    public const double CoffeeMachineBreakChance = 3;
+    public const decimal CoffeeRepairEuro = 30m;
+    public const double CoffeeRepairSeconds = 20;
+    public const decimal CoffeeMachineEuro = 60m;
+    public const double WithdrawalFactor = 2;
+
+    // docs/features/sleep/design.md
+    public const double SleepAllowedBelow = 80;
+    public const double NightStartHour = 23;
+    public const double NightEndHour = 6;
+    public const double NightDrainFactor = 2;
+    public const double WakeUpHour = 7;
+    public const double NapHours = 2;
+    public const double SleepRealSecondsPerGameHour = 0.5;
+    public const double EnergyPerHourMat = 12;
+    public const double EnergyPerHourCot = 18;
+    public const decimal CotEuro = 40m;
+    public const double EnergyPerHourSofa = 25;
+    public const decimal SofaEuro = 120m;
+
+    // docs/features/side-jobs/design.md
+    public const int SideJobsPerDay = 3;
+    public const double SideJobDays = 0.25;
+    public const int FlyerExtraInquiries = 2;
+    public const double FunnyAnswerBonusChance = 50;
+    public const decimal FunnyAnswerBonusEuro = 5m;
+    public const double PrinterFailChance = 20;
+    public const decimal PrinterFailEuro = 10m;
+    public const double CakeEnergy = 30;
+
+    // docs/features/buddy/design.md
+    public const double BuddyDelaySeconds = 3;
+    public const double BuddyJokeEveryDays = 2;
+    public const int MaxChatMessages = 60;
+
+    // docs/features/easter-eggs/design.md
+    public const double SunBlindAfterDays = 2;
+    public const double AltarAfterDays = 7;
+    public const double UptimeCommentAfterDays = 7;
+
+    // docs/features/server-assembly/design.md, Regeln 9–13
+    public const double ScrewSecondsScrewdriver = 0.6;
+    public const double ScrewSecondsCordless = 0.2;
+    public const decimal CordlessScrewdriverEuro = 35m;
+    public const double ScrewDropChance = 5;
+    public const double ScrewSearchSeconds = 2;
+    public const decimal MagneticBitEuro = 4m;
+    public const double CableSeconds = 0.8;
+    public const double CarrySpeedFactor = 0.6;
+    public const int PowerStripSockets = 6;
+    public const int RouterPorts = 4;
+    public const decimal PowerStripEuro = 15m;
+    public const int SwitchPorts = 8;
+    public const decimal SwitchEuro = 30m;
+    public const double InspectionSeconds = 2;
+    public const int ShelfSlots = 12;
+    public const double CpuFanMissingShutdownSeconds = 300;
+    public const double MissingPasteCelsius = 15;
+    public const double MissingPastePerformance = 0.8;
+    public const double LooseScrewWearFactor = 2;
+    public const double OpenCaseDustFactor = 1.5;
+
+    // docs/features/terminal/design.md (Laptop, D-005)
+    public const decimal LaptopEuro = 150m;
 }

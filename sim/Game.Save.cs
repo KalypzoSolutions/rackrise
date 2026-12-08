@@ -59,11 +59,14 @@ public sealed partial class Game
             s.RunningServices.Order().ToList(),
             s.BootRemainingSeconds,
             s.Job is { } j ? new JobData(j.Kind, j.Argument, j.TotalSeconds, j.RemainingSeconds) : null,
-            s.UnsyncedDriveIndexes.ToList())).ToList(),
+            s.UnsyncedDriveIndexes.ToList(),
+            s.AssemblyState, s.Location, s.RackSlot, s.PowerConnected, s.NetworkConnected, s.WobblyAfterCarry,
+            s.UpSeconds, s.OverheatSeconds, s.PendingRebuild)).ToList(),
         _contracts.Select(c => new ContractData(
             c.CustomerName, c.Product.Name, c.AcceptedAtDay, c.Status, c.Server?.Name, c.CancelReason,
             c.SlaMissesInARow, c.ActiveSecondsThisWeek, c.UpSecondsThisWeek,
-            c.DurationWeeks, c.WeeklyPriceEuro, c.TermStartDay, c.Renewals, c.SlaMissedThisTerm, c.OfflineSeconds, c.ComplaintSent)).ToList(),
+            c.DurationWeeks, c.WeeklyPriceEuro, c.TermStartDay, c.Renewals, c.SlaMissedThisTerm, c.OfflineSeconds, c.ComplaintSent,
+            c.Servers.Skip(1).Select(x => x.Name).ToList())).ToList(),
         _inquiries.Select(i => new InquiryData(i.CustomerName, i.Product.Name, i.Message, i.DurationWeeks, i.ExpiresAtDay)).ToList(),
         new TerminalData(Terminal.Session?.Name, Terminal.Cwd, Terminal.Log.TakeLast(SavedLogLines).ToList()),
         LastStatement is { } st
@@ -75,9 +78,17 @@ public sealed partial class Game
         _deliveries.Select(d => new DeliveryData(ToData(d.Part), d.ArrivesOnDay, d.From)).ToList(),
         _nextListingId,
         DustSprays,
-        _alerts.Select(a => new AlertData(a.Id, a.Day, a.Server, a.Text, a.Acknowledged)).ToList(),
+        _alerts.Select(a => new AlertData(a.Id, a.Day, a.Server, a.Text, a.Acknowledged, a.Critical)).ToList(),
         _activeAlertKeys.Order().ToList(),
-        _nextAlertId);
+        _nextAlertId,
+        new PowerData(RoomCelsius, DoorOpen, OwnsFan, FanOn, OwnsAirConditioner, AirConditionerOn, AdminPcOn, FuseTripped, FuseTrips, _historyTimer, LastDoorOpenDay),
+        PlayerToData(),
+        BuddyToData(),
+        WebToData(),
+        new GarageData(OwnsCordlessScrewdriver, OwnsMagneticBit, OwnsLaptop, PowerStrips, NetworkSwitches, LeftoverScrews, _duckIndex),
+        new SideJobData(_sideJobOffers.ToList(), LastSideJobDay, FlyerJobsDone, _extraInquiriesTomorrow),
+        Wallet.Transactions.Select(t => new TransactionData(t.Day, t.Text, t.Amount)).ToList(),
+        _history.Select(h => new HistoryData(h.Day, h.RoomCelsius, h.Watts)).ToList());
 
     private static Game FromSaveData(SaveData data)
     {
@@ -98,6 +109,15 @@ public sealed partial class Game
             }
             var job = sd.Job is { } j ? new ServerJob(j.Kind, j.Argument, j.TotalSeconds, j.RemainingSeconds) : null;
             server.RestoreState(sd.PoweredOn, sd.OsInstalled, sd.StorageMode, sd.InstalledServices, sd.RunningServices, sd.BootRemainingSeconds, job, sd.UnsyncedDrives);
+            server.RestoreAssembly(sd.Assembly);
+            server.Location = sd.Location;
+            server.RackSlot = sd.RackSlot;
+            server.PowerConnected = sd.PowerConnected;
+            server.NetworkConnected = sd.NetworkConnected;
+            server.WobblyAfterCarry = sd.WobblyAfterCarry;
+            server.UpSeconds = sd.UpSeconds;
+            server.OverheatSeconds = sd.OverheatSeconds;
+            server.PendingRebuild = sd.PendingRebuild;
         }
 
         foreach (var cd in data.Contracts)
@@ -113,12 +133,13 @@ public sealed partial class Game
                 OfflineSeconds = cd.OfflineSeconds,
                 ComplaintSent = cd.ComplaintSent,
                 Status = cd.Status,
-                Server = cd.Server is null ? null : game.FindServer(cd.Server) ?? throw new InvalidDataException($"Spielstand: Server {cd.Server} fehlt."),
                 CancelReason = cd.CancelReason,
                 SlaMissesInARow = cd.SlaMissesInARow,
                 ActiveSecondsThisWeek = cd.ActiveSecondsThisWeek,
                 UpSecondsThisWeek = cd.UpSecondsThisWeek,
             };
+            foreach (var name in (cd.Server is null ? [] : new[] { cd.Server }).Concat(cd.ExtraServers ?? []))
+                contract.Servers.Add(game.FindServer(name) ?? throw new InvalidDataException($"Spielstand: Server {name} fehlt."));
             game._contracts.Add(contract);
         }
 
@@ -135,11 +156,50 @@ public sealed partial class Game
                 new Market.Listing(l.Id, FromData(l.Part), l.Price, l.Seller, l.Text) { Haggled = l.Haggled }));
         game._deliveries.AddRange((data.Deliveries ?? []).Select(d => new Market.Delivery(FromData(d.Part), d.ArrivesOnDay, d.From)));
         game.DustSprays = data.DustSprays;
-        game._alerts.AddRange((data.Alerts ?? []).Select(a => new Alert(a.Id, a.Day, a.Server, a.Text) { Acknowledged = a.Acknowledged }));
+        game._alerts.AddRange((data.Alerts ?? []).Select(a => new Alert(a.Id, a.Day, a.Server, a.Text, a.Critical) { Acknowledged = a.Acknowledged }));
         game._activeAlertKeys.UnionWith(data.ActiveAlertKeys ?? []);
         game._nextAlertId = Math.Max(1, data.NextAlertId);
         game.Terminal.Log.AddRange(data.Terminal.Log);
         game.Terminal.Restore(data.Terminal.Session is null ? null : game.FindServer(data.Terminal.Session), data.Terminal.Cwd);
+
+        if (data.Power is { } pw)
+        {
+            game.RoomCelsius = pw.RoomCelsius;
+            game.DoorOpen = pw.DoorOpen;
+            game.OwnsFan = pw.OwnsFan;
+            game.FanOn = pw.FanOn;
+            game.OwnsAirConditioner = pw.OwnsAirConditioner;
+            game.AirConditionerOn = pw.AirConditionerOn;
+            game.AdminPcOn = pw.AdminPcOn;
+            game.FuseTripped = pw.FuseTripped;
+            game.FuseTrips = pw.FuseTrips;
+            game._historyTimer = pw.HistoryTimer;
+            game.LastDoorOpenDay = pw.LastDoorOpenDay;
+        }
+        else game.LastDoorOpenDay = game.Clock.TotalDays; // alte Stände: nicht gleich geblendet
+        game._history.AddRange((data.History ?? []).Select(h => new HistoryPoint(h.Day, h.RoomCelsius, h.Watts)));
+        game.RestorePlayer(data.Player);
+        game.RestoreBuddy(data.Buddy);
+        game.RestoreWeb(data.Web);
+        if (data.Garage is { } g)
+        {
+            game.OwnsCordlessScrewdriver = g.CordlessScrewdriver;
+            game.OwnsMagneticBit = g.MagneticBit;
+            game.OwnsLaptop = g.Laptop;
+            game.PowerStrips = Math.Max(1, g.PowerStrips);
+            game.NetworkSwitches = g.Switches;
+            game.LeftoverScrews = g.LeftoverScrews;
+            game._duckIndex = g.DuckIndex;
+        }
+        if (data.SideJobs is { } sj)
+        {
+            game._sideJobOffers.AddRange(sj.Offers.Where(id => SideJobs.Any(j => j.Id == id)));
+            game.LastSideJobDay = sj.LastDay;
+            game.FlyerJobsDone = sj.FlyerJobsDone;
+            game._extraInquiriesTomorrow = sj.ExtraInquiriesTomorrow;
+        }
+        else game.OfferSideJobs();
+        game.Wallet.RestoreTransactions((data.Transactions ?? []).Select(t => new Economy.Transaction(t.Day, t.Text, t.Amount)));
 
         if (data.LastStatement is { } st)
             game.LastStatement = new WeeklyStatement(st.Week, st.Income, st.SlaCredits, st.Electricity, st.ReputationChange, st.CancelledCustomers);

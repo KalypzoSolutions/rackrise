@@ -23,6 +23,12 @@ public sealed class Server(string name)
     /// <summary>Platten im RAID 1, die noch nicht gespiegelt sind (neu eingebaut, warten auf Rebuild).</summary>
     private readonly HashSet<Drive> _unsynced = new(ReferenceEqualityComparer.Instance);
 
+    /// <summary>Erledigte Schritte (Schrauben, Kabel …) je Teil (docs/features/server-assembly/design.md, Regeln 9–10).</summary>
+    private readonly Dictionary<Part, HashSet<string>> _assembly = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Nummer der Platte, deren Rebuild durch Ausschalten oder Neustart unterbrochen wurde.</summary>
+    private string? _pendingRebuild;
+
     public string Name { get; } = name;
 
     public Chassis? Chassis { get; private set; }
@@ -50,7 +56,7 @@ public sealed class Server(string name)
 
     public int Cores => _cpus.Sum(c => c.Cores);
     public int RamGb => _ram.Sum(r => r.SizeGb);
-    public int RawStorageGb => _drives.Sum(d => d.SizeGb);
+    public int RawStorageGb => _drives.Where(IsDriveConnected).Sum(d => d.SizeGb);
     public int StorageGb => StorageMode == StorageMode.Mirror ? RawStorageGb / 2 : RawStorageGb;
     public int NetworkGbit => Math.Max(Board?.OnboardNicGbit ?? 0, Nic?.Gbit ?? 0);
     public int LoadWatts => Parts.Sum(p => p.Watts);
@@ -62,10 +68,37 @@ public sealed class Server(string name)
     public bool IsBooting => BootRemainingSeconds > 0;
 
     /// <summary>Server ist erreichbar und hat ein System.</summary>
-    public bool IsUp => IsPoweredOn && OsInstalled && !IsBooting;
+    public bool IsUp => IsPoweredOn && OsInstalled && !IsBooting && NetworkConnected;
+
+    // ---------- Ort und Kabel (Regeln 12–13) ----------
+
+    /// <summary>Wo der Server steht. Alte Spielstände und Tests: im Regal und angeschlossen.</summary>
+    public ServerLocation Location { get; internal set; } = ServerLocation.Rack;
+
+    /// <summary>Regalplatz 0–11, wenn <see cref="Location"/> = Rack und von Hand eingeräumt.</summary>
+    public int? RackSlot { get; internal set; }
+
+    /// <summary>Stromkabel steckt in der Steckdosenleiste.</summary>
+    public bool PowerConnected { get; internal set; } = true;
+
+    /// <summary>Netzwerkkabel steckt im Router oder Switch.</summary>
+    public bool NetworkConnected { get; internal set; } = true;
+
+    /// <summary>Wurde mit losem Board getragen: Beim nächsten Einschalten startet er einmal neu (Regel 10).</summary>
+    public bool WobblyAfterCarry { get; internal set; }
+
+    // ---------- Laufzeit ----------
+
+    /// <summary>Echtzeit-Sekunden seit dem letzten Start (für uptime und den Uptime-Altar).</summary>
+    public double UpSeconds { get; internal set; }
+
+    public double UptimeDays => UpSeconds / Tuning.RealSecondsPerDay;
+
+    /// <summary>Wie lange die CPU schon ohne Kühlung läuft (Lüfterkabel oder Kühler fehlt).</summary>
+    public double OverheatSeconds { get; internal set; }
 
     /// <summary>Platten, die heil sind und die Daten tragen (bei RAID 1: gespiegelt).</summary>
-    public IEnumerable<Drive> HealthyDataDrives => _drives.Where(d => !d.IsBroken && !_unsynced.Contains(d));
+    public IEnumerable<Drive> HealthyDataDrives => _drives.Where(d => !d.IsBroken && !_unsynced.Contains(d) && IsDriveConnected(d));
 
     /// <summary>Neue Platte im RAID 1, die noch gespiegelt werden muss.</summary>
     public bool IsDriveSynced(Drive drive) => _drives.Contains(drive) && !_unsynced.Contains(drive);
@@ -80,11 +113,27 @@ public sealed class Server(string name)
     private IEnumerable<Part> BrokenVitalParts =>
         new Part?[] { Board, Psu, Nic }.OfType<Part>().Concat(_cpus).Where(p => p.IsBroken);
 
-    public ActionResult TryInstall(Part part)
+    /// <summary>
+    /// Teil einsetzen. Ohne <paramref name="handsOn"/> ist es sofort fertig verschraubt und verkabelt (Klick-Weg, alte Spielstände);
+    /// mit <paramref name="handsOn"/> liegt es nur im Slot und Schrauben und Kabel fehlen noch (Werkbank-Nahansicht).
+    /// </summary>
+    public ActionResult TryInstall(Part part, bool handsOn = false)
     {
         if (IsPoweredOn && !(part is Drive && Chassis?.HotSwap == true))
             return ActionResult.Fail("Erst ausschalten. Im laufenden Betrieb gehen nur Platten in Hot-Swap-Schächten.");
+        if (handsOn && part is not global::RackRise.Sim.Parts.Chassis && !(part is Drive && Chassis?.HotSwap == true) && SidePanelOn)
+            return ActionResult.Fail("Erst das Seitenteil abnehmen (zwei Rändelschrauben hinten).");
+        var result = Insert(part);
+        if (result.Ok)
+        {
+            var steps = Assembly.StepsFor(part, Chassis);
+            _assembly[part] = part is global::RackRise.Sim.Parts.Chassis || !handsOn ? [.. steps] : [];
+        }
+        return result;
+    }
 
+    private ActionResult Insert(Part part)
+    {
         switch (part)
         {
             case Chassis chassis:
@@ -140,11 +189,26 @@ public sealed class Server(string name)
         }
     }
 
-    public ActionResult TryRemove(Part part)
+    /// <summary>Teil ausbauen. Mit <paramref name="handsOn"/> müssen vorher alle Schrauben raus und Kabel ab sein.</summary>
+    public ActionResult TryRemove(Part part, bool handsOn = false)
     {
         if (IsPoweredOn && !(part is Drive && Chassis?.HotSwap == true))
             return ActionResult.Fail("Erst ausschalten. Im laufenden Betrieb gehen nur Platten in Hot-Swap-Schächten.");
+        if (handsOn && Parts.Contains(part))
+        {
+            if (part is global::RackRise.Sim.Parts.Chassis && SidePanelOn) return ActionResult.Fail("Das Gehäuse ist zu. Erst das Seitenteil abnehmen.");
+            if (part is not global::RackRise.Sim.Parts.Chassis && !(part is Drive && Chassis?.HotSwap == true) && SidePanelOn)
+                return ActionResult.Fail("Erst das Seitenteil abnehmen.");
+            if (part is not global::RackRise.Sim.Parts.Chassis && DoneSteps(part).Count > 0)
+                return ActionResult.Fail($"Erst lösen: {string.Join(", ", DoneSteps(part).Select(Assembly.Describe))}.");
+        }
+        var result = Extract(part);
+        if (result.Ok) _assembly.Remove(part);
+        return result;
+    }
 
+    private ActionResult Extract(Part part)
+    {
         switch (part)
         {
             case Chassis c when ReferenceEquals(c, Chassis):
@@ -190,11 +254,44 @@ public sealed class Server(string name)
         if (IsPoweredOn) return ActionResult.Fail("Der Server läuft schon.");
         if (!IsComplete)
             return ActionResult.Fail("Es fehlt noch etwas: Gehäuse, Board, CPU, RAM, Platte und Netzteil sind Pflicht.");
+        if (!PowerConnected)
+            return ActionResult.Fail("Kein Strom am Server. Erst das Stromkabel in die Steckdosenleiste stecken.");
+        // Fehlerbilder beim Einschalten (Regel 10): erst der Knopf, dann der Strom.
+        if (!IsDone(Board!, Assembly.Frontpanel))
+            return ActionResult.Fail("Du drückst den Einschaltknopf. Nichts. Gar nichts. Nicht mal ein Klicken.");
+        if (!IsDone(Psu!, Assembly.Atx24))
+            return ActionResult.Fail("Der Server bleibt komplett tot. Kein Lüfter dreht sich.");
+        if (!IsDone(Psu!, Assembly.Cpu8))
+            return ActionResult.Fail("Die Lüfter drehen, aber der Server startet nicht. Piep. Piep. Piep.");
         if (BrokenVitalParts.FirstOrDefault() is { } broken)
             return ActionResult.Fail($"Der Server bleibt dunkel. Kaputt: {broken.Name}. Austauschen!");
         IsPoweredOn = true;
+        UpSeconds = 0;
+        OverheatSeconds = 0;
         _runningServices.UnionWith(_installedServices); // Dienste starten beim Booten
+        if (WobblyAfterCarry)
+        {
+            WobblyAfterCarry = false;
+            Reboot(); // „Irgendwas klappert.“ Einmal neu starten, dann sitzt alles.
+        }
+        else ResumeRebuild();
         return ActionResult.Success;
+    }
+
+    /// <summary>Unterbrochenen Rebuild neu starten (docs/features/power-heat/design.md, Edge cases).</summary>
+    private void ResumeRebuild()
+    {
+        if (_pendingRebuild is not { } arg) return;
+        _pendingRebuild = null;
+        if (!int.TryParse(arg, out var index) || index >= _drives.Count) return;
+        var drive = _drives[index];
+        if (OsInstalled && StorageMode == StorageMode.Mirror && !drive.IsBroken && _unsynced.Contains(drive) && IsDriveConnected(drive) && HealthyDataDrives.Any())
+            Job = new ServerJob(JobKind.RaidRebuild, arg, Tuning.RaidRebuildSeconds);
+    }
+
+    private void RememberRebuild()
+    {
+        if (Job is { Kind: JobKind.RaidRebuild } job) _pendingRebuild = job.Argument;
     }
 
     /// <summary>Neustart: Dienste aus, nach <see cref="Tuning.RebootSeconds"/> wieder da.</summary>
@@ -202,21 +299,35 @@ public sealed class Server(string name)
     {
         if (!IsPoweredOn) return ActionResult.Fail("Der Server ist aus.");
         _runningServices.Clear();
+        RememberRebuild();
         Job = null;
+        UpSeconds = 0;
         BootRemainingSeconds = Tuning.RebootSeconds;
         return ActionResult.Success;
     }
 
     internal void TickBoot(double seconds)
     {
-        if (!IsBooting) return;
+        if (!IsPoweredOn) return;
+        if (!IsBooting)
+        {
+            UpSeconds += seconds;
+            return;
+        }
         BootRemainingSeconds = Math.Max(0, BootRemainingSeconds - seconds);
-        if (!IsBooting) _runningServices.UnionWith(_installedServices);
+        if (!IsBooting)
+        {
+            _runningServices.UnionWith(_installedServices);
+            ResumeRebuild();
+        }
     }
 
     public void PowerOff()
     {
+        if (IsPoweredOn) RememberRebuild();
         IsPoweredOn = false;
+        UpSeconds = 0;
+        OverheatSeconds = 0;
         BootRemainingSeconds = 0;
         _runningServices.Clear();
         Job = null; // Abgebrochene Installation fängt beim nächsten Mal von vorn an
@@ -274,8 +385,120 @@ public sealed class Server(string name)
         WipeSystem();
     }
 
-    /// <summary>Hartes Aus (Netzteil, CPU, Board, NIC kaputt).</summary>
+    /// <summary>Hartes Aus (Netzteil, CPU, Board, NIC kaputt, Sicherung, Hitze).</summary>
     internal void HardOff() => PowerOff();
+
+    // ---------- Schrauben und Kabel (Regeln 9–11) ----------
+
+    public IReadOnlyCollection<string> DoneSteps(Part part) => _assembly.TryGetValue(part, out var done) ? done : [];
+
+    public bool IsDone(Part part, string step) => _assembly.TryGetValue(part, out var done) && done.Contains(step);
+
+    /// <summary>Alle Schritte, die das Teil in diesem Server braucht.</summary>
+    public IReadOnlyList<string> StepsOf(Part part) => Assembly.StepsFor(part, Chassis);
+
+    /// <summary>Teil ist komplett verschraubt und verkabelt.</summary>
+    public bool IsFullyAssembled(Part part) => StepsOf(part).All(s => IsDone(part, s));
+
+    /// <summary>Seitenteil ist drauf (Gehäuse zu).</summary>
+    public bool SidePanelOn => Chassis is not null && IsDone(Chassis, Assembly.Panel);
+
+    /// <summary>Zugeschraubt: Seitenteil drauf und beide Rändelschrauben fest. Nur so lässt sich der Server tragen.</summary>
+    public bool IsClosed => Chassis is not null && IsFullyAssembled(Chassis);
+
+    /// <summary>Platte hat Daten- und Stromkabel (oder sitzt in einem Hot-Swap-Schacht).</summary>
+    public bool IsDriveConnected(Drive drive) =>
+        StepsOf(drive).Where(Assembly.IsCable).All(s => IsDone(drive, s));
+
+    /// <summary>Alle CPUs haben Kühler und Lüfterkabel.</summary>
+    public bool CpusCooled => _cpus.All(c => IsDone(c, Assembly.Cooler) && IsDone(c, Assembly.CpuFan));
+
+    /// <summary>Irgendeine CPU ohne Wärmeleitpaste.</summary>
+    public bool MissingPaste => _cpus.Any(c => !IsDone(c, Assembly.Paste));
+
+    /// <summary>Teil wackelt, weil Schrauben fehlen (Board, Platte, Netzteil, Karte): Verschleiß doppelt.</summary>
+    public bool IsLoose(Part part) =>
+        part is Motherboard or Drive or PowerSupply or NetworkCard &&
+        StepsOf(part).Where(Assembly.IsScrew).Any(s => !IsDone(part, s));
+
+    /// <summary>Keine einzige Board-Schraube drin.</summary>
+    public bool BoardUnscrewed => Board is not null && StepsOf(Board).Where(Assembly.IsScrew).All(s => !IsDone(Board, s));
+
+    /// <summary>Alles, was noch offen ist (Sichtprüfung, Taste F). Das offene Seitenteil zählt mit.</summary>
+    public IEnumerable<AssemblyIssue> Issues =>
+        Parts.SelectMany(p => StepsOf(p).Where(s => !IsDone(p, s)).Select(s => new AssemblyIssue(p, s)));
+
+    /// <summary>Schritte, die gerade möglich sind (leuchten in der Nahansicht). <paramref name="undo"/> = Lösen statt Festmachen.</summary>
+    public IEnumerable<AssemblyIssue> AvailableSteps(bool undo = false) =>
+        Parts.SelectMany(p => StepsOf(p).Where(s => IsDone(p, s) == undo && CanToggle(p, s, undo).Ok).Select(s => new AssemblyIssue(p, s)));
+
+    /// <summary>Einen Schritt erledigen oder rückgängig machen.</summary>
+    public ActionResult ToggleStep(Part part, string step, bool undo = false)
+    {
+        var check = CanToggle(part, step, undo);
+        if (!check.Ok) return check;
+        if (undo) _assembly[part].Remove(step);
+        else _assembly[part].Add(step);
+        return ActionResult.Success;
+    }
+
+    private ActionResult CanToggle(Part part, string step, bool undo)
+    {
+        if (!_assembly.TryGetValue(part, out var done)) return ActionResult.Fail("Das Teil steckt nicht in diesem Server.");
+        if (!StepsOf(part).Contains(step)) return ActionResult.Fail("Das gibt es an diesem Teil nicht.");
+        if (done.Contains(step) != undo) return ActionResult.Fail(undo ? "Ist schon gelöst." : "Ist schon erledigt.");
+        if (IsPoweredOn) return ActionResult.Fail("Nicht im laufenden Betrieb. Erst ausschalten.");
+        bool Has(string s) => done.Contains(s);
+
+        if (part is global::RackRise.Sim.Parts.Chassis)
+        {
+            if (step == Assembly.Panel)
+            {
+                if (undo && StepsOf(part).Any(s => s != Assembly.Panel && Has(s))) return ActionResult.Fail("Erst die Rändelschrauben lösen.");
+                return ActionResult.Success;
+            }
+            return Has(Assembly.Panel) ? ActionResult.Success : ActionResult.Fail("Erst das Seitenteil aufsetzen.");
+        }
+
+        if (SidePanelOn && !(part is Drive && Chassis?.HotSwap == true)) return ActionResult.Fail("Das Seitenteil ist drauf. Erst abnehmen.");
+
+        switch (part)
+        {
+            case Motherboard when step.StartsWith(Assembly.Screw, StringComparison.Ordinal) && !undo && !Has(Assembly.IoShield):
+                return ActionResult.Fail("Erst die I/O-Blende einsetzen.");
+            case Motherboard when step == Assembly.IoShield && undo && StepsOf(part).Any(s => s.StartsWith(Assembly.Screw, StringComparison.Ordinal) && Has(s)):
+                return ActionResult.Fail("Erst die Board-Schrauben lösen.");
+            case Cpu when step is Assembly.Paste or Assembly.Cooler && !undo && !Has(Assembly.Lever):
+                return ActionResult.Fail("Erst den Sockelhebel schließen.");
+            case Cpu when step == Assembly.Paste && !undo && Has(Assembly.Cooler):
+                return ActionResult.Fail("Der Kühler sitzt schon drauf. Paste geht nur vorher.");
+            case Cpu when (step.StartsWith(Assembly.CoolerScrew, StringComparison.Ordinal) || step == Assembly.CpuFan) && !undo && !Has(Assembly.Cooler):
+                return ActionResult.Fail("Erst den Kühler aufsetzen.");
+            case Cpu when step == Assembly.Cooler && undo && (Has(Assembly.CpuFan) || StepsOf(part).Any(s => s.StartsWith(Assembly.CoolerScrew, StringComparison.Ordinal) && Has(s))):
+                return ActionResult.Fail("Erst Kühlerschrauben lösen und Lüfterkabel abziehen.");
+            case Cpu when step is Assembly.Lever or Assembly.Paste && undo && Has(Assembly.Cooler):
+                return ActionResult.Fail("Erst den Kühler abnehmen.");
+            case PowerSupply when step is Assembly.Atx24 or Assembly.Cpu8 && !undo && Board is null:
+                return ActionResult.Fail("Ohne Mainboard gibt es nichts zum Einstecken.");
+        }
+        return ActionResult.Success;
+    }
+
+    /// <summary>Spielstand: erledigte Schritte je Teil (Reihenfolge wie <see cref="Parts"/>).</summary>
+    internal List<List<string>> AssemblyState => Parts.Select(p => DoneSteps(p).Order().ToList()).ToList();
+
+    internal void RestoreAssembly(List<List<string>>? state)
+    {
+        if (state is null) return; // alte Stände: alles fertig verschraubt
+        var parts = Parts.ToList();
+        for (var i = 0; i < parts.Count && i < state.Count; i++) _assembly[parts[i]] = [.. state[i]];
+    }
+
+    internal string? PendingRebuild
+    {
+        get => _pendingRebuild;
+        set => _pendingRebuild = value;
+    }
 
     private void WipeSystem()
     {

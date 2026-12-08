@@ -18,14 +18,19 @@ public sealed partial class Game
     private static double InquirySecondsIntoDay => Tuning.InquiryHour / 24 * Tuning.RealSecondsPerDay;
 
     /// <summary>Wie viele Anfragen heute Morgen kommen: 2 + Ruf/20.</summary>
-    public int InquiriesPerDay => Tuning.InquiriesBase + Reputation.Value / Tuning.ReputationPerExtraInquiry;
+    public int InquiriesPerDay => Tuning.InquiriesBase + Reputation.Value / Tuning.ReputationPerExtraInquiry + _extraInquiriesTomorrow;
+
+    /// <summary>Zusätzliche Anfragen am nächsten Morgen (Nebenjob „Flyer verteilen“).</summary>
+    private int _extraInquiriesTomorrow;
 
     /// <summary>Morgens um 08:00: alte Anfragen weg, neue Anfragen ins Postfach.</summary>
     private void OnInquiryHour()
     {
         if (Clock.Day < Tuning.FirstGeneratedInquiryDay) return;
         var products = Product.AvailableAt(Reputation.Value);
-        for (var i = 0; i < InquiriesPerDay; i++)
+        var count = InquiriesPerDay;
+        _extraInquiriesTomorrow = 0;
+        for (var i = 0; i < count; i++)
         {
             var product = Random.Pick(products);
             var name = UnusedName(product);
@@ -33,11 +38,11 @@ public sealed partial class Game
                 name,
                 product,
                 CustomerPool.RandomMessage(product, Random),
-                Random.Range(Tuning.MinContractWeeks, Tuning.MaxContractWeeks),
+                product.FixedWeeks ?? Random.Range(Tuning.MinContractWeeks, Tuning.MaxContractWeeks),
                 Clock.TotalDays + Tuning.InquiryExpiryDays);
             AddInquiry(inquiry);
         }
-        MailArrived?.Invoke($"{InquiriesPerDay} neue Anfragen im Postfach.");
+        MailArrived?.Invoke($"{count} neue Anfragen im Postfach.");
     }
 
     private string UnusedName(Product product)
@@ -71,11 +76,19 @@ public sealed partial class Game
     // ---------- Last ----------
 
     /// <summary>Kerne, die ein Auftrag auf seinem Server belegt (dediziert: alle).</summary>
-    private static double CoresOf(Contract c) => c.Product.Dedicated ? c.Server!.Cores : c.Product.Cores;
+    private static double CoresOn(Contract c, Server server) => c.Product.Dedicated ? server.Cores : c.Product.Cores;
 
-    /// <summary>Tatsächliche CPU-Last in %: zugewiesene Kerne × 60 % ÷ Kerne (Regel 12).</summary>
-    public double CpuLoadPercent(Server server) =>
-        server.Cores == 0 ? 0 : AllocatedCores(server) * Tuning.AverageCoreUsage / server.Cores * 100;
+    /// <summary>
+    /// Tatsächliche CPU-Last in %: zugewiesene Kerne × 60 % ÷ Kerne (Regel 12). Ohne Wärmeleitpaste leistet die CPU 20 % weniger
+    /// (Zusammenbau Regel 10), über 45 °C Raumtemperatur zählt die Last × 1,5 (Strom &amp; Wärme Regel 5).
+    /// </summary>
+    public double CpuLoadPercent(Server server)
+    {
+        if (server.Cores == 0) return 0;
+        var capacity = server.Cores * (server.MissingPaste ? Tuning.MissingPastePerformance : 1);
+        var load = ContractsOn(server).Sum(c => CoresOn(c, server)) * Tuning.AverageCoreUsage / capacity * 100;
+        return Throttling ? load * Tuning.ThrottleLoadFactor : load;
+    }
 
     /// <summary>Anteil der Zeit, die bei Überlast als verfügbar zählt (1 = voll).</summary>
     public double AvailabilityFactor(Server server)
@@ -99,7 +112,7 @@ public sealed partial class Game
         contract.ActiveSecondsThisWeek += counted;
         if (contract.IsServed)
         {
-            contract.UpSecondsThisWeek += counted * AvailabilityFactor(contract.Server!);
+            contract.UpSecondsThisWeek += counted * contract.Servers.Min(AvailabilityFactor);
             if (contract.ComplaintSent && Random.Chance(Tuning.ThankYouChance))
                 AddMail(contract.CustomerName, "Re: Störung", Random.Pick(CustomerPool.ThankYous));
             contract.OfflineSeconds = 0;

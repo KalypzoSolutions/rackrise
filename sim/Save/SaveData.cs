@@ -31,15 +31,44 @@ public sealed record SaveData(
     int DustSprays = 0,
     List<AlertData>? Alerts = null,
     List<string>? ActiveAlertKeys = null,
-    int NextAlertId = 1)
+    int NextAlertId = 1,
+    // ab Version 5 (M2-Rest: Strom & Wärme, Spieler, Kalle, Nebenjobs, Browser, Garage)
+    PowerData? Power = null,
+    PlayerData? Player = null,
+    BuddyData? Buddy = null,
+    WebData? Web = null,
+    GarageData? Garage = null,
+    SideJobData? SideJobs = null,
+    List<TransactionData>? Transactions = null,
+    List<HistoryData>? History = null)
 {
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     /// <summary>Ältere Versionen, die beim Laden umgewandelt werden.</summary>
     public const int OldestSupportedVersion = 1;
 }
 
-public sealed record AlertData(int Id, int Day, string Server, string Text, bool Acknowledged);
+public sealed record AlertData(int Id, int Day, string Server, string Text, bool Acknowledged, bool Critical = false);
+
+public sealed record PowerData(double RoomCelsius, bool DoorOpen, bool OwnsFan, bool FanOn, bool OwnsAirConditioner, bool AirConditionerOn,
+    bool AdminPcOn, bool FuseTripped, int FuseTrips, double HistoryTimer, double LastDoorOpenDay);
+
+public sealed record HistoryData(double Day, double RoomCelsius, int Watts);
+
+public sealed record PlayerData(double Energy, bool CoffeeMachineBroken, double RepairLeft, double CoffeeLeft, int CupsToday, int CupDay,
+    double JitterUntilDay, RackRise.Sim.Bed Bed, bool WakeOnCriticalAlert, double? SleepUntilDay);
+
+public sealed record ChatData(string From, string Text, int Day, string? Command);
+
+public sealed record BuddyData(List<ChatData> Messages, List<string> SentTips, bool Muted, double NextJokeDay);
+
+public sealed record WebData(List<RackRise.Sim.Purchase> Purchases, List<RackRise.Sim.WatchItem> Watchlist, List<string> Bookmarks, string CompanyName);
+
+public sealed record GarageData(bool CordlessScrewdriver, bool MagneticBit, bool Laptop, int PowerStrips, int Switches, int LeftoverScrews, int DuckIndex);
+
+public sealed record SideJobData(List<string> Offers, int LastDay, int FlyerJobsDone, int ExtraInquiriesTomorrow);
+
+public sealed record TransactionData(int Day, string Text, decimal Amount);
 
 public sealed record MailData(string From, string Subject, string Body, int Day);
 
@@ -80,7 +109,17 @@ public sealed record ServerData(
     double BootRemainingSeconds,
     JobData? Job,
     // ab Version 4: Platten im RAID 1, die noch nicht gespiegelt sind
-    List<int>? UnsyncedDrives = null);
+    List<int>? UnsyncedDrives = null,
+    // ab Version 5: Schrauben/Kabel je Teil (null = alles fest), Ort, Kabel, Laufzeit
+    List<List<string>>? Assembly = null,
+    ServerLocation Location = ServerLocation.Rack,
+    int? RackSlot = null,
+    bool PowerConnected = true,
+    bool NetworkConnected = true,
+    bool WobblyAfterCarry = false,
+    double UpSeconds = 0,
+    double OverheatSeconds = 0,
+    string? PendingRebuild = null);
 
 public sealed record JobData(JobKind Kind, string? Argument, double TotalSeconds, double RemainingSeconds);
 
@@ -101,7 +140,9 @@ public sealed record ContractData(
     int Renewals = 0,
     bool SlaMissedThisTerm = false,
     double OfflineSeconds = 0,
-    bool ComplaintSent = false);
+    bool ComplaintSent = false,
+    // ab Version 5: weitere Server des Firmen-Clusters
+    List<string>? ExtraServers = null);
 
 public sealed record InquiryData(string CustomerName, string Product, string Message, int DurationWeeks = 0, double? ExpiresAtDay = null);
 

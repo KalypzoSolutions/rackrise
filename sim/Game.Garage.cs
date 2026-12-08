@@ -1,0 +1,209 @@
+using RackRise.Sim.Parts;
+using RackRise.Sim.Servers;
+
+namespace RackRise.Sim;
+
+/// <summary>Ausrüstung, die man in der Blechbude oder im Bitbasar kaufen kann (nicht Teile).</summary>
+public enum Equipment
+{
+    Fan,
+    AirConditioner,
+    PowerStrip,
+    NetworkSwitch,
+    CordlessScrewdriver,
+    MagneticBit,
+    Laptop,
+    Cot,
+    Sofa,
+    CoffeeMachine,
+    DustSpray,
+}
+
+/// <summary>Ein Angebot im Laden (Blechbude „Garage & Werkzeug“ oder Bitbasar „Sonstiges“).</summary>
+public sealed record EquipmentOffer(Equipment Item, string Name, string Description, decimal PriceEuro, string Shop);
+
+/// <summary>Garage: Werkzeug, Regal, Steckdosenleisten, Router, Tragen und Anschließen (Zusammenbau Regeln 11–13).</summary>
+public sealed partial class Game
+{
+    /// <summary>Werkzeug: Akkuschrauber (schneller) und Magnet-Bit (keine runterfallenden Schrauben).</summary>
+    public bool OwnsCordlessScrewdriver { get; private set; }
+    public bool OwnsMagneticBit { get; private set; }
+
+    /// <summary>Laptop (D-005): Konsole überall per Taste.</summary>
+    public bool OwnsLaptop { get; private set; }
+
+    /// <summary>Steckdosenleisten (je 6 Plätze) und Switches (je 8 Ports) zusätzlich zum Router (4 Ports).</summary>
+    public int PowerStrips { get; private set; } = 1;
+    public int NetworkSwitches { get; private set; }
+
+    /// <summary>Übrig gebliebene Schrauben (Gag, Regel 11: nach jedem Server bleibt eine übrig).</summary>
+    public int LeftoverScrews { get; private set; }
+
+    /// <summary>Server, den der Spieler gerade trägt.</summary>
+    public Server? CarriedServer => _servers.FirstOrDefault(s => s.Location == ServerLocation.Carried);
+
+    public int PowerSockets => PowerStrips * Tuning.PowerStripSockets;
+    public int NetworkPorts => Tuning.RouterPorts + NetworkSwitches * Tuning.SwitchPorts;
+    public int UsedPowerSockets => _servers.Count(s => s.PowerConnected);
+    public int UsedNetworkPorts => _servers.Count(s => s.NetworkConnected);
+
+    /// <summary>Sekunden pro Schraube: Schraubendreher oder Akkuschrauber, müde × 1,5.</summary>
+    public double ScrewSeconds => (OwnsCordlessScrewdriver ? Tuning.ScrewSecondsCordless : Tuning.ScrewSecondsScrewdriver) * WorkFactor;
+
+    public double CableSeconds => Tuning.CableSeconds * WorkFactor;
+
+    public double InstallSeconds => Tuning.PartInstallSeconds * WorkFactor;
+
+    /// <summary>Alles, was es an Ausrüstung zu kaufen gibt.</summary>
+    public static IReadOnlyList<EquipmentOffer> EquipmentOffers { get; } =
+    [
+        new(Equipment.Fan, "Standventilator „Windmacher“", "−3 °C in der Garage, 50 W. Brummt beruhigend.", Tuning.FanEuro, "blechbude"),
+        new(Equipment.AirConditioner, "Mobiles Klimagerät „Eisbär 9000“", "−10 °C, 900 W. Der Schlauch muss aus dem Fenster.", Tuning.AirConditionerEuro, "blechbude"),
+        new(Equipment.PowerStrip, "Steckdosenleiste 6-fach", "6 weitere Stecker. Bitte nicht kaskadieren. (Wir wissen, dass du es tust.)", Tuning.PowerStripEuro, "blechbude"),
+        new(Equipment.NetworkSwitch, "Switch 8 Ports „Verteilerkasten“", "8 weitere Netzwerk-Ports, blinkt hübsch.", Tuning.SwitchEuro, "blechbude"),
+        new(Equipment.CordlessScrewdriver, "Akkuschrauber „Drehmoment-Dieter“", "Schraubt dreimal so schnell wie von Hand.", Tuning.CordlessScrewdriverEuro, "blechbude"),
+        new(Equipment.MagneticBit, "Magnet-Bit", "Schrauben fallen nicht mehr runter. Fast schon langweilig.", Tuning.MagneticBitEuro, "blechbude"),
+        new(Equipment.Laptop, "Laptop „Klappkiste“ (gebraucht)", "Konsole überall in der Garage, per Taste L. Aufkleber inklusive.", Tuning.LaptopEuro, "blechbude"),
+        new(Equipment.Sofa, "Klappsofa „Durchhalter“", $"+{Tuning.EnergyPerHourSofa:0} Energie pro Stunde Schlaf. Riecht neu.", Tuning.SofaEuro, "blechbude"),
+        new(Equipment.Cot, "Feldbett, kaum benutzt", $"+{Tuning.EnergyPerHourCot:0} Energie pro Stunde Schlaf. Quietscht nur ein bisschen.", Tuning.CotEuro, "bitbasar"),
+        new(Equipment.CoffeeMachine, "Kaffeemaschine „Brühbert“", "Ersatz für die alte. Brüht wie neu, weil neu.", Tuning.CoffeeMachineEuro, "bitbasar"),
+        new(Equipment.DustSpray, "Druckluftspray", "Zum Entstauben (+20 Zustand für Lüfter und Netzteil).", Tuning.DustSprayEuro, "bitbasar"),
+    ];
+
+    /// <summary>Hat man das schon (für einmalige Sachen)?</summary>
+    public bool Owns(Equipment item) => item switch
+    {
+        Equipment.Fan => OwnsFan,
+        Equipment.AirConditioner => OwnsAirConditioner,
+        Equipment.CordlessScrewdriver => OwnsCordlessScrewdriver,
+        Equipment.MagneticBit => OwnsMagneticBit,
+        Equipment.Laptop => OwnsLaptop,
+        Equipment.Cot => Bed >= Bed.Cot,
+        Equipment.Sofa => Bed >= Bed.Sofa,
+        Equipment.CoffeeMachine => !CoffeeMachineBroken,
+        _ => false,
+    };
+
+    /// <summary>Ausrüstung kaufen. Kommt sofort (die Blechbude liefert per Lastenrad).</summary>
+    public ActionResult BuyEquipment(Equipment item)
+    {
+        switch (item)
+        {
+            case Equipment.Fan: return BuyFan();
+            case Equipment.AirConditioner: return BuyAirConditioner();
+            case Equipment.DustSpray: return BuyDustSpray();
+            case Equipment.CoffeeMachine: return BuyCoffeeMachine();
+        }
+        var offer = EquipmentOffers.First(o => o.Item == item);
+        if (Owns(item)) return ActionResult.Fail("Hast du schon.");
+        if (!Wallet.TrySpend(offer.PriceEuro, $"{(offer.Shop == "bitbasar" ? "Bitbasar" : "Blechbude")}: {offer.Name}")) return NoMoney();
+        switch (item)
+        {
+            case Equipment.PowerStrip: PowerStrips++; break;
+            case Equipment.NetworkSwitch: NetworkSwitches++; break;
+            case Equipment.CordlessScrewdriver: OwnsCordlessScrewdriver = true; break;
+            case Equipment.MagneticBit: OwnsMagneticBit = true; break;
+            case Equipment.Laptop: OwnsLaptop = true; break;
+            case Equipment.Cot: Bed = Bed.Cot; break;
+            case Equipment.Sofa: Bed = Bed.Sofa; break;
+        }
+        MarketVersion++;
+        return ActionResult.Success;
+    }
+
+    // ---------- Werkbank ----------
+
+    /// <summary>Teil an der Werkbank festmachen oder lösen (Schraube, Hebel, Kabel). Liefert true, wenn eine Schraube runtergefallen ist.</summary>
+    public ActionResult<bool> ToggleStep(Server server, Part part, string step, bool undo = false)
+    {
+        if (server.Location != ServerLocation.Workbench && !(part is Drive && server.Chassis?.HotSwap == true))
+            return ActionResult<bool>.Fail("Das geht nur an der Werkbank.");
+        var wasClosed = server.IsClosed;
+        var result = server.ToggleStep(part, step, undo);
+        if (!result.Ok) return ActionResult<bool>.Fail(result.Reason!);
+        if (!wasClosed && server.IsClosed && server.IsComplete) LeftoverScrews++;
+        // Ohne Magnet-Bit fällt ab und zu eine Schraube runter (Regel 11). Kein Schaden, nur Suchen.
+        var dropped = Assembly.IsScrew(step) && !undo && !OwnsMagneticBit && Random.Chance(Tuning.ScrewDropChance);
+        return ActionResult<bool>.Success(dropped);
+    }
+
+    /// <summary>Sichtprüfung (Taste F): alle offenen Stecker und fehlenden Schrauben.</summary>
+    public static IReadOnlyList<AssemblyIssue> Inspect(Server server) => server.Issues.ToList();
+
+    // ---------- Tragen (Regel 12) ----------
+
+    /// <summary>Server aufheben: von der Werkbank (zugeschraubt), aus dem Regal oder vom Boden. Nur ausgeschaltet.</summary>
+    public ActionResult PickUp(Server server)
+    {
+        if (CarriedServer is { } carried) return ActionResult.Fail($"Du trägst schon {carried.Name}. Zwei Server schafft nur Kalle. Sagt er.");
+        if (server.IsPoweredOn) return ActionResult.Fail("Erst ausschalten. Laufende Server trägt man nicht spazieren.");
+        if (server.Location == ServerLocation.Workbench && !server.IsComplete) return ActionResult.Fail("Der Server ist noch nicht fertig.");
+        if (server.Location == ServerLocation.Workbench && !server.IsClosed) return ActionResult.Fail("Erst zuschrauben: Seitenteil drauf, zwei Rändelschrauben.");
+        server.PowerConnected = false;
+        server.NetworkConnected = false;
+        server.RackSlot = null;
+        server.Location = ServerLocation.Carried;
+        if (server.BoardUnscrewed) server.WobblyAfterCarry = true;
+        return ActionResult.Success;
+    }
+
+    /// <summary>Freie Regalplätze 0–11.</summary>
+    public bool IsShelfSlotFree(int slot) =>
+        slot is >= 0 and < Tuning.ShelfSlots && !_servers.Any(s => s.Location == ServerLocation.Rack && s.RackSlot == slot);
+
+    /// <summary>Getragenen Server auf einen freien Regalplatz schieben.</summary>
+    public ActionResult PlaceInRack(Server server, int slot)
+    {
+        if (server.Location != ServerLocation.Carried) return ActionResult.Fail("Den Server trägst du gerade nicht.");
+        if (!IsShelfSlotFree(slot)) return ActionResult.Fail("Der Platz ist belegt.");
+        server.Location = ServerLocation.Rack;
+        server.RackSlot = slot;
+        return ActionResult.Success;
+    }
+
+    /// <summary>Getragenen Server auf den Boden stellen (Taste G).</summary>
+    public ActionResult PutDown(Server server)
+    {
+        if (server.Location != ServerLocation.Carried) return ActionResult.Fail("Den Server trägst du gerade nicht.");
+        server.Location = ServerLocation.Floor;
+        return ActionResult.Success;
+    }
+
+    /// <summary>Getragenen Server zurück auf die Werkbank legen (zum Umbauen).</summary>
+    public ActionResult PutOnWorkbench(Server server)
+    {
+        if (server.Location != ServerLocation.Carried) return ActionResult.Fail("Den Server trägst du gerade nicht.");
+        if (WorkbenchServer is { } other) return ActionResult.Fail($"Auf der Werkbank liegt schon {other.Name}.");
+        server.Location = ServerLocation.Workbench;
+        return ActionResult.Success;
+    }
+
+    // ---------- Anschließen (Regel 13) ----------
+
+    public ActionResult ConnectPower(Server server)
+    {
+        if (server.Location != ServerLocation.Rack) return ActionResult.Fail("Erst ins Regal stellen.");
+        if (server.PowerConnected) return ActionResult.Fail("Das Stromkabel steckt schon.");
+        if (UsedPowerSockets >= PowerSockets) return ActionResult.Fail($"Die Steckdosenleiste ist voll ({PowerSockets} Plätze). Eine weitere gibt's in der Blechbude.");
+        server.PowerConnected = true;
+        return ActionResult.Success;
+    }
+
+    public ActionResult ConnectNetwork(Server server)
+    {
+        if (server.Location != ServerLocation.Rack) return ActionResult.Fail("Erst ins Regal stellen.");
+        if (server.NetworkConnected) return ActionResult.Fail("Das Netzwerkkabel steckt schon.");
+        if (UsedNetworkPorts >= NetworkPorts) return ActionResult.Fail($"Alle {NetworkPorts} Ports sind belegt. Zeit für einen Switch (Blechbude).");
+        server.NetworkConnected = true;
+        return ActionResult.Success;
+    }
+
+    /// <summary>Stromkabel ziehen: Server geht hart aus (zählt als Ausfall).</summary>
+    public void DisconnectPower(Server server)
+    {
+        if (server.IsPoweredOn) server.HardOff();
+        server.PowerConnected = false;
+    }
+
+    public void DisconnectNetwork(Server server) => server.NetworkConnected = false;
+}

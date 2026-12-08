@@ -28,7 +28,8 @@ public sealed partial class Terminal
     {
         var sb = new StringBuilder("NAME   SIZE  TYPE\n");
         for (var i = 0; i < server.Drives.Count; i++)
-            sb.AppendLine($"{DriveDevice(i)[5..],-5} {server.Drives[i].SizeGb,4}G  disk{DriveMark(server, i)}");
+            if (server.IsDriveConnected(server.Drives[i]))
+                sb.AppendLine($"{DriveDevice(i)[5..],-5} {server.Drives[i].SizeGb,4}G  disk{DriveMark(server, i)}");
         if (server.OsInstalled && server.StorageMode == StorageMode.Mirror)
             sb.AppendLine($"md0   {server.StorageGb,4}G  raid1{(server.IsDegraded ? "  [degraded]" : "")}");
         return sb.ToString();
@@ -94,7 +95,7 @@ public sealed partial class Terminal
         var device = args.FirstOrDefault(a => a.StartsWith("/dev/", StringComparison.Ordinal));
         if (device is null) return "usage: smartctl -a /dev/sdX\nTipp: lsblk zeigt die Platten.";
         var index = Enumerable.Range(0, server.Drives.Count).Cast<int?>().FirstOrDefault(i => DriveDevice(i!.Value) == device);
-        if (index is null) return $"Smartctl open device: {device} failed: No such device";
+        if (index is null || !server.IsDriveConnected(server.Drives[index.Value])) return $"Smartctl open device: {device} failed: No such device";
 
         var drive = server.Drives[index.Value];
         if (drive.IsBroken)
@@ -163,7 +164,7 @@ public sealed partial class Terminal
         return server.IsServiceInstalled(service) ? ServiceLog(server, service) : "-- No entries --";
     }
 
-    private static string SystemLog(Server server)
+    private string SystemLog(Server server)
     {
         var sb = new StringBuilder();
         sb.AppendLine($"{server.Name} kernel: Garagix Linux bootet. Lüfter auf Turbo.");
@@ -173,10 +174,14 @@ public sealed partial class Terminal
             if (server.Drives[i].IsBroken) sb.AppendLine($"{server.Name} kernel: I/O error, dev {DriveDevice(i)[5..]}, sector 0x0BADC0DE");
         if (server.RamModules.Any(r => r.IsBroken)) sb.AppendLine($"{server.Name} kernel: Machine check: memory error. Unerwarteter Neustart.");
         if (server.IsDegraded) sb.AppendLine($"{server.Name} mdadm: RAID 1 degraded! Nur noch eine Platte trägt die Daten.");
+        if (!server.CpusCooled) sb.AppendLine($"{server.Name} kernel: CPU temperature above threshold, cpu clock throttled. Lüfter? Welcher Lüfter?");
+        for (var i = 0; i < server.Drives.Count; i++)
+            if (!server.IsDriveConnected(server.Drives[i])) sb.AppendLine($"{server.Name} kernel: ata{i + 1}: link down. (Kabel?)");
         foreach (var service in server.InstalledServices.Order())
             sb.AppendLine(server.IsServiceRunning(service)
                 ? $"{server.Name} systemd: Started {service}.service."
                 : $"{server.Name} systemd: Stopped {service}.service.");
+        if (DnsJoke(server) is { } joke) sb.AppendLine($"{server.Name} resolved: {joke}");
         return sb.ToString();
     }
 

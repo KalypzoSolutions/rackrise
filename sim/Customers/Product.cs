@@ -10,7 +10,9 @@ public sealed record Product(
     decimal WeeklyPriceEuro,
     double SlaPercent,
     int MinReputation = 0,
-    bool Dedicated = false)
+    bool Dedicated = false,
+    int ServerCount = 1,
+    int? FixedWeeks = null)
 {
     public static Product MiniVps { get; } = new("Mini-VPS", 1, 2, 20, [], 12m, 95);
     public static Product Webhosting { get; } = new("Webhosting", 0.5, 1, 10, ["nginx", "mariadb"], 8m, 95);
@@ -20,7 +22,11 @@ public sealed record Product(
     /// <summary>Ganzer Server. Preis hängt von den Kernen ab, siehe <see cref="DedicatedPrice"/>.</summary>
     public static Product DedicatedServer { get; } = new("Dedizierter Server", 0, 0, 0, [], Tuning.DedicatedBaseEuro, 98, Tuning.ReputationSmallBusiness, Dedicated: true);
 
-    public static IReadOnlyList<Product> All { get; } = [MiniVps, Webhosting, GameServer, CompanyVps, DedicatedServer];
+    /// <summary>Großkunde: 3 dedizierte Server, fester Preis, 12 Wochen (Regel 10).</summary>
+    public static Product CompanyCluster { get; } = new("Firmen-Cluster", 0, 0, 0, [], Tuning.ClusterEuroPerWeek, Tuning.ClusterSlaPercent,
+        Tuning.ReputationBigCustomers, Dedicated: true, ServerCount: Tuning.ClusterServers, FixedWeeks: Tuning.ClusterWeeks);
+
+    public static IReadOnlyList<Product> All { get; } = [MiniVps, Webhosting, GameServer, CompanyVps, DedicatedServer, CompanyCluster];
 
     /// <summary>Produkte, die bei diesem Ruf angefragt werden.</summary>
     public static IReadOnlyList<Product> AvailableAt(int reputation) => All.Where(p => p.MinReputation <= reputation).ToList();
@@ -28,12 +34,16 @@ public sealed record Product(
     public static decimal DedicatedPrice(int cores) => Tuning.DedicatedBaseEuro + Tuning.DedicatedEuroPerCore * cores;
 
     /// <summary>Preis als Text für Mails und Postfach.</summary>
-    public string PriceText => Dedicated
+    public string PriceText => ServerCount > 1
+        ? $"{WeeklyPriceEuro:0} € pro Woche für alle {ServerCount} Server"
+        : Dedicated
         ? $"{Tuning.DedicatedBaseEuro:0} € + {Tuning.DedicatedEuroPerCore:0} € je Kern pro Woche"
         : $"{WeeklyPriceEuro:0.##} € pro Woche";
 
     /// <summary>Bedarf als Text für Mails und Postfach.</summary>
-    public string NeedsText => Dedicated
+    public string NeedsText => ServerCount > 1
+        ? $"{ServerCount} ganze Server für sich allein (Cluster)"
+        : Dedicated
         ? "einen ganzen Server für sich allein"
         : $"{Cores:0.#} Kern(e), {RamGb} GB RAM, {StorageGb} GB Speicher" +
           (RequiredServices.Count > 0 ? $", Dienste: {string.Join(", ", RequiredServices)}" : "");
