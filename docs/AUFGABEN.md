@@ -37,7 +37,7 @@ Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server 
 - [x] Garage als grauer Raum mit Werkbank, Regal und Admin-PC; Ego-Steuerung (WASD, Maus, E benutzen)
 - [x] Inventar mit Startteilen (fest, noch kein Markt)
 - [x] Werkbank als Fenster: Teile per Klick ein- und ausbauen, Werte und Fehlergründe sehen
-- [ ] Werkbank-Nahansicht in 3D mit Ziehen auf Steckplätze (D-004), sobald es Modelle gibt (`docs/MODELLE.md`)
+- [ ] Werkbank-Nahansicht in 3D mit Ziehen auf Steckplätze (D-004), sobald es Modelle gibt (Auftrag: [MODELLE.md](MODELLE.md))
 - [x] Server einschalten; fertige Server stehen im Regal, LED zeigt den Zustand (rot aus, gelb kein System/Neustart, grün läuft)
 - [x] Admin-PC: Konsolen-Fenster mit Eingabe, Verlauf, Tab-Vervollständigung; Server-Liste mit Klick-Weg
 - [x] Postfach mit der einen Kundenanfrage, annehmen, bereitstellen

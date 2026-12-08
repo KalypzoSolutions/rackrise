@@ -6,6 +6,7 @@
 
 - Konzept: [docs/GDD.md](docs/GDD.md)
 - Aufgaben für den Start: [docs/AUFGABEN.md](docs/AUFGABEN.md)
+- Anforderungen an die 3D-Modelle: [docs/MODELLE.md](docs/MODELLE.md)
 
 Technik: Godot 4 + C# (siehe D-001 im GDD).
 
