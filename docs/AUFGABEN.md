@@ -22,7 +22,7 @@ Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server 
 - [x] GitHub Actions: `dotnet test` und Build des Godot-Projekts bei jedem Push
 - [x] Greybox-Garage per Code (Boden, Wand, Werkbank, Regal, Admin-PC, Kasse im HUD) startet in Godot
 
-## Phase 2: Simulation ohne Grafik (M1-Kern, alles in `sim/` mit Tests, 43 Tests grün)
+## Phase 2: Simulation ohne Grafik (M1-Kern, alles in `sim/` mit Tests, 60 Tests grün)
 - [x] Teile-Datenmodell: Gehäuse, Board, CPU, RAM, Platte, Netzteil, NIC mit Werten und Zustand ([Server-Zusammenbau](features/server-assembly/design.md))
 - [x] Kompatibilitätsprüfung: Sockel, RAM-Generation, Formfaktor, Slots, Schächte
 - [x] Server aus Teilen berechnen: Kerne, RAM, Speicher, Verbrauch; Netzteil-Prüfung
@@ -30,8 +30,8 @@ Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server 
 - [x] Geld und wöchentliche Abrechnung
 - [x] Ein fester Kunde (Mini-VPS) mit Bereitstellung und Abrechnung ([Kunden & Aufträge](features/customers/design.md))
 - [x] Konsolen-Interpreter: Befehle parsen, `help`, `ssh`, `exit`, `install-os`, `apt install`, `systemctl`, `top` ([Konsole](features/terminal/design.md)); dazu Klick-Weg
-- [ ] Restliche Konsolen-Befehle: ls, cd, cat, df, free, lsblk, smartctl, ping, ip, journalctl, reboot, shutdown
-- [ ] Strompreis prüfen: Mit 1 Mini-VPS macht der Startserver Verlust (siehe Kunden & Aufträge, Numbers)
+- [x] Restliche Konsolen-Befehle: man, ls, cd, cat, df, free, lsblk, smartctl, ping, ip, journalctl, reboot, shutdown
+- [x] Balancing Strom: Kundenpreise verdoppelt, Mini-VPS 12 €/Woche (D-009)
 
 ## Phase 3: Greybox in Godot (M1 spielbar)
 - [ ] Garage als grauer Raum mit Werkbank, Regal und Admin-PC

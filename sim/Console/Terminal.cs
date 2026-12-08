@@ -8,7 +8,7 @@ namespace RackRise.Sim.Console;
 /// Simulierte Shell am Admin-PC (docs/features/terminal/design.md). Kein echtes Linux:
 /// jeder Befehl ist einzeln programmiert. Ausgaben auf Englisch, Hilfe-Texte auf Deutsch.
 /// </summary>
-public sealed class Terminal(Game game)
+public sealed partial class Terminal(Game game)
 {
     /// <summary>Pakete, die <c>apt install</c> kennt.</summary>
     public static readonly IReadOnlyList<string> KnownPackages = ["nginx", "mariadb", "docker", "minecraft-server", "node-exporter"];
@@ -16,12 +16,25 @@ public sealed class Terminal(Game game)
     private static readonly (string Usage, string Help)[] Commands =
     [
         ("help", "Zeigt diese Liste."),
+        ("man <befehl>", "Kurzerklärung zu einem Befehl."),
         ("ssh <server>", "Mit einem Server verbinden."),
         ("exit", "Verbindung zum Server trennen."),
         ("install-os [--raid1]", "System auf dem Server installieren. --raid1 spiegelt die Platten (halber Platz, eine darf ausfallen)."),
         ("apt install <paket>", "Dienst installieren und starten: " + string.Join(", ", KnownPackages) + "."),
         ("systemctl <status|start|stop|restart> <dienst>", "Dienste steuern."),
         ("top", "Auslastung und Kunden auf diesem Server."),
+        ("ls [pfad]", "Dateien und Ordner anzeigen."),
+        ("cd [pfad]", "Ordner wechseln. Ohne Pfad: zurück nach Hause."),
+        ("cat <datei>", "Datei anzeigen, z. B. Logs in /var/log."),
+        ("df -h", "Belegter und freier Plattenplatz."),
+        ("free -h", "Belegter und freier Arbeitsspeicher."),
+        ("lsblk", "Eingebaute Platten."),
+        ("smartctl -a /dev/sdX", "Zustand einer Platte. Unter " + Tuning.SmartWarnPercent + " % bald tauschen!"),
+        ("ip a", "Netzwerk-Adressen."),
+        ("ping <ziel>", "Ist ein Server oder das Internet erreichbar?"),
+        ("journalctl [-u <dienst>]", "Systemprotokoll oder Meldungen eines Dienstes."),
+        ("reboot", "Server neu starten (" + Tuning.RebootSeconds + " s nicht erreichbar)."),
+        ("shutdown", "Server ausschalten. Anschalten geht dann nur noch in der Garage."),
     ];
 
     private static readonly CultureInfo En = CultureInfo.InvariantCulture;
@@ -29,7 +42,7 @@ public sealed class Terminal(Game game)
     /// <summary>Server, mit dem man gerade per ssh verbunden ist; null = Admin-PC.</summary>
     public Server? Session { get; private set; }
 
-    public string Prompt => Session is null ? "admin@garage:~$" : $"root@{Session.Name}:~#";
+    public string Prompt => Session is null ? $"admin@garage:{ShortCwd}$" : $"root@{Session.Name}:{ShortCwd}#";
 
     /// <summary>Alle Ein- und Ausgaben, für die Anzeige im Spiel.</summary>
     public List<string> Log { get; } = [];
@@ -49,11 +62,11 @@ public sealed class Terminal(Game game)
         var output = new StringBuilder();
 
         // Server ist inzwischen aus? Dann ist die Verbindung weg.
-        if (Session is { IsPoweredOn: false })
+        if (Session is { IsPoweredOn: false } or { IsBooting: true })
         {
             output.AppendLine($"Connection to {Session.Name} closed.");
             if (ReferenceEquals(target, Session)) target = null;
-            Session = null;
+            CloseSession();
         }
 
         var line = input.Trim();
@@ -71,13 +84,26 @@ public sealed class Terminal(Game game)
 
     private string Dispatch(Server? target, List<string> args, double factor) => args[0] switch
     {
-        "help" or "man" => Help(),
+        "help" => Help(),
+        "man" => Man(args),
         "ssh" => Ssh(args),
         "exit" or "logout" => Exit(),
         "install-os" => RequireSession(target, s => InstallOs(s, args, factor)),
         "apt" or "apt-get" => RequireSession(target, s => Apt(s, args, factor)),
         "systemctl" => RequireSession(target, s => Systemctl(s, args)),
         "top" or "htop" => RequireSession(target, Top),
+        "ls" => Ls(target, args),
+        "cd" => Cd(target, args),
+        "cat" => Cat(target, args),
+        "df" => RequireSession(target, Df),
+        "free" => RequireSession(target, Free),
+        "lsblk" => RequireSession(target, Lsblk),
+        "smartctl" => RequireSession(target, s => Smartctl(s, args)),
+        "ip" => Ip(target, args),
+        "ping" => Ping(args),
+        "journalctl" => RequireSession(target, s => Journalctl(s, args)),
+        "reboot" => RequireSession(target, Reboot),
+        "shutdown" or "poweroff" => RequireSession(target, Shutdown),
         _ => $"{args[0]}: command not found\nTipp: 'help' zeigt alle Befehle.",
     };
 
@@ -86,6 +112,13 @@ public sealed class Terminal(Game game)
         var sb = new StringBuilder("Befehle:\n");
         foreach (var (usage, help) in Commands) sb.AppendLine($"  {usage,-48} {help}");
         return sb.ToString();
+    }
+
+    private static string Man(List<string> args)
+    {
+        if (args.Count < 2) return "What manual page do you want?\nTipp: man <befehl>, z. B. man ssh";
+        var entry = Commands.FirstOrDefault(c => c.Usage.Split(' ')[0] == args[1]);
+        return entry.Usage is null ? $"No manual entry for {args[1]}" : $"{entry.Usage}\n  {entry.Help}";
     }
 
     private string Ssh(List<string> args)
@@ -100,7 +133,10 @@ public sealed class Terminal(Game game)
         if (server is null) return $"ssh: Could not resolve hostname {args[1]}: Name or service not known";
         if (!server.IsPoweredOn) return $"ssh: connect to host {server.Name} port 22: Connection timed out\nTipp: Ist der Server an?";
 
+        if (server.IsBooting) return $"ssh: connect to host {server.Name} port 22: Connection refused\nTipp: Der Server startet gerade neu.";
+
         Session = server;
+        Cwd = HomeOf(server);
         return server.OsInstalled
             ? $"Welcome to {server.Name}!"
             : $"Welcome to {server.Name} (Rettungssystem).\nHier läuft noch kein richtiges System. Tipp: install-os";
@@ -110,7 +146,7 @@ public sealed class Terminal(Game game)
     {
         if (Session is null) return "Du bist am Admin-PC. Hier gibt es nichts zu verlassen. Außer vielleicht die Garage.";
         var name = Session.Name;
-        Session = null;
+        CloseSession();
         return $"Connection to {name} closed.";
     }
 

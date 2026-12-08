@@ -1,6 +1,6 @@
 # RackRise — Game Design Document
 
-**Version:** 0.4 · **Updated:** 2026-12-08 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
+**Version:** 0.5 · **Updated:** 2026-12-08 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
 
 ## Summary
 Du startest mit 800 € und einer leeren Garage. Auf dem Gebrauchtmarkt kaufst du billige Altteile, schraubst daraus deine ersten Server zusammen, richtest sie über eine vereinfachte Linux-Konsole ein und vermietest sie an die ersten Kunden. Mit dem Geld kommen bessere Hardware, mehr Kunden, eine eigene Spezialisierung (Root-Server, Webhosting, Game-Server, Backup …) und irgendwann der Umzug aus der Garage ins echte Rechenzentrum. Defekte Platten, Hitze und Stromlimits halten dich auf Trab, Monitoring hilft dir, Probleme vor den Kunden zu sehen. Es gibt kein festes Ende: Ziel ist das eigene Rechenzentrum mit Ruf und Gewinn.
@@ -81,6 +81,7 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 | D-005 | 2026-12-08 | Konsole anfangs nur am Admin-PC, später per gekauftem Laptop überall per Taste | immer per Taste | Garage bleibt greifbar; der Laptop ist ein spürbares Upgrade | [Konsole](features/terminal/design.md) |
 | D-006 | 2026-12-08 | Arbeitstitel „RackRise“ bleibt | Name später wählen | Repo und Docs bleiben stabil | alle |
 | D-008 | 2026-12-08 | Comic-/Toon-Look nach Vorbild französischer Kinder-Zeichentrickserien („Angelo!“), eigene Figuren | realistischer Look; Low-Poly | Passt zu Pillar 5 (Humor), verzeiht einfache Modelle, sticht aus realistischen Simulatoren heraus | alle sichtbaren Features |
+| D-009 | 2026-12-08 | Kundenpreise verdoppelt (Mini-VPS 12 €/Woche), Strompreis bleibt 0,35 €/kWh | Strom auf 0,20 €/kWh; so lassen (erst ab 2 Kunden Plus) | Erster Kunde soll den Startserver knapp tragen; realistischer Strompreis bleibt | [Kunden & Aufträge](features/customers/design.md) |
 | D-007 | 2026-12-08 | Humor als eigene Leitlinie (Pillar 5); Kaffee & Energie, Nebenjobs und Eastereggs als MVP-Features | Humor nur als Deko später | Wunsch von Ludo; gibt dem Spiel Charakter und federt Frust ab (Nebenjobs statt Game Over) | Kaffee & Energie, Nebenjobs, Eastereggs & Witze, [Kunden & Aufträge](features/customers/design.md) |
 
 ## Open questions
@@ -91,6 +92,8 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
   - *Scope:* Viele Systeme. M1 strikt klein halten.
 
 ## Change log
+**0.5 (2026-12-08):** Alle 20 Konsolen-Befehle gebaut; Kundenpreise verdoppelt (D-009).
+
 **0.4 (2026-12-08):** Simulation für Server-Zusammenbau, Konsole und Kunden & Aufträge gebaut (Status in progress).
 
 **0.3 (2026-12-08):** Art-Richtung Comic/Toon (D-008); Pillar 5 „Nerd-Humor überall“, Direction-Abschnitt, Features Kaffee & Energie, Nebenjobs, Eastereggs & Witze (D-007).

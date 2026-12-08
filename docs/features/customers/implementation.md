@@ -8,7 +8,7 @@
 ## Code map
 | File / module | Role in this feature |
 |---|---|
-| `sim/Customers/Product.cs` | Produkte Mini-VPS, Webhosting, Game-Server |
+| `sim/Customers/Product.cs` | Produkte Mini-VPS, Webhosting, Game-Server (Preise nach D-009) |
 | `sim/Customers/Contract.cs` | Auftrag, Status, SLA-Messung; `Inquiry` |
 | `sim/Game.cs` | Annehmen, Bereitstellen, Fristen, Strom, Wochenabrechnung |
 | `sim/Economy/Wallet.cs`, `Reputation.cs`, `WeeklyStatement.cs` | Kasse mit Dispo, Ruf, Abrechnung |

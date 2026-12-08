@@ -57,6 +57,11 @@ public sealed class Game
         return server;
     }
 
+    /// <summary>IP-Adresse im Garagen-Netz. Der Admin-PC hat <see cref="AdminPcAddress"/>.</summary>
+    public string AddressOf(Server server) => $"192.168.178.{10 + _servers.IndexOf(server)}";
+
+    public const string AdminPcAddress = "192.168.178.2";
+
     public Server? FindServer(string name) =>
         _servers.FirstOrDefault(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
@@ -144,6 +149,7 @@ public sealed class Game
     {
         foreach (var server in _servers)
         {
+            server.TickBoot(seconds);
             if (server.Job is { } job && job.Advance(seconds)) server.Job = null;
             if (server.IsPoweredOn)
             {

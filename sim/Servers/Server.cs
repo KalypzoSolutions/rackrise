@@ -53,8 +53,13 @@ public sealed class Server(string name)
     public int LoadWatts => Parts.Sum(p => p.Watts);
     public bool PsuSufficient => Psu is not null && Psu.CapacityWatts >= LoadWatts;
 
+    /// <summary>Restzeit eines Neustarts; solange ist der Server nicht erreichbar.</summary>
+    public double BootRemainingSeconds { get; private set; }
+
+    public bool IsBooting => BootRemainingSeconds > 0;
+
     /// <summary>Server ist erreichbar und hat ein System.</summary>
-    public bool IsUp => IsPoweredOn && OsInstalled;
+    public bool IsUp => IsPoweredOn && OsInstalled && !IsBooting;
 
     public ActionResult TryInstall(Part part)
     {
@@ -168,9 +173,27 @@ public sealed class Server(string name)
         return ActionResult.Success;
     }
 
+    /// <summary>Neustart: Dienste aus, nach <see cref="Tuning.RebootSeconds"/> wieder da.</summary>
+    public ActionResult Reboot()
+    {
+        if (!IsPoweredOn) return ActionResult.Fail("Der Server ist aus.");
+        _runningServices.Clear();
+        Job = null;
+        BootRemainingSeconds = Tuning.RebootSeconds;
+        return ActionResult.Success;
+    }
+
+    internal void TickBoot(double seconds)
+    {
+        if (!IsBooting) return;
+        BootRemainingSeconds = Math.Max(0, BootRemainingSeconds - seconds);
+        if (!IsBooting) _runningServices.UnionWith(_installedServices);
+    }
+
     public void PowerOff()
     {
         IsPoweredOn = false;
+        BootRemainingSeconds = 0;
         _runningServices.Clear();
         Job = null; // Abgebrochene Installation fängt beim nächsten Mal von vorn an
     }
@@ -192,7 +215,7 @@ public sealed class Server(string name)
     public bool IsServiceInstalled(string service) => _installedServices.Contains(service);
     public bool IsServiceRunning(string service) => _runningServices.Contains(service);
 
-    internal bool StartService(string service) => IsPoweredOn && _installedServices.Contains(service) && _runningServices.Add(service);
+    internal bool StartService(string service) => IsPoweredOn && !IsBooting && _installedServices.Contains(service) && _runningServices.Add(service);
     internal bool StopService(string service) => _runningServices.Remove(service);
 
     private void WipeSystem()

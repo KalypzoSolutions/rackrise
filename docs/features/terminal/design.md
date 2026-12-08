@@ -21,7 +21,8 @@ Am Admin-PC in der Garage öffnest du ein Terminal und verbindest dich per `ssh`
    | `smartctl -a /dev/sdX` | Plattenzustand in % und Warnungen |
    | `ping <ziel>`, `ip a` | Erreichbarkeit, Adressen |
    | `journalctl -u <dienst>` | Fehlermeldungen eines Dienstes |
-   | `reboot`, `shutdown` | neu starten, ausschalten |
+   | `reboot`, `shutdown` | neu starten (Server kurz nicht erreichbar, zählt als Ausfall), ausschalten (wieder an nur in der Garage) |
+2b. Dateisystem ist klein und lustig: Admin-PC mit `todo.txt` und `kaffee.txt`; Server mit `/etc/hostname`, `/etc/os-release` („Garagix Linux“), `/root/notiz.txt`, `/var/log/syslog`, je Dienst `/etc/<dienst>.conf` und `/var/log/<dienst>.log`.
 2a. `ssh` auf einen Server ohne System landet im „Rettungssystem“: dort geht nur `install-os`. Während einer Installation antworten `install-os` und `apt` mit `E: Could not get lock …`. `sudo` vor einem Befehl wird ignoriert (man ist eh root).
 3. Tab-Vervollständigung für Befehle, Servernamen und Dienste; Pfeil hoch holt alte Befehle.
 4. Klick-Weg (D-002): Für jede fortschrittsnötige Aktion (OS einrichten, Dienst für Kunden installieren, Neustart) gibt es im Server-Menü einen Knopf. Der Knopf tippt den Befehl sichtbar in die Konsole und braucht die Klick-Dauer (siehe Numbers). Wer klickt, sieht also immer, welcher Befehl dahintersteckt.
@@ -37,6 +38,9 @@ Am Admin-PC in der Garage öffnest du ein Terminal und verbindest dich per `ssh`
 | Dauer `apt install` | 5 [ASSUMPTION] | s | |
 | Klick-Weg-Dauer (statt Tippen) | × 2 der Befehlsdauer [ASSUMPTION] | Faktor | Ist der Anreiz zum Tippen spürbar, aber nicht strafend? |
 | Befehle im Pflicht-Set | 20 | Stück | |
+| Neustart-Dauer `reboot` | 15 [ASSUMPTION] | s | |
+| `smartctl`-Warnung ab Zustand | ≤ 60 [ASSUMPTION] | % | |
+| `smartctl` „FAILED!“ ab Zustand | ≤ 25 [ASSUMPTION] | % | |
 
 ## Edge cases
 - `ssh` auf ausgeschalteten Server: `Connection timed out`, Tipp „Ist der Server an?“.
@@ -50,4 +54,5 @@ Am Admin-PC in der Garage öffnest du ein Terminal und verbindest dich per `ssh`
 ## History
 - 2026-12-08: designed.
 - 2026-12-08: Zugang über Admin-PC, später Laptop (D-005).
-- 2026-12-08: Interpreter mit help, ssh, exit, install-os, apt install, systemctl, top und Klick-Weg gebaut; restliche Befehle folgen.
+- 2026-12-08: Interpreter mit help, ssh, exit, install-os, apt install, systemctl, top und Klick-Weg gebaut.
+- 2026-12-08: Alle 20 Pflicht-Befehle gebaut, dazu Dateisystem, Neustart-Dauer und SMART-Schwellen.

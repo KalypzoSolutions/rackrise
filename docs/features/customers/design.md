@@ -10,10 +10,10 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
 
    | Produkt | Bedarf | Preis/Woche | SLA |
    |---|---|---|---|
-   | Mini-VPS | 1 Kern, 2 GB, 20 GB | 6 € | 95 % |
-   | Webhosting (Verein/Blog) | 0,5 Kern, 1 GB, 10 GB, braucht `nginx` + `mariadb` | 4 € | 95 % |
-   | Game-Server | 2 Kerne, 6 GB, 20 GB, braucht `minecraft-server` | 15 € | 97 % |
-   | Ganzer Server (dediziert) | ganzer Server | 25 € + 4 € je Kern | 98 % |
+   | Mini-VPS | 1 Kern, 2 GB, 20 GB | 12 € | 95 % |
+   | Webhosting (Verein/Blog) | 0,5 Kern, 1 GB, 10 GB, braucht `nginx` + `mariadb` | 8 € | 95 % |
+   | Game-Server | 2 Kerne, 6 GB, 20 GB, braucht `minecraft-server` | 30 € | 97 % |
+   | Ganzer Server (dediziert) | ganzer Server | 50 € + 8 € je Kern | 98 % |
 
    Alle Werte [ASSUMPTION].
 3. Annehmen → Kunde wird einem Server zugewiesen (Spieler wählt oder „automatisch“) → Bereitstellung per [Konsole](../terminal/design.md) oder Klick-Weg → erst dann läuft die Abrechnung.
@@ -34,7 +34,7 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
 | Dispo-Grenze | −300 | € | |
 | Überlast-Schwelle | 90 | % CPU | |
 | Ruf-Verlust bei verpasster Bereitstellung | −3 [ASSUMPTION] | Punkte | |
-| Strompreis | 0,35 [ASSUMPTION] | €/kWh | Startserver (~170 W) kostet ~10 €/Woche, ein Mini-VPS bringt 6 €: erst ab 2 Kunden Gewinn. Gewollt? |
+| Strompreis | 0,35 [ASSUMPTION] | €/kWh | Startserver (~170 W) kostet ~10 €/Woche; ein Mini-VPS (12 €) trägt ihn knapp (D-009) |
 
 ## Edge cases
 - Server fällt aus, Kunde wird manuell auf anderen Server umgezogen: Ausfallzeit zählt bis zum Abschluss des Umzugs.
@@ -46,6 +46,7 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
 
 ## History
 - 2026-12-08: designed.
+- 2026-12-08: Preise verdoppelt, damit der erste Kunde den Strom des Startservers trägt (D-009).
 - 2026-12-08: Simulation gebaut (Regeln 1–7); Regel 8 nur als Kern-Überbuchung, Überlast-Folgen fehlen noch.
 - 2026-12-08: Kunden schreiben persönliche, witzige Mails (Pillar 5).
 - 2026-12-08: Nebenjobs als Ausweg aus dem Dispo (D-007).

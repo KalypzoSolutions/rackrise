@@ -14,6 +14,9 @@ public static class Tuning
     public const double InstallOsSeconds = 20;
     public const double AptInstallSeconds = 5;
     public const double ClickPathFactor = 2;
+    public const double RebootSeconds = 15;
+    public const int SmartWarnPercent = 60;
+    public const int SmartFailPercent = 25;
 
     // docs/features/customers/design.md
     public const double RealSecondsPerDay = 240;
