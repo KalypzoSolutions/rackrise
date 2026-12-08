@@ -1,6 +1,6 @@
 # Verschleiß & Wartung
 
-**Status:** designed · **Updated:** 2026-12-08 · [GDD](../../GDD.md)
+**Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 Teile altern, solange der Server läuft. Platten zuerst, dann Netzteile, CPU und RAM kaum. Wer aufpasst (SMART, Monitoring, RAID 1), tauscht rechtzeitig; wer nicht aufpasst, bekommt nachts eine Mail von Lena. Erfüllt das M2-Ziel „mindestens ein Plattenausfall“.
 
@@ -32,7 +32,7 @@ Teile altern, solange der Server läuft. Platten zuerst, dann Netzteile, CPU und
 | Entstauben | +20, max. 90 | Zustandspunkte | |
 
 ## Edge cases
-- Platte fällt während des Rebuilds aus: Rebuild bricht ab, Server stürzt ab (Daten weg).
+- Platte fällt während des Rebuilds aus: Ist es die Quellplatte, stürzt der Server ab (Daten weg). Ist es die neue Platte, bricht nur der Rebuild ab; das RAID bleibt degraded.
 - Server ist gerade beim Booten, als das Netzteil stirbt: Boot bricht ab, Server bleibt aus.
 - Ausfall-Würfel und Speichern: Zufall über den Seed im Spielstand, damit Laden nicht „rerollt“.
 
@@ -41,3 +41,4 @@ Teile altern, solange der Server läuft. Platten zuerst, dann Netzteile, CPU und
 
 ## History
 - 2026-12-08: designed.
+- 2026-12-09: Phase 7 gebaut, Status in progress (Hitze-Faktor, Töne fehlen noch). Präzisiert: Fällt die *neue* Platte während des Rebuilds aus, bricht nur der Rebuild ab; fällt die *letzte heile* Platte aus, stürzt der Server ab.

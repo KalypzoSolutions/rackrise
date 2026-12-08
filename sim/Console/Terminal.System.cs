@@ -28,9 +28,64 @@ public sealed partial class Terminal
     {
         var sb = new StringBuilder("NAME   SIZE  TYPE\n");
         for (var i = 0; i < server.Drives.Count; i++)
-            sb.AppendLine($"{DriveDevice(i)[5..],-5} {server.Drives[i].SizeGb,4}G  disk");
+            sb.AppendLine($"{DriveDevice(i)[5..],-5} {server.Drives[i].SizeGb,4}G  disk{DriveMark(server, i)}");
         if (server.OsInstalled && server.StorageMode == StorageMode.Mirror)
-            sb.AppendLine($"md0   {server.StorageGb,4}G  raid1");
+            sb.AppendLine($"md0   {server.StorageGb,4}G  raid1{(server.IsDegraded ? "  [degraded]" : "")}");
+        return sb.ToString();
+    }
+
+    private static string DriveMark(Server server, int index)
+    {
+        var drive = server.Drives[index];
+        if (drive.IsBroken) return "  [FAILED]";
+        if (server.OsInstalled && server.StorageMode == StorageMode.Mirror && !server.IsDriveSynced(drive))
+            return IsRebuilding(server, index) ? "  [rebuilding]" : "  [not in raid]";
+        return "";
+    }
+
+    private static bool IsRebuilding(Server server, int index) =>
+        server.Job is { Kind: JobKind.RaidRebuild } job && job.Argument == index.ToString(En);
+
+    private string Mdadm(Server server, List<string> args, double factor)
+    {
+        const string usage = "usage: mdadm --detail /dev/md0 | mdadm --add /dev/md0 /dev/sdX";
+        if (!server.OsInstalled || server.StorageMode != StorageMode.Mirror)
+            return "mdadm: /dev/md0 does not appear to be an md device\nTipp: RAID 1 gibt es nur mit install-os --raid1.";
+
+        if (args.Contains("--add"))
+        {
+            var device = args.Skip(1).LastOrDefault(a => a.StartsWith("/dev/sd", StringComparison.Ordinal));
+            if (device is null) return usage;
+            var index = Enumerable.Range(0, server.Drives.Count).Cast<int?>().FirstOrDefault(i => DriveDevice(i!.Value) == device);
+            if (index is null) return $"mdadm: cannot find {device}: No such file or directory";
+            var started = game.StartRebuild(server, server.Drives[index.Value], factor);
+            if (!started.Ok) return $"mdadm: Cannot add {device}\n{LockMessage(started)}";
+            return $"mdadm: added {device}\nRebuild läuft ... ca. {(Tuning.RaidRebuildSeconds * factor).ToString("0", En)} s";
+        }
+
+        if (!args.Contains("--detail")) return usage;
+        var sb = new StringBuilder();
+        sb.AppendLine("/dev/md0:");
+        sb.AppendLine("     Raid Level : raid1");
+        sb.AppendLine($"     Array Size : {server.StorageGb} GB");
+        var state = server.IsDegraded ? "clean, degraded" : "clean";
+        if (server.Job is { Kind: JobKind.RaidRebuild } job)
+            state += $", recovering ({(job.Progress * 100).ToString("0", En)} %)";
+        sb.AppendLine($"          State : {state}");
+        sb.AppendLine($" Active Devices : {server.HealthyDataDrives.Count()}");
+        sb.AppendLine();
+        sb.AppendLine("    Number   State           Device");
+        for (var i = 0; i < server.Drives.Count; i++)
+        {
+            var drive = server.Drives[i];
+            var driveState = drive.IsBroken ? "faulty"
+                : server.IsDriveSynced(drive) ? "active sync"
+                : IsRebuilding(server, i) ? "spare rebuilding"
+                : "removed";
+            sb.AppendLine($"    {i,6}   {driveState,-15} {DriveDevice(i)}");
+        }
+        if (server.IsDegraded && server.Job is not { Kind: JobKind.RaidRebuild })
+            sb.AppendLine("Tipp: Kaputte Platte tauschen, dann mdadm --add /dev/md0 /dev/sdX");
         return sb.ToString();
     }
 
@@ -42,6 +97,9 @@ public sealed partial class Terminal
         if (index is null) return $"Smartctl open device: {device} failed: No such device";
 
         var drive = server.Drives[index.Value];
+        if (drive.IsBroken)
+            return $"Device Model:  {drive.Name}\nHealth:        0 %\nSMART overall-health self-assessment test result: FAILED!\n" +
+                   "Die Platte ist tot. Sie klickt nur noch traurig vor sich hin. Tauschen!";
         var result = drive.ConditionPercent <= Tuning.SmartFailPercent ? "FAILED!" : "PASSED";
         var sb = new StringBuilder();
         sb.AppendLine($"Device Model:  {drive.Name}");
@@ -111,6 +169,10 @@ public sealed partial class Terminal
         sb.AppendLine($"{server.Name} kernel: Garagix Linux bootet. Lüfter auf Turbo.");
         sb.AppendLine($"{server.Name} kernel: {server.Cores} CPU-Kerne, {server.RamGb} GB RAM gefunden.");
         if (server.StorageMode == StorageMode.Mirror) sb.AppendLine($"{server.Name} mdadm: RAID 1 aktiv.");
+        for (var i = 0; i < server.Drives.Count; i++)
+            if (server.Drives[i].IsBroken) sb.AppendLine($"{server.Name} kernel: I/O error, dev {DriveDevice(i)[5..]}, sector 0x0BADC0DE");
+        if (server.RamModules.Any(r => r.IsBroken)) sb.AppendLine($"{server.Name} kernel: Machine check: memory error. Unerwarteter Neustart.");
+        if (server.IsDegraded) sb.AppendLine($"{server.Name} mdadm: RAID 1 degraded! Nur noch eine Platte trägt die Daten.");
         foreach (var service in server.InstalledServices.Order())
             sb.AppendLine(server.IsServiceRunning(service)
                 ? $"{server.Name} systemd: Started {service}.service."

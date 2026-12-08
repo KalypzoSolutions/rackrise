@@ -44,9 +44,18 @@ public static class Models
         return node;
     }
 
-    /// <summary>Modell für ein Teil aus dem Katalog; null, wenn es (noch) keins gibt.</summary>
-    public static Node3D? SpawnPart(Part part) =>
-        PartModels.TryGetValue(part.Name, out var path) ? Spawn(path) : null;
+    /// <summary>Modell für ein Teil. Hat das Teil kein eigenes Modell, kommt das Modell seiner Art (z. B. jede Platte als Drehscheibe).</summary>
+    public static Node3D? SpawnPart(Part part) => Spawn(PartModels.TryGetValue(part.Name, out var path) ? path : part switch
+    {
+        Chassis { HotSwap: true } => "parts/schnellwechsler_hs4.glb",
+        Chassis => "parts/blechkiste_2000.glb",
+        Motherboard => "parts/bastelbrett_b4.glb",
+        Cpu => "parts/rechenknecht_q4.glb",
+        Ram => "parts/gedaechtnisstuetze_4gb_ddr3.glb",
+        Drive => "parts/drehscheibe_500.glb",
+        PowerSupply => "parts/volt_o_mat_300.glb",
+        _ => "parts/netzflitzer_1g.glb",
+    });
 
     /// <summary>Kind-Node mit diesem Namen irgendwo unterhalb.</summary>
     public static Node3D? Find(Node root, string name) => root.FindChild(name, true, false) as Node3D;

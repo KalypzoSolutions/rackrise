@@ -1,6 +1,6 @@
 # Gebrauchtmarkt
 
-**Status:** designed · **Updated:** 2026-12-08 · [GDD](../../GDD.md)
+**Status:** in progress · **Updated:** 2026-12-08 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 „Bitbasar“, der Kleinanzeigen-Markt am Admin-PC: wechselnde gebrauchte Teile mit Zustand, Fotos mit fragwürdiger Beleuchtung und Verkäufern wie „ServerSchorsch“. Feilschen spart Geld, kostet aber manchmal das Angebot. Hier beginnt Pillar 1 (klein anfangen) und die Werkbank bekommt Nachschub.
 
@@ -44,3 +44,4 @@
 
 ## History
 - 2026-12-08: designed.
+- 2026-12-08: gebaut (Phase 6), siehe Implementation.

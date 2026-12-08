@@ -29,6 +29,7 @@ public sealed partial class Terminal(Game game)
         ("df -h", "Belegter und freier Plattenplatz."),
         ("free -h", "Belegter und freier Arbeitsspeicher."),
         ("lsblk", "Eingebaute Platten."),
+        ("mdadm --detail /dev/md0", "Zustand des RAID 1. Mit --add /dev/sdX kommt eine neue Platte dazu (Rebuild " + Tuning.RaidRebuildSeconds + " s)."),
         ("smartctl -a /dev/sdX", "Zustand einer Platte. Unter " + Tuning.SmartWarnPercent + " % bald tauschen!"),
         ("ip a", "Netzwerk-Adressen."),
         ("ping <ziel>", "Ist ein Server oder das Internet erreichbar?"),
@@ -99,6 +100,7 @@ public sealed partial class Terminal(Game game)
         "free" => RequireSession(target, Free),
         "lsblk" => RequireSession(target, Lsblk),
         "smartctl" => RequireSession(target, s => Smartctl(s, args)),
+        "mdadm" => RequireSession(target, s => Mdadm(s, args, factor)),
         "ip" => Ip(target, args),
         "ping" => Ping(args),
         "journalctl" => RequireSession(target, s => Journalctl(s, args)),
@@ -158,6 +160,7 @@ public sealed partial class Terminal(Game game)
         if (server.OsInstalled) return "Das System ist schon installiert.";
         var mirror = args.Contains("--raid1");
         if (mirror && server.Drives.Count < 2) return "RAID 1 braucht mindestens 2 Platten.";
+        if (server.Drives.Any(d => d.IsBroken)) return "Installer: I/O error on disk. Eine Platte ist kaputt. Erst tauschen.";
 
         var seconds = Tuning.InstallOsSeconds * factor;
         var started = game.StartJob(server, JobKind.InstallOs, mirror ? "raid1" : "single", seconds);

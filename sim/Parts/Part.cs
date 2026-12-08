@@ -16,13 +16,29 @@ public abstract class Part(string name, decimal priceEuro, int watts, int condit
     /// <summary>Verbrauch unter Last.</summary>
     public int Watts { get; } = watts;
 
-    private int _condition = Math.Clamp(conditionPercent, 0, 100);
+    private double _condition = Math.Clamp(conditionPercent, 0, 100);
 
-    /// <summary>Zustand 0–100 %.</summary>
+    /// <summary>Zustand 0–100 % als ganze Zahl (für Anzeigen und Regeln).</summary>
     public int ConditionPercent
     {
-        get => _condition;
+        get => (int)Math.Ceiling(_condition - 1e-9);
         set => _condition = Math.Clamp(value, 0, 100);
+    }
+
+    /// <summary>Zustand mit Nachkommastellen; Verschleiß zieht hier kleine Beträge ab.</summary>
+    public double Condition
+    {
+        get => _condition;
+        internal set => _condition = Math.Clamp(value, 0, 100);
+    }
+
+    /// <summary>Kaputt (docs/features/wear/design.md, Regel 3). Kaputte Teile haben Zustand 0.</summary>
+    public bool IsBroken { get; internal set; }
+
+    internal void Break()
+    {
+        IsBroken = true;
+        _condition = 0;
     }
 
     public override string ToString() => Name;
@@ -62,10 +78,13 @@ public sealed class Ram(string name, decimal priceEuro, MemoryGeneration generat
     public int SizeGb { get; } = sizeGb;
 }
 
-public sealed class Drive(string name, decimal priceEuro, int sizeGb, int watts = 8, int condition = 100)
+public sealed class Drive(string name, decimal priceEuro, int sizeGb, int watts = 8, int condition = 100, bool ssd = false)
     : Part(name, priceEuro, watts, condition)
 {
     public int SizeGb { get; } = sizeGb;
+
+    /// <summary>SSD statt Drehplatte: altert halb so schnell.</summary>
+    public bool Ssd { get; } = ssd;
 }
 
 public sealed class PowerSupply(string name, decimal priceEuro, int capacityWatts, int condition = 100)

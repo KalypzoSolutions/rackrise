@@ -78,7 +78,7 @@ public partial class WorkbenchPanel : Control
             var p = part;
             _inventory.AddChild(Ui.Button($"{Describe(p)}", () => Install(p), _server is not null));
         }
-        if (_game.Inventory.Count == 0) _inventory.AddChild(Ui.Label("Leer. Der Gebrauchtmarkt kommt in M2.", Ui.Muted));
+        if (_game.Inventory.Count == 0) _inventory.AddChild(Ui.Label("Leer. Teile gibt's im Bitbasar am Admin-PC.", Ui.Muted));
 
         Ui.Clear(_installed);
         if (_server is null)
@@ -104,20 +104,16 @@ public partial class WorkbenchPanel : Control
             ? Ui.Button("Ausschalten", () => { _server.PowerOff(); Refresh(); })
             : Ui.Button("Einschalten", () => Report(_server.PowerOn(), "Läuft! Weiter geht's am Admin-PC: ssh " + _server.Name));
         _installed.AddChild(new HSeparator());
-        _installed.AddChild(power);
+        var actions = new HBoxContainer();
+        actions.AddChild(power);
+        actions.AddChild(Ui.Button($"Entstauben (Druckluft: {_game.DustSprays})",
+            () => Report(_game.Dust(_server), "Pffft! Staubwolke. Lüfter und Netzteil atmen wieder auf."), !_server.IsPoweredOn));
+        _installed.AddChild(actions);
     }
 
-    private static string Describe(Part part) => part switch
-    {
-        Chassis c => $"Gehäuse · {c.Name} ({c.MaxBoard}, {c.DriveBays} Schächte{(c.HotSwap ? ", Hot-Swap" : "")})",
-        Motherboard b => $"Board · {b.Name} ({b.Socket}, {b.Memory}, {b.RamSlots} RAM-Slots)",
-        Cpu c => $"CPU · {c.Name} ({c.Socket}, {c.Cores} Kerne, {c.Watts} W)",
-        Ram r => $"RAM · {r.Name}",
-        Drive d => $"Platte · {d.Name} ({d.SizeGb} GB, Zustand {d.ConditionPercent} %)",
-        PowerSupply p => $"Netzteil · {p.Name} ({p.CapacityWatts} W)",
-        NetworkCard n => $"Netzwerkkarte · {n.Name} ({n.Gbit} Gbit)",
-        _ => part.Name,
-    };
+    private static string Describe(Part part) =>
+        $"{Catalog.KindOf(part)} · {part.Name} ({Catalog.Describe(part)}, " +
+        (part.IsBroken ? "KAPUTT)" : $"Zustand {part.ConditionPercent} %)");
 
     private void Install(Part part)
     {

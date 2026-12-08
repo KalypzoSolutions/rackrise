@@ -54,4 +54,41 @@ public static class Tuning
     public const double ComplaintAfterGameHours = 2;
     public const double ThankYouChance = 30;
     public const int MaxMails = 50;
+
+    // docs/features/used-market/design.md
+    public const int MarketListingsPerDay = 8;
+    public const int MarketConditionMin = 30;
+    public const int MarketConditionMax = 95;
+    public const double MarketPriceFactorMin = 0.7;
+    public const double MarketPriceFactorMax = 1.3;
+    public const double HaggleSurePercent = 90;
+    public const double HaggleRiskPercent = 70;
+    public const double HaggleLuckChance = 50;
+    public const int DeliveryDays = 1;
+    public const decimal SellFactor = 0.5m;
+    public const int ReputationDealer = 30;
+    public const decimal DealerMarkup = 1.4m;
+    public const int ReputationTierMittel = 20;
+    public const int ReputationTierNeu = 45;
+
+    // docs/features/wear/design.md (Raten in Zustandspunkten pro Spieltag Laufzeit)
+    public const double WearHddPerDay = 0.8;
+    public const double WearSsdPerDay = 0.4;
+    public const double WearPsuPerDay = 0.2;
+    public const double WearOtherPerDay = 0.05;
+    public const int FailureBelowPercent = 25;
+    public const double FailureChanceBelow25 = 10;
+    public const int FailureCriticalPercent = 10;
+    public const double FailureChanceBelow10 = 40;
+    public const double RaidRebuildSeconds = 60;
+    public const double BrokenRamRebootChancePerHour = 20;
+    public const int DustBonus = 20;
+    public const int DustMaxPercent = 90;
+    public const decimal DustSprayEuro = 5m;
+    public const decimal DisposalEuro = 2m;
+
+    // docs/features/monitoring/design.md
+    public const string MonitoringPackage = "node-exporter";
+    public const double SlaAlertBufferPercent = 1;
+    public const int MaxAlerts = 50;
 }
