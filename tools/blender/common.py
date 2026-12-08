@@ -488,6 +488,29 @@ def rest_pose():
     bpy.context.view_layer.update()
 
 
+HIDDEN_SCALE = 1e-4  # „aus“ für *_glow u. ä.: unsichtbar, aber Godot kann die Basis noch umrechnen
+
+
+def _no_zero_scale():
+    """Skalierung 0 (Ruhelage und Keyframes) -> HIDDEN_SCALE. Godot meldet bei Basis 0 beim
+    Import 'must be normalized ... Quaternion'."""
+    for o in bpy.context.scene.objects:
+        if any(abs(v) < HIDDEN_SCALE for v in o.scale):
+            o.scale = [v if abs(v) >= HIDDEN_SCALE else HIDDEN_SCALE for v in o.scale]
+        if not o.animation_data:
+            continue
+        for t in o.animation_data.nla_tracks:
+            for st in t.strips:
+                for fc in (st.action.fcurves if st.action else []):
+                    if not fc.data_path.endswith("scale"):
+                        continue
+                    for kp in fc.keyframe_points:
+                        if abs(kp.co.y) < HIDDEN_SCALE:
+                            kp.co.y = kp.handle_left.y = kp.handle_right.y = HIDDEN_SCALE
+                    fc.update()
+    bpy.context.view_layer.update()
+
+
 def tri_count(objs=None):
     dg = bpy.context.evaluated_depsgraph_get()
     n = 0
@@ -551,6 +574,7 @@ def export(name, category):
     out = MODELS_DIR / category / f"{name}.glb"
     out.parent.mkdir(parents=True, exist_ok=True)
     rest_pose()
+    _no_zero_scale()
     bpy.ops.export_scene.gltf(
         filepath=str(out), export_format="GLB", export_yup=True, export_apply=True,
         export_cameras=False, export_lights=False, use_selection=False,
