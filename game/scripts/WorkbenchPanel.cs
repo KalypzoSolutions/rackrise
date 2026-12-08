@@ -78,7 +78,7 @@ public partial class WorkbenchPanel : Control
             var p = part;
             _inventory.AddChild(Ui.Button($"{Describe(p)}", () => Install(p), _server is not null));
         }
-        if (_game.Inventory.Count == 0) _inventory.AddChild(Ui.Label("Leer. Der Gebrauchtmarkt kommt in M2.", Ui.Muted));
+        if (_game.Inventory.Count == 0) _inventory.AddChild(Ui.Label("Leer. Teile gibt's im Bitbasar am Admin-PC.", Ui.Muted));
 
         Ui.Clear(_installed);
         if (_server is null)
@@ -107,17 +107,8 @@ public partial class WorkbenchPanel : Control
         _installed.AddChild(power);
     }
 
-    private static string Describe(Part part) => part switch
-    {
-        Chassis c => $"Gehäuse · {c.Name} ({c.MaxBoard}, {c.DriveBays} Schächte{(c.HotSwap ? ", Hot-Swap" : "")})",
-        Motherboard b => $"Board · {b.Name} ({b.Socket}, {b.Memory}, {b.RamSlots} RAM-Slots)",
-        Cpu c => $"CPU · {c.Name} ({c.Socket}, {c.Cores} Kerne, {c.Watts} W)",
-        Ram r => $"RAM · {r.Name}",
-        Drive d => $"Platte · {d.Name} ({d.SizeGb} GB, Zustand {d.ConditionPercent} %)",
-        PowerSupply p => $"Netzteil · {p.Name} ({p.CapacityWatts} W)",
-        NetworkCard n => $"Netzwerkkarte · {n.Name} ({n.Gbit} Gbit)",
-        _ => part.Name,
-    };
+    private static string Describe(Part part) =>
+        $"{Catalog.KindOf(part)} · {part.Name} ({Catalog.Describe(part)}, Zustand {part.ConditionPercent} %)";
 
     private void Install(Part part)
     {

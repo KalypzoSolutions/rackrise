@@ -73,10 +73,10 @@ Paralleler Strang **3D-Modelle** (Branch `feature/3d-modelle`, 27 Modelle, erzeu
 - [x] Postfach in Godot: mehrere Anfragen, Server wählen, ablehnen
 
 ### Phase 6: Gebrauchtmarkt ([Notiz](features/used-market/design.md))
-- [ ] Teilekatalog auf drei Stufen erweitern (K1/K2/K3)
-- [ ] Inserate, Preise, Feilschen, Lieferung am nächsten Tag, Lager
-- [ ] Teile verkaufen; Händler Blechbude ab Ruf 30
-- [ ] Bitbasar-Fenster in Godot
+- [x] Teilekatalog auf drei Stufen erweitern (K1/K2/K3)
+- [x] Inserate, Preise, Feilschen, Lieferung am nächsten Tag, Lager
+- [x] Teile verkaufen; Händler Blechbude ab Ruf 30
+- [x] Bitbasar-Fenster in Godot
 
 ### Phase 7: Verschleiß & Monitoring ([Verschleiß](features/wear/design.md), [Monitoring](features/monitoring/design.md))
 - [ ] Alterung pro Tag, Ausfall-Würfel, Folgen je Teil

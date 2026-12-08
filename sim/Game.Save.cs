@@ -69,7 +69,10 @@ public sealed partial class Game
             ? new StatementData(st.Week, st.Income, st.SlaCredits, st.Electricity, st.ReputationChange, st.CancelledCustomers.ToList())
             : null,
         Random.State,
-        _mails.Select(m => new MailData(m.From, m.Subject, m.Body, m.Day)).ToList());
+        _mails.Select(m => new MailData(m.From, m.Subject, m.Body, m.Day)).ToList(),
+        _listings.Select(l => new ListingData(l.Id, ToData(l.Part), l.PriceEuro, l.Seller, l.Text, l.Haggled)).ToList(),
+        _deliveries.Select(d => new DeliveryData(ToData(d.Part), d.ArrivesOnDay, d.From)).ToList(),
+        _nextListingId);
 
     private static Game FromSaveData(SaveData data)
     {
@@ -118,6 +121,14 @@ public sealed partial class Game
             i.CustomerName, Product.ByName(i.Product), i.Message,
             i.DurationWeeks > 0 ? i.DurationWeeks : Tuning.DefaultContractWeeks, i.ExpiresAtDay)));
         game._mails.AddRange((data.Mails ?? []).Select(m => new Mail(m.From, m.Subject, m.Body, m.Day)));
+
+        // Version 1–2 kannten keinen Markt: heute neue Inserate.
+        game._nextListingId = Math.Max(1, data.NextListingId);
+        if (data.Listings is null) game.RefreshMarket();
+        else
+            game._listings.AddRange(data.Listings.Select(l =>
+                new Market.Listing(l.Id, FromData(l.Part), l.Price, l.Seller, l.Text) { Haggled = l.Haggled }));
+        game._deliveries.AddRange((data.Deliveries ?? []).Select(d => new Market.Delivery(FromData(d.Part), d.ArrivesOnDay, d.From)));
         game.Terminal.Log.AddRange(data.Terminal.Log);
         game.Terminal.Restore(data.Terminal.Session is null ? null : game.FindServer(data.Terminal.Session), data.Terminal.Cwd);
 

@@ -43,6 +43,7 @@ public sealed partial class Game
     {
         var game = new Game(GameInfo.StartingCashEuro, seed is { } s ? new GameRandom(s) : null);
         game.Inventory.AddRange(Catalog.StarterKit());
+        game.RefreshMarket();
         game._inquiries.Add(new Inquiry(
             "Lena (Informatikstudentin)",
             Product.MiniVps,
@@ -151,6 +152,14 @@ public sealed partial class Game
 
     // ---------- Zeit ----------
 
+    /// <summary>Jeden Morgen um 08:00: Pakete kommen, neue Inserate, neue Anfragen.</summary>
+    private void OnMorning()
+    {
+        DeliverParts();
+        RefreshMarket();
+        OnInquiryHour();
+    }
+
     /// <summary>Spiel um <paramref name="realSeconds"/> Echtzeit weiterlaufen lassen. Pausiert läuft nichts weiter.</summary>
     public void Update(double realSeconds)
     {
@@ -166,7 +175,7 @@ public sealed partial class Game
             Simulate(step);
             Clock.Advance(step);
             remaining -= step;
-            if (before < InquirySecondsIntoDay && Clock.SecondsIntoDay >= InquirySecondsIntoDay) OnInquiryHour();
+            if (before < InquirySecondsIntoDay && Clock.SecondsIntoDay >= InquirySecondsIntoDay) OnMorning();
         }
     }
 

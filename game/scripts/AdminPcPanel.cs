@@ -1,9 +1,11 @@
 using Godot;
 using RackRise.Sim.Customers;
+using RackRise.Sim.Market;
+using RackRise.Sim.Parts;
 
 namespace RackRise.Client;
 
-/// <summary>Admin-PC: Konsole, Postfach (Kunden) und Server-Übersicht mit Klick-Weg (D-002).</summary>
+/// <summary>Admin-PC: Konsole, Postfach (Kunden), Server-Übersicht mit Klick-Weg (D-002) und Bitbasar (Gebrauchtmarkt).</summary>
 public partial class AdminPcPanel : Control
 {
     private readonly Sim.Game _game;
@@ -15,6 +17,9 @@ public partial class AdminPcPanel : Control
     private LineEdit _input = null!;
     private VBoxContainer _mail = null!;
     private VBoxContainer _servers = null!;
+    private VBoxContainer _market = null!;
+    private int _shownMarketVersion = -1;
+    private int _shownReputation = -1;
     private Label _message = null!;
     private int _shownLogLines = -1;
     private double _refreshTimer;
@@ -59,6 +64,12 @@ public partial class AdminPcPanel : Control
         serverScroll.Name = "Server";
         _tabs.AddChild(serverScroll);
 
+        // Bitbasar
+        _market = new VBoxContainer();
+        var marketScroll = Ui.Scroll(_market);
+        marketScroll.Name = "Bitbasar";
+        _tabs.AddChild(marketScroll);
+
         _message = Ui.Label("");
         content.AddChild(_message);
 
@@ -79,6 +90,7 @@ public partial class AdminPcPanel : Control
             _log.Text = string.Join("\n", _game.Terminal.Log.TakeLast(400));
         }
         _prompt.Text = _game.Terminal.Prompt;
+        if (_game.MarketVersion != _shownMarketVersion || _game.Reputation.Value != _shownReputation) RefreshMarket();
 
         if ((_refreshTimer -= delta) <= 0)
         {
@@ -208,6 +220,81 @@ public partial class AdminPcPanel : Control
 
     private static string Describe(Product p) =>
         $"{p.Name}: {p.NeedsText} · {p.PriceText} · SLA {p.SlaPercent} %";
+
+    /// <summary>Bitbasar: Inserate mit Kaufen und Feilschen, Lieferungen, Händler, Verkauf (docs/features/used-market/design.md).</summary>
+    private void RefreshMarket()
+    {
+        _shownMarketVersion = _game.MarketVersion;
+        _shownReputation = _game.Reputation.Value;
+        Ui.Clear(_market);
+        _market.AddChild(Ui.Label("Bitbasar · Kleinanzeigen für Schrauber · jeden Morgen um 08:00 neue Inserate, Lieferung am nächsten Morgen", Ui.Muted));
+
+        foreach (var listing in _game.Listings.ToList())
+        {
+            var l = listing;
+            _market.AddChild(Ui.Label(
+                $"{Catalog.KindOf(l.Part)} · {l.Part.Name} ({Catalog.Describe(l.Part)}) · Zustand {l.Part.ConditionPercent} % · {Ui.Euro(l.PriceEuro)}\n" +
+                $"{l.Seller}: „{l.Text}“"));
+            var row = new HBoxContainer();
+            row.AddChild(Ui.Button($"Kaufen für {Ui.Euro(l.PriceEuro)}", () => Report(_game.Buy(l), $"Gekauft! {l.Part.Name} kommt morgen früh.")));
+            var offer = new LineEdit
+            {
+                PlaceholderText = $"Gebot, z. B. {decimal.Round(l.PriceEuro * 0.85m, 0)}",
+                CustomMinimumSize = new Vector2(170, 0),
+                Editable = !l.Haggled,
+            };
+            row.AddChild(offer);
+            row.AddChild(Ui.Button(l.Haggled ? "Schon gefeilscht" : "Bieten", () => Bid(l, offer.Text), !l.Haggled));
+            _market.AddChild(row);
+            _market.AddChild(new HSeparator());
+        }
+        if (_game.Listings.Count == 0) _market.AddChild(Ui.Label("Heute nichts mehr da. Morgen um 08:00 gibt's neue Inserate.", Ui.Muted));
+
+        if (_game.Deliveries.Count > 0)
+        {
+            _market.AddChild(Ui.Label("Unterwegs", Ui.Muted));
+            foreach (var d in _game.Deliveries)
+                _market.AddChild(Ui.Label($"{d.Part.Name} von {d.From} · kommt an Tag {d.ArrivesOnDay} um 08:00"));
+        }
+
+        _market.AddChild(new HSeparator());
+        if (_game.DealerOpen)
+        {
+            _market.AddChild(Ui.Label("Blechbude · Neuware, Zustand 100 %, sofort im Lager", Ui.Muted));
+            foreach (var entry in _game.DealerOffers)
+            {
+                var e = entry;
+                var price = Sim.Game.DealerPrice(e);
+                _market.AddChild(Ui.Button($"{e.Kind} · {e.Name} ({Catalog.Describe(e.Create(100))}) · {Ui.Euro(price)}",
+                    () => Report(_game.BuyNew(e), $"{e.Name} liegt jetzt im Lager.")));
+            }
+        }
+        else
+            _market.AddChild(Ui.Label($"Die Blechbude (Neuware) verkauft erst ab Ruf {Sim.Tuning.ReputationDealer} an dich. Dein Ruf: {_game.Reputation.Value}.", Ui.Muted));
+
+        _market.AddChild(new HSeparator());
+        _market.AddChild(Ui.Label("Aus dem Lager verkaufen (50 % vom Grundpreis × Zustand)", Ui.Muted));
+        foreach (var part in _game.Inventory.ToList())
+        {
+            var p = part;
+            _market.AddChild(Ui.Button($"{p.Name} · Zustand {p.ConditionPercent} % · verkaufen für {Ui.Euro(Sim.Game.SellPrice(p))}",
+                () => Report(_game.Sell(p), $"{p.Name} verkauft.")));
+        }
+        if (_game.Inventory.Count == 0) _market.AddChild(Ui.Label("Das Lager ist leer.", Ui.Muted));
+    }
+
+    private void Bid(Listing listing, string text)
+    {
+        if (!decimal.TryParse(text.Replace("€", "").Trim(), System.Globalization.NumberStyles.Number, Ui.German, out var offer))
+        {
+            Say("Bitte einen Betrag in Euro eingeben, z. B. 25.", false);
+            return;
+        }
+        var result = _game.Haggle(listing, offer);
+        Say(result.Message, result.Outcome is HaggleOutcome.Accepted or HaggleOutcome.Countered);
+    }
+
+    private void Report(Sim.Servers.ActionResult result, string success) => Say(result.Ok ? success : result.Reason!, result.Ok);
 
     private void RefreshServers()
     {

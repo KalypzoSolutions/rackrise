@@ -54,4 +54,20 @@ public static class Tuning
     public const double ComplaintAfterGameHours = 2;
     public const double ThankYouChance = 30;
     public const int MaxMails = 50;
+
+    // docs/features/used-market/design.md
+    public const int MarketListingsPerDay = 8;
+    public const int MarketConditionMin = 30;
+    public const int MarketConditionMax = 95;
+    public const double MarketPriceFactorMin = 0.7;
+    public const double MarketPriceFactorMax = 1.3;
+    public const double HaggleSurePercent = 90;
+    public const double HaggleRiskPercent = 70;
+    public const double HaggleLuckChance = 50;
+    public const int DeliveryDays = 1;
+    public const decimal SellFactor = 0.5m;
+    public const int ReputationDealer = 30;
+    public const decimal DealerMarkup = 1.4m;
+    public const int ReputationTierMittel = 20;
+    public const int ReputationTierNeu = 45;
 }

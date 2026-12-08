@@ -40,7 +40,7 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 | Konsole | in progress | MVP | Vereinfachte Linux-Konsole mit ssh, top, df, systemctl, smartctl …; Klick-Alternative für das Wichtigste | [design](features/terminal/design.md) |
 | Kunden & Aufträge | in progress | MVP | Anfragen mit Ressourcenbedarf, Preis und SLA; wöchentliche Abrechnung; Ruf steigt oder fällt | [design](features/customers/design.md) |
 | Admin-PC-Desktop | designed | MVP | Der Admin-PC zeigt einen eigenen, hübschen Desktop im Stil von Windows bzw. Linux („Garagix Desktop“): Taskleiste, Startmenü, Fenster für Konsole, Postfach, Monitoring, Markt mit Titelleiste, verschieben, Größe ändern, minimieren. Wer echt mehrere Monitore hat, kann jedes Fenster aus dem Spiel herausziehen und als eigenes Fenster auf jeden physischen Bildschirm legen, egal wie viele es sind (D-010) | [design](features/admin-desktop/design.md) |
-| Gebrauchtmarkt | designed | MVP | Kleinanzeigen-Markt mit wechselnden Angeboten, Zustand und Feilschen; später Händler mit Neuware | [design](features/used-market/design.md) |
+| Gebrauchtmarkt | in progress | MVP | Kleinanzeigen-Markt mit wechselnden Angeboten, Zustand und Feilschen; später Händler mit Neuware | [design](features/used-market/design.md) |
 | Strom & Wärme | designed | MVP | Jeder Server zieht Watt und erzeugt Wärme; Garage hat eine 16-A-Sicherung und keine Klimaanlage | [design](features/power-heat/design.md) |
 | Verschleiß & Wartung | designed | MVP | Teile altern, Platten fallen aus, Lüfter werden laut; Ersatzteile lagern und tauschen | [design](features/wear/design.md) |
 | Monitoring | designed | MVP | Dashboard und Alarme für Last, Temperatur, Plattenzustand, Erreichbarkeit; erst per Hand, dann als installierbarer Dienst | [design](features/monitoring/design.md) |
@@ -97,7 +97,7 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
   - *Scope:* Viele Systeme. M1 strikt klein halten.
 
 ## Change log
-**0.8 (2026-12-08):** 3D-Modelle vom Kollegen eingebaut (Comic-Look mit Umriss-Shader); Phase 5 „Mehr Kunden“ gebaut.
+**0.8 (2026-12-08):** 3D-Modelle vom Kollegen eingebaut (Comic-Look mit Umriss-Shader); Phase 5 „Mehr Kunden“ und Phase 6 „Gebrauchtmarkt“ gebaut.
 
 **0.7 (2026-12-08):** Erster eigener Playtest („nur eine Kundin, schnell durchgespielt“); M2 entworfen: Kunden-Regeln 9–14 und Notizen für Gebrauchtmarkt, Verschleiß, Strom & Wärme, Monitoring, Admin-PC-Desktop, Kaffee, Nebenjobs, Tutorial-Kumpel, Eastereggs; Reihenfolge D-011.
 

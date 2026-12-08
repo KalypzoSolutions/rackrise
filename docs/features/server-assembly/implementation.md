@@ -9,7 +9,7 @@ Teile sind Klassen mit Werten und Zustand; ein `Server` hält sie und prüft jed
 | File / module | Role in this feature |
 |---|---|
 | `sim/Parts/Part.cs` | Teil-Typen (Chassis, Motherboard, Cpu, Ram, Drive, PowerSupply, NetworkCard), fiktive Sockel |
-| `sim/Parts/Catalog.cs` | fiktive Startteile, `StarterKit()` |
+| `sim/Parts/Catalog.cs` | fiktive Startteile, `StarterKit()`; dazu der volle Katalog für den [Gebrauchtmarkt](../used-market/implementation.md) |
 | `sim/Servers/Server.cs` | Einbauregeln, Ausbauregeln, Werte (Kerne, RAM, Speicher, Watt), Ein/Aus, RAID-Modus |
 | `sim/Servers/ActionResult.cs` | Erfolg oder deutscher Fehlergrund |
 | `sim/Game.cs` | `InstallPart`, `RemovePart` mit Inventar |

@@ -22,15 +22,23 @@ public sealed record SaveData(
     StatementData? LastStatement,
     // ab Version 2 (fehlt in Version 1 und wird beim Laden ergänzt)
     ulong RandomState = 0,
-    List<MailData>? Mails = null)
+    List<MailData>? Mails = null,
+    // ab Version 3
+    List<ListingData>? Listings = null,
+    List<DeliveryData>? Deliveries = null,
+    int NextListingId = 1)
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     /// <summary>Ältere Versionen, die beim Laden umgewandelt werden.</summary>
     public const int OldestSupportedVersion = 1;
 }
 
 public sealed record MailData(string From, string Subject, string Body, int Day);
+
+public sealed record ListingData(int Id, PartData Part, decimal Price, string Seller, string Text, bool Haggled);
+
+public sealed record DeliveryData(PartData Part, int ArrivesOnDay, string From);
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(ChassisData), "chassis")]

@@ -180,7 +180,7 @@ public partial class Main : Node3D
                 var admin = new AdminPcPanel(_game);
                 panel = admin;
                 _ui.AddChild(panel);
-                admin.ShowTab(target switch { "postfach" => 1, "regal" or "server" => 2, _ => 0 });
+                admin.ShowTab(target switch { "postfach" => 1, "regal" or "server" => 2, "markt" => 3, _ => 0 });
                 admin.FocusInput();
                 Activate(panel);
                 return;
