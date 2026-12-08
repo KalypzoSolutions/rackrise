@@ -7,7 +7,7 @@
 - Konzept: [docs/GDD.md](docs/GDD.md)
 - Aufgaben für den Start: [docs/AUFGABEN.md](docs/AUFGABEN.md)
 
-Geplante Technik: Godot 4 + C# (noch nicht final, siehe D-001 im GDD).
+Technik: Godot 4 + C# (siehe D-001 im GDD).
 
 ## Lizenz
 

@@ -7,7 +7,7 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
 ## Rules
 1. Ein Server braucht genau: 1 Gehäuse, 1 Mainboard, 1–2 CPUs (je nach Board-Sockeln), mindestens 1 RAM-Riegel, mindestens 1 Platte, 1 Netzteil. Netzwerkkarte optional (Board hat 1 × 1 Gbit onboard).
 2. Teile passen nur, wenn sie kompatibel sind: CPU-Sockel = Board-Sockel, RAM-Generation = Board-Generation, Formfaktor des Boards passt ins Gehäuse, Platten-Schächte und RAM-Slots sind begrenzt. Inkompatible Teile lassen sich nicht einsetzen; ein Hinweis sagt, warum.
-3. Einbauen: Teil aus dem Inventar nehmen, auf den leuchtenden Steckplatz ziehen, kurze Einbau-Animation (siehe Numbers). Ausbauen nur bei ausgeschaltetem Server; Ausnahme: Platten in Hot-Swap-Schächten (nur bessere Gehäuse).
+3. Einbauen: An der Werkbank wechselt die Kamera in eine feste Nahansicht (D-004). Teil aus dem Inventar nehmen, auf den leuchtenden Steckplatz ziehen, kurze Einbau-Animation (siehe Numbers). Ausbauen nur bei ausgeschaltetem Server; Ausnahme: Platten in Hot-Swap-Schächten (nur bessere Gehäuse).
 4. Netzteil-Leistung muss ≥ Summe der Teile-Verbrauchswerte unter Last sein. Ist sie zu klein, startet der Server, stürzt aber unter Last ab.
 5. Der Server-Wert für Kunden ergibt sich aus den Teilen: Kerne (Summe), RAM (Summe GB), Speicher (Summe TB, abhängig vom RAID-Modus in der [Konsole](../terminal/design.md)), Netz (beste NIC).
 6. Ein fertiger Server muss eingeschaltet, mit Strom und Netz verbunden (Platz im Regal/Rack) und per Konsole installiert werden, bevor er Kunden bedienen kann.
@@ -32,8 +32,8 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
 - Inventar voll: Teile liegen sichtbar auf dem Boden der Garage.
 
 ## Open questions
-- [ASSUMPTION] Ego-Perspektive mit freiem Ziehen, oder fester Werkbank-Blick mit Klick-Steckplätzen? Fester Blick ist leichter zu bauen und vermutlich angenehmer.
 - [ASSUMPTION] Gibt es Kabel im Gehäuse (Strom-/SATA-Kabel)? Vorschlag: nein, zu fummelig.
 
 ## History
 - 2026-12-08: designed.
+- 2026-12-08: Werkbank-Nahansicht entschieden (D-004).

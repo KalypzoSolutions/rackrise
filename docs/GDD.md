@@ -1,17 +1,17 @@
 # RackRise — Game Design Document
 
-**Version:** 0.1 · **Updated:** 2026-12-08 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
+**Version:** 0.3 · **Updated:** 2026-12-08 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
 
 ## Summary
 Du startest mit 800 € und einer leeren Garage. Auf dem Gebrauchtmarkt kaufst du billige Altteile, schraubst daraus deine ersten Server zusammen, richtest sie über eine vereinfachte Linux-Konsole ein und vermietest sie an die ersten Kunden. Mit dem Geld kommen bessere Hardware, mehr Kunden, eine eigene Spezialisierung (Root-Server, Webhosting, Game-Server, Backup …) und irgendwann der Umzug aus der Garage ins echte Rechenzentrum. Defekte Platten, Hitze und Stromlimits halten dich auf Trab, Monitoring hilft dir, Probleme vor den Kunden zu sehen. Es gibt kein festes Ende: Ziel ist das eigene Rechenzentrum mit Ruf und Gewinn.
 
 | | |
 |---|---|
-| Genre and camera | 3D-Aufbau- und Management-Simulation; Ego-Perspektive in der Halle (schrauben, tragen, Kabel), dazu Bildschirm-Ansichten am PC im Spiel (Markt, Konsole, Monitoring, Kunden) |
+| Genre and camera | 3D-Aufbau- und Management-Simulation; Ego-Perspektive in der Halle, an der Werkbank feste Nahansicht zum Schrauben (D-004), dazu Bildschirm-Ansichten am Admin-PC (Markt, Konsole, Monitoring, Kunden) |
 | Audience | Technik-Interessierte ab ca. 14, Gelegenheits- bis Mittelspieler; Vorwissen nicht nötig [ASSUMPTION] |
 | Platforms and input | PC (Windows, Linux), Maus + Tastatur [ASSUMPTION] |
 | Session | 30–90 min pro Sitzung; Garage → Rechenzentrum in ca. 15–25 h [ASSUMPTION] |
-| Engine | Godot 4 + C#, Simulation als eigenes C#-Projekt ohne Engine [ASSUMPTION], siehe D-001 |
+| Engine | Godot 4 + C#, Simulation als eigenes C#-Projekt ohne Engine, siehe D-001 |
 | Scope | Hobbyprojekt mit KI-Unterstützung, erst spielbarer Prototyp (M1–M2), kein Termin |
 | References | Homelab-Szene (der Garagen-Start), Aufbau-Tycoons (Wachstum, Spezialisierung), PC-Bau-Simulatoren (Teile einbauen) — nur Genre-Ideen, nichts übernommen |
 
@@ -20,6 +20,7 @@ Du startest mit 800 € und einer leeren Garage. Auf dem Gebrauchtmarkt kaufst d
 2. **Hände an der Hardware.** Server sind keine Icons, sondern Kisten aus Teilen, die du einbaust, tauschst und reparierst. Später wird das automatisierbar, aber nie unsichtbar.
 3. **Konsole lohnt sich, ist aber kein Zwang.** Alles Wichtige geht auch per Klick, aber die Konsole ist schneller, zeigt mehr und schaltet Automatisierung frei. Befehle ähneln echtem Linux, sind aber vereinfacht. Wer spielt, lernt nebenbei echte Grundlagen.
 4. **Spaß vor Realismus.** Wenn Realismus nervt (Kabelsalat in jedem Detail, echte Netzwerkkonfiguration), wird vereinfacht. Ein Problem muss lösbar sein, ohne ein Handbuch zu lesen.
+5. **Nerd-Humor überall.** Das Spiel nimmt die IT-Welt liebevoll auf die Schippe: Eastereggs, ITler-Witze, Kaffee-Abhängigkeit, Blinzeln ins Sonnenlicht. Humor darf nie den Fortschritt blockieren und muss auch ohne IT-Wissen schmunzeln lassen.
 
 ## Core loop
 ```
@@ -48,27 +49,50 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 | Netzwerk & Racks | idea | later | Racks, Switches, Uplink-Bandbreite, Kabel stecken (vereinfacht) | — |
 | Automatisierung | idea | later | Kleine Skripte/Cronjobs in der Konsole übernehmen Routinearbeit | — |
 | Personal | idea | later | Techniker einstellen, die Wartung und Bereitstellung übernehmen | — |
+| Kaffee & Energie | idea | MVP | Spieler hat Energie; Kaffee füllt sie auf. Ist die Kaffeemaschine kaputt, wird alles langsamer (Einbauen, Tippen-Animationen), bis man sie repariert oder eine neue kauft | — |
+| Nebenjobs | idea | MVP | Wenn das Geld knapp wird: Flyer für die eigene Firma verteilen (wenig Geld, mehr Kundenanfragen), Nachbars PC reparieren, Omas WLAN einrichten. Kleine Minispiele, retten aus dem Dispo | — |
+| Eastereggs & Witze | idea | MVP | ITler-Witze in Kundenmails, Konsole und Ereignissen; versteckte Befehle; nach langer Zeit drinnen hält sich die Spielfigur draußen geblendet die Hand vor die Augen | — |
 | Ereignisse | idea | later | Hitzewelle, Stromausfall, DDoS, Großkunde, Nachbar beschwert sich über Lärm | — |
 
 ## Milestones
 1. **M1, Greybox Garage:** Server-Zusammenbau, Konsole (Grundbefehle), ein fester Kunde · done when: man kann aus Teilen einen Server bauen, ihn per Konsole einrichten und sieht in der Woche darauf Geld eingehen.
-2. **M2, Spielbare Garage:** Gebrauchtmarkt, Kunden & Aufträge komplett, Strom & Wärme, Verschleiß & Wartung, Monitoring, Tutorial-Kumpel · done when: ein neuer Spieler kommt ohne Hilfe von 800 € auf 5 laufende Server und erlebt mindestens einen Plattenausfall.
+2. **M2, Spielbare Garage:** Gebrauchtmarkt, Kunden & Aufträge komplett, Strom & Wärme, Verschleiß & Wartung, Monitoring, Tutorial-Kumpel, Kaffee & Energie, Nebenjobs, erste Eastereggs · done when: ein neuer Spieler kommt ohne Hilfe von 800 € auf 5 laufende Server und erlebt mindestens einen Plattenausfall.
 3. **M3, Erster Umzug:** Standorte & Ausbau (Keller/Lagerraum), Spezialisierung (2 Felder) · done when: der Umzug ist ein klar spürbarer Fortschritt.
+
+## Direction
+**Art:** Comic-Look im Stil französischer Zeichentrick-Kinderserien (Inspiration: „Angelo!“ auf Toggo), umgesetzt in 3D mit Toon-Shading: flache, kräftige Farben, dicke dunkle Umrisslinien, übertriebene Proportionen (große Köpfe und Hände, schiefe Regale, krumme Kabel), Squash-and-Stretch-Animationen, Comic-Effekte wie Schweißtropfen, Rauchwölkchen und Sternchen bei Ausfällen. Nur der Stil wird übernommen, keine Figuren, Designs oder Namen aus der Serie (D-003, D-008).
+
+**Ton und Humor:** Freundlich-nerdig, nie zynisch. Witze kommen aus echten IT-Klischees und sind kurz. Ideensammlung (Feature „Eastereggs & Witze“):
+- Nach mehreren Spieltagen ohne Tageslicht: beim Rausgehen Blend-Effekt, Figur hält die Hand vor die Augen, Kumpel schreibt „Das gelbe Ding am Himmel heißt Sonne.“
+- `sudo make me a sandwich` → „Okay.“ (ohne sudo: „Mach es doch selbst.“); `rm -rf /` → der Kumpel ruft sofort an; `coffee` → „418 I'm a teapot“.
+- Kunden-Support-Mails: „Haben Sie es schon aus- und wieder eingeschaltet?“, „Das Internet ist kaputt“, Ausfall am Freitagnachmittag nach einem Deploy.
+- Bei unerklärlichen Fehlern steht im Log irgendwann: „It was DNS.“
+- Gummiente auf der Werkbank: Draufklicken gibt einen Diagnose-Tipp (Rubber-Duck-Debugging).
+- Ein Server mit sehr langer Uptime bekommt einen kleinen Altar mit Kerze; ein Neustart löscht ihn.
 
 ## Decisions
 
 | ID | Date | Decision | Alternatives considered | Why | Affects |
 |---|---|---|---|---|---|
-| D-001 | 2026-12-08 | Godot 4 + C#, Simulation als reines C#-Projekt mit Tests [ASSUMPTION, noch nicht final] | TypeScript + Three.js; Rust + Bevy; Unity | Moderne, schnelle Sprache, kostenloser Editor; mit KI gut baubar, wenn die Simulation per `dotnet test` prüfbar ist; Bevy-API ändert sich zu oft für KI-generierten Code | alle |
+| D-001 | 2026-12-08 | Godot 4 + C#, Simulation als reines C#-Projekt mit Tests | TypeScript + Three.js; Rust + Bevy; Unity | Moderne, schnelle Sprache, kostenloser Editor; mit KI gut baubar, wenn die Simulation per `dotnet test` prüfbar ist; Bevy-API ändert sich zu oft für KI-generierten Code | alle |
 | D-002 | 2026-12-08 | Jede Konsolen-Aktion, die für den Fortschritt nötig ist, hat auch einen Klick-Weg | Konsole als Pflicht | Pillar 3: lernen ja, Hürde nein | [Konsole](features/terminal/design.md) |
 | D-003 | 2026-12-08 | Fiktive Markt-, Hersteller- und Produktnamen | echte Marken | Rechtlich sicher; Spiel bleibt eigenständig | Gebrauchtmarkt, Server-Zusammenbau |
+| D-004 | 2026-12-08 | Ego-Perspektive in der Halle, an der Werkbank feste Nahansicht mit Klick/Ziehen auf Steckplätze | nur Ego; Draufsicht (Tycoon) | Immersiv und trotzdem nicht fummelig beim Einbauen; leichter zu bauen | [Server-Zusammenbau](features/server-assembly/design.md) |
+| D-005 | 2026-12-08 | Konsole anfangs nur am Admin-PC, später per gekauftem Laptop überall per Taste | immer per Taste | Garage bleibt greifbar; der Laptop ist ein spürbares Upgrade | [Konsole](features/terminal/design.md) |
+| D-006 | 2026-12-08 | Arbeitstitel „RackRise“ bleibt | Name später wählen | Repo und Docs bleiben stabil | alle |
+| D-008 | 2026-12-08 | Comic-/Toon-Look nach Vorbild französischer Kinder-Zeichentrickserien („Angelo!“), eigene Figuren | realistischer Look; Low-Poly | Passt zu Pillar 5 (Humor), verzeiht einfache Modelle, sticht aus realistischen Simulatoren heraus | alle sichtbaren Features |
+| D-007 | 2026-12-08 | Humor als eigene Leitlinie (Pillar 5); Kaffee & Energie, Nebenjobs und Eastereggs als MVP-Features | Humor nur als Deko später | Wunsch von Ludo; gibt dem Spiel Charakter und federt Frust ab (Nebenjobs statt Game Over) | Kaffee & Energie, Nebenjobs, Eastereggs & Witze, [Kunden & Aufträge](features/customers/design.md) |
 
 ## Open questions
-- **Assumptions to confirm:** Arbeitstitel „RackRise“; Ego-Perspektive statt Draufsicht; Zielgruppe ab 14; PC only; Engine (D-001); Spieldauer 15–25 h.
+- **Assumptions to confirm:** Zielgruppe ab 14; PC only; Spieldauer 15–25 h; alle Startzahlen in den Feature-Notizen.
 - **Risks:**
   - *Ist Schrauben auf Dauer spaßig?* Ab ca. 10 Servern nervt Handarbeit. Gegenmittel: Bausätze, Vorlagen, Personal. Klären im M2-Playtest.
   - *Konsole zu schwer oder zu flach?* Mit 2–3 Leuten ohne Linux-Kenntnis testen.
   - *Scope:* Viele Systeme. M1 strikt klein halten.
 
 ## Change log
+**0.3 (2026-12-08):** Art-Richtung Comic/Toon (D-008); Pillar 5 „Nerd-Humor überall“, Direction-Abschnitt, Features Kaffee & Energie, Nebenjobs, Eastereggs & Witze (D-007).
+
+**0.2 (2026-12-08):** Engine, Kamera, Konsolen-Zugang und Name entschieden (D-001 final, D-004 bis D-006).
+
 **0.1 (2026-12-08):** erster Entwurf; Server-Zusammenbau, Konsole und Kunden & Aufträge entworfen; D-001 bis D-003.

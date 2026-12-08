@@ -26,7 +26,8 @@ Am Admin-PC in der Garage öffnest du ein Terminal und verbindest dich per `ssh`
 4. Klick-Weg (D-002): Für jede fortschrittsnötige Aktion (OS einrichten, Dienst für Kunden installieren, Neustart) gibt es im Server-Menü einen Knopf. Der Knopf tippt den Befehl sichtbar in die Konsole und braucht die Klick-Dauer (siehe Numbers). Wer klickt, sieht also immer, welcher Befehl dahintersteckt.
 5. Nur per Konsole (Belohnung, nicht Pflicht): genaue Diagnose (`journalctl`, `smartctl`-Details), mehrere Server nacheinander schnell verwalten, später Skripte und Cronjobs (Feature „Automatisierung“).
 6. Fehler sind gutmütig: `rm` auf Kundendaten fragt nach, kein Befehl kann das Spiel unumkehrbar zerstören ohne doppelte Bestätigung.
-7. Neue Befehle schaltet der Tutorial-Kumpel per Chat frei und erklärt sie kurz, wenn sie zum ersten Mal gebraucht werden.
+7. Zugang (D-005): Anfangs nur am Admin-PC in der Garage. Mit dem Upgrade „Laptop“ öffnet sich die Konsole überall per Taste.
+8. Neue Befehle schaltet der Tutorial-Kumpel per Chat frei und erklärt sie kurz, wenn sie zum ersten Mal gebraucht werden.
 
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |
@@ -43,8 +44,8 @@ Am Admin-PC in der Garage öffnest du ein Terminal und verbindest dich per `ssh`
 - Spiel pausiert: laufende Installationen pausieren mit.
 
 ## Open questions
-- [ASSUMPTION] Konsole nur am Admin-PC in der Halle (immersiv) oder jederzeit per Taste (bequem)? Vorschlag: Admin-PC am Anfang, später Laptop als Upgrade für überall.
 - [ASSUMPTION] Englische Befehle und Ausgaben, deutsche Hilfe-Texte.
 
 ## History
 - 2026-12-08: designed.
+- 2026-12-08: Zugang über Admin-PC, später Laptop (D-005).

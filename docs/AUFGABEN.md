@@ -5,20 +5,22 @@
 Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server bauen, ihn per Konsole einrichten und in der nächsten Spielwoche Geld von einem Kunden sehen. Grafik bleibt grau (Würfel statt Modelle). Erst muss der Loop Spaß machen, dann wird es hübsch.
 
 ## Phase 0: Entscheidungen klären (vor dem ersten Code)
-- [ ] Offene Annahmen im GDD durchgehen und bestätigen oder ändern (Abschnitt *Open questions*)
-- [ ] Engine endgültig festlegen (D-001: Godot 4 + C# oder TypeScript + Three.js)
-- [ ] Kamera entscheiden: Ego-Perspektive oder fester Werkbank-Blick beim Schrauben
-- [ ] Arbeitstitel „RackRise“ behalten oder umbenennen
+- [x] Engine festlegen: Godot 4 + C# (D-001)
+- [x] Kamera: Ego-Perspektive, Werkbank-Nahansicht (D-004)
+- [x] Konsolen-Zugang: Admin-PC, später Laptop (D-005)
+- [x] Name: „RackRise“ bleibt (D-006)
+- [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade)
 
 ## Phase 1: Projekt aufsetzen
-- [ ] Godot 4 (.NET-Version) und .NET SDK 8+ installieren
-- [ ] Projektstruktur anlegen:
+- [x] Godot 4.7.2 (.NET-Version) und .NET SDK 10 installieren
+- [x] Projektstruktur anlegen (Solution `RackRise.slnx`, alles `net10.0`):
   - `game/`: Godot-Projekt (Darstellung, Eingabe, UI)
   - `sim/`: reines C#-Projekt mit der Spiellogik (keine Godot-Abhängigkeit)
   - `sim.Tests/`: xUnit-Tests für die Simulation
-- [ ] `CLAUDE.md` für die KI schreiben: Godot-Version, C#-Version, Ordnerstruktur, „Logik gehört in `sim/`, Tests mit `dotnet test`“, Szenen bevorzugt per Code
-- [ ] `.gitignore` für Godot und .NET, `README.md`
-- [ ] GitHub Actions: `dotnet test` bei jedem Push
+- [x] `CLAUDE.md` für die KI schreiben: Godot-Version, C#-Version, Ordnerstruktur, „Logik gehört in `sim/`, Tests mit `dotnet test`“, Szenen bevorzugt per Code
+- [x] `.gitignore` für Godot und .NET, `README.md`
+- [x] GitHub Actions: `dotnet test` und Build des Godot-Projekts bei jedem Push
+- [x] Greybox-Garage per Code (Boden, Wand, Werkbank, Regal, Admin-PC, Kasse im HUD) startet in Godot
 
 ## Phase 2: Simulation ohne Grafik (M1-Kern, alles in `sim/` mit Tests)
 - [ ] Teile-Datenmodell: Gehäuse, Board, CPU, RAM, Platte, Netzteil, NIC mit Werten und Zustand ([Server-Zusammenbau](features/server-assembly/design.md))
@@ -45,4 +47,4 @@ Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server 
 - [ ] Erkenntnisse ins GDD einarbeiten, dann M2 planen (Markt, Strom & Wärme, Verschleiß, Monitoring)
 
 ## Später (M2+, noch nicht planen)
-Gebrauchtmarkt · Strom & Wärme · Verschleiß & Wartung · Monitoring · Tutorial-Kumpel · Spezialisierung · Standorte · Netzwerk & Racks · Automatisierung · Personal · Ereignisse
+Gebrauchtmarkt · Strom & Wärme · Verschleiß & Wartung · Monitoring · Tutorial-Kumpel · Kaffee & Energie · Nebenjobs · Eastereggs & Witze · Spezialisierung · Standorte · Netzwerk & Racks · Automatisierung · Personal · Ereignisse

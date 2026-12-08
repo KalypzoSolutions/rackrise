@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/game/">
+    <Project Path="game/RackRise.csproj" />
+  </Folder>
+  <Folder Name="/sim.Tests/">
+    <Project Path="sim.Tests/RackRise.Sim.Tests.csproj" />
+  </Folder>
+  <Folder Name="/sim/">
+    <Project Path="sim/RackRise.Sim.csproj" />
+  </Folder>
+</Solution>
