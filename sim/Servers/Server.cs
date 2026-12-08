@@ -198,6 +198,21 @@ public sealed class Server(string name)
         Job = null; // Abgebrochene Installation fängt beim nächsten Mal von vorn an
     }
 
+    /// <summary>Zustand aus einem Spielstand übernehmen. Teile müssen vorher (ausgeschaltet) eingebaut sein.</summary>
+    internal void RestoreState(bool poweredOn, bool osInstalled, StorageMode mode,
+        IEnumerable<string> installed, IEnumerable<string> running, double bootRemainingSeconds, ServerJob? job)
+    {
+        IsPoweredOn = poweredOn;
+        OsInstalled = osInstalled;
+        StorageMode = mode;
+        _installedServices.Clear();
+        _installedServices.UnionWith(installed);
+        _runningServices.Clear();
+        _runningServices.UnionWith(running);
+        BootRemainingSeconds = bootRemainingSeconds;
+        Job = job;
+    }
+
     internal void CompleteOsInstall(StorageMode mode)
     {
         StorageMode = mode;

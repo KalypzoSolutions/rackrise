@@ -159,9 +159,8 @@ public sealed partial class Terminal(Game game)
         var mirror = args.Contains("--raid1");
         if (mirror && server.Drives.Count < 2) return "RAID 1 braucht mindestens 2 Platten.";
 
-        var mode = mirror ? StorageMode.Mirror : StorageMode.Single;
         var seconds = Tuning.InstallOsSeconds * factor;
-        var started = game.StartJob(server, "System wird installiert", seconds, () => server.CompleteOsInstall(mode));
+        var started = game.StartJob(server, JobKind.InstallOs, mirror ? "raid1" : "single", seconds);
         if (!started.Ok) return LockMessage(started);
 
         return $"Installing system on {server.Name} ({(mirror ? "RAID 1" : "single disks")}) ... ca. {seconds.ToString("0", En)} s";
@@ -177,7 +176,7 @@ public sealed partial class Terminal(Game game)
         if (server.IsServiceInstalled(package)) return $"{package} is already the newest version.";
 
         var seconds = Tuning.AptInstallSeconds * factor;
-        var started = game.StartJob(server, $"{package} wird installiert", seconds, () => server.CompletePackageInstall(package));
+        var started = game.StartJob(server, JobKind.InstallPackage, package, seconds);
         if (!started.Ok) return LockMessage(started);
         return $"Setting up {package} ... ca. {seconds.ToString("0", En)} s";
     }

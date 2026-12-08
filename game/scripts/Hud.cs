@@ -58,6 +58,14 @@ public partial class Hud : CanvasLayer
         if (_toastSeconds > 0 && (_toastSeconds -= delta) <= 0) _toast.Visible = false;
     }
 
+    /// <summary>Kurze Meldung oben links (z. B. "Gespeichert").</summary>
+    public void Notify(string text, double seconds = 3)
+    {
+        _toast.Text = text;
+        _toast.Visible = true;
+        _toastSeconds = seconds;
+    }
+
     private void ShowStatement(WeeklyStatement s)
     {
         _toast.Text = $"Abrechnung Woche {s.Week}\n" +

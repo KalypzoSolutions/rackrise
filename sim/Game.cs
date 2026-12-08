@@ -8,7 +8,7 @@ using RackRise.Sim.Time;
 namespace RackRise.Sim;
 
 /// <summary>Der komplette Spielstand und die Spielregeln, die über mehrere Systeme gehen.</summary>
-public sealed class Game
+public sealed partial class Game
 {
     private readonly List<Server> _servers = [];
     private readonly List<Contract> _contracts = [];
@@ -82,12 +82,25 @@ public sealed class Game
         return result;
     }
 
-    internal ActionResult StartJob(Server server, string description, double seconds, Action onComplete)
+    internal ActionResult StartJob(Server server, JobKind kind, string? argument, double seconds)
     {
         if (!server.IsPoweredOn) return ActionResult.Fail("Der Server ist aus.");
         if (server.Job is not null) return ActionResult.Fail($"Der Server ist beschäftigt: {server.Job.Description}.");
-        server.Job = new ServerJob(description, seconds, onComplete);
+        server.Job = new ServerJob(kind, argument, seconds);
         return ActionResult.Success;
+    }
+
+    private static void CompleteJob(Server server, ServerJob job)
+    {
+        switch (job.Kind)
+        {
+            case JobKind.InstallOs:
+                server.CompleteOsInstall(job.Argument == "raid1" ? StorageMode.Mirror : StorageMode.Single);
+                break;
+            case JobKind.InstallPackage:
+                server.CompletePackageInstall(job.Argument!);
+                break;
+        }
     }
 
     // ---------- Kunden ----------
@@ -150,7 +163,11 @@ public sealed class Game
         foreach (var server in _servers)
         {
             server.TickBoot(seconds);
-            if (server.Job is { } job && job.Advance(seconds)) server.Job = null;
+            if (server.Job is { } job && job.Advance(seconds))
+            {
+                server.Job = null;
+                CompleteJob(server, job);
+            }
             if (server.IsPoweredOn)
             {
                 var kwh = server.LoadWatts * GameClock.ToGameHours(seconds) / 1000;

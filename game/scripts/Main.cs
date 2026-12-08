@@ -5,7 +5,8 @@ namespace RackRise.Client;
 
 /// <summary>
 /// Greybox-Garage. Die Szene wird komplett per Code aufgebaut (siehe CLAUDE.md).
-/// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|postfach|server] [--demo]
+/// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|postfach|server|pause] [--look=…] [--demo].
+/// Mit --screenshot wird kein Spielstand gelesen oder geschrieben.
 /// </summary>
 public partial class Main : Node3D
 {
@@ -14,7 +15,12 @@ public partial class Main : Node3D
     private static readonly Vector3 RackPos = new(1.8f, 0f, -2.6f);
     private static readonly Vector3 AdminPcPos = new(-1.5f, 0.9f, -2.75f);
 
-    private readonly Sim.Game _game = Sim.Game.NewGame();
+    private const double AutosaveSeconds = 30;
+
+    private Sim.Game _game = null!;
+    private bool _saveEnabled = true;
+    private double _autosaveTimer = AutosaveSeconds;
+    private PauseMenu? _pauseMenu;
     private readonly Dictionary<Server, (MeshInstance3D Box, StandardMaterial3D Led)> _rackServers = [];
     private Player _player = null!;
     private Hud _hud = null!;
@@ -26,6 +32,12 @@ public partial class Main : Node3D
 
     public override void _Ready()
     {
+        _saveEnabled = !OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--screenshot="));
+        string notice;
+        if (_saveEnabled) _game = SaveSystem.LoadOrNew(out notice);
+        else (_game, notice) = (Sim.Game.NewGame(), "");
+        GetTree().AutoAcceptQuit = false;
+
         BuildGarage();
 
         _player = new Player { Position = new Vector3(0, 0.05f, 1.2f) };
@@ -38,6 +50,7 @@ public partial class Main : Node3D
         AddChild(_ui);
 
         Input.MouseMode = Input.MouseModeEnum.Captured;
+        if (notice.Length > 0) _hud.Notify(notice, 6);
         GD.Print($"{Sim.GameInfo.Title}: Garage geladen.");
         HandleCommandLine();
     }
@@ -47,7 +60,13 @@ public partial class Main : Node3D
         _game.Update(delta);
         UpdateRack();
 
-        var walking = _openPanel is null;
+        if (_saveEnabled && (_autosaveTimer -= delta) <= 0)
+        {
+            _autosaveTimer = AutosaveSeconds;
+            Save(notify: false);
+        }
+
+        var walking = _openPanel is null && _pauseMenu is null;
         _hud.SetPrompt(walking ? PromptFor(_player.FocusedInteractable) : null, walking);
 
         if (_screenshotPath is not null && --_framesUntilScreenshot == 0)
@@ -64,12 +83,69 @@ public partial class Main : Node3D
 
         if (key.Keycode == Key.Escape)
         {
-            if (_openPanel is not null) ClosePanel();
-            else Input.MouseMode = Input.MouseModeEnum.Visible;
+            if (_pauseMenu is not null) ClosePauseMenu();
+            else if (_openPanel is not null) ClosePanel();
+            else OpenPauseMenu();
         }
-        else if (key.Keycode == Key.E && _openPanel is null && _player.FocusedInteractable is { } target)
+        else if (key.Keycode == Key.E && _openPanel is null && _pauseMenu is null && _player.FocusedInteractable is { } target)
         {
             Open(target);
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest) SaveAndQuit();
+    }
+
+    // ---------- Speichern und Pause ----------
+
+    private void Save(bool notify)
+    {
+        if (!_saveEnabled) return;
+        try
+        {
+            SaveSystem.Save(_game);
+            if (notify) _hud.Notify("Gespeichert.");
+        }
+        catch (IOException e)
+        {
+            _hud.Notify($"Speichern fehlgeschlagen: {e.Message}", 6);
+        }
+    }
+
+    private void SaveAndQuit()
+    {
+        Save(notify: false);
+        GetTree().Quit();
+    }
+
+    private void OpenPauseMenu()
+    {
+        _pauseMenu = new PauseMenu(
+            resume: ClosePauseMenu,
+            save: () => Save(notify: true),
+            newGame: () =>
+            {
+                if (_saveEnabled) SaveSystem.Delete();
+                GetTree().ReloadCurrentScene();
+            },
+            quit: SaveAndQuit);
+        _ui.AddChild(_pauseMenu);
+        _game.Clock.IsPaused = true;
+        _player.ControlsEnabled = false;
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+    }
+
+    private void ClosePauseMenu()
+    {
+        _pauseMenu?.QueueFree();
+        _pauseMenu = null;
+        _game.Clock.IsPaused = false;
+        if (_openPanel is null)
+        {
+            _player.ControlsEnabled = true;
+            Input.MouseMode = Input.MouseModeEnum.Captured;
         }
     }
 
@@ -83,6 +159,11 @@ public partial class Main : Node3D
 
     private void Open(string target)
     {
+        if (target == "pause")
+        {
+            OpenPauseMenu();
+            return;
+        }
         ClosePanel();
         Control panel;
         switch (target)

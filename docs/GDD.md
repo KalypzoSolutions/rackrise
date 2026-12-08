@@ -1,6 +1,6 @@
 # RackRise — Game Design Document
 
-**Version:** 0.5 · **Updated:** 2026-12-08 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
+**Version:** 0.6 · **Updated:** 2026-12-08 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log) · [Architecture](ARCHITECTURE.md)
 
 ## Summary
 Du startest mit 800 € und einer leeren Garage. Auf dem Gebrauchtmarkt kaufst du billige Altteile, schraubst daraus deine ersten Server zusammen, richtest sie über eine vereinfachte Linux-Konsole ein und vermietest sie an die ersten Kunden. Mit dem Geld kommen bessere Hardware, mehr Kunden, eine eigene Spezialisierung (Root-Server, Webhosting, Game-Server, Backup …) und irgendwann der Umzug aus der Garage ins echte Rechenzentrum. Defekte Platten, Hitze und Stromlimits halten dich auf Trab, Monitoring hilft dir, Probleme vor den Kunden zu sehen. Es gibt kein festes Ende: Ziel ist das eigene Rechenzentrum mit Ruf und Gewinn.
@@ -39,6 +39,7 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 | Server-Zusammenbau | in progress | MVP | Server aus Gehäuse, Board, CPU, RAM, Platten, Netzteil, NIC zusammenbauen; Teile aus- und einbauen | [design](features/server-assembly/design.md) |
 | Konsole | in progress | MVP | Vereinfachte Linux-Konsole mit ssh, top, df, systemctl, smartctl …; Klick-Alternative für das Wichtigste | [design](features/terminal/design.md) |
 | Kunden & Aufträge | in progress | MVP | Anfragen mit Ressourcenbedarf, Preis und SLA; wöchentliche Abrechnung; Ruf steigt oder fällt | [design](features/customers/design.md) |
+| Admin-PC-Desktop | idea | MVP | Der Admin-PC zeigt einen eigenen, hübschen Desktop im Stil von Windows bzw. Linux („Garagix Desktop“): Taskleiste, Startmenü, Fenster für Konsole, Postfach, Monitoring, Markt mit Titelleiste, verschieben, Größe ändern, minimieren. Wer echt mehrere Monitore hat, kann jedes Fenster aus dem Spiel herausziehen und als eigenes Fenster auf jeden physischen Bildschirm legen, egal wie viele es sind (D-010) | — |
 | Gebrauchtmarkt | idea | MVP | Kleinanzeigen-Markt mit wechselnden Angeboten, Zustand und Feilschen; später Händler mit Neuware | — |
 | Strom & Wärme | idea | MVP | Jeder Server zieht Watt und erzeugt Wärme; Garage hat eine 16-A-Sicherung und keine Klimaanlage | — |
 | Verschleiß & Wartung | idea | MVP | Teile altern, Platten fallen aus, Lüfter werden laut; Ersatzteile lagern und tauschen | — |
@@ -62,6 +63,8 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 ## Direction
 **Art:** Comic-Look im Stil französischer Zeichentrick-Kinderserien (Inspiration: „Angelo!“ auf Toggo), umgesetzt in 3D mit Toon-Shading: flache, kräftige Farben, dicke dunkle Umrisslinien, übertriebene Proportionen (große Köpfe und Hände, schiefe Regale, krumme Kabel), Squash-and-Stretch-Animationen, Comic-Effekte wie Schweißtropfen, Rauchwölkchen und Sternchen bei Ausfällen. Nur der Stil wird übernommen, keine Figuren, Designs oder Namen aus der Serie (D-003, D-008).
 
+**Admin-PC-Oberfläche:** Soll gut aussehen und sich wie ein echtes Betriebssystem anfühlen, angelehnt an Windows und Linux-Desktops, aber eigenständig und mit Comic-Note (eigene Icons, kein Logo echter Systeme, D-003). Fenster verhalten sich wie gewohnt (ziehen, Größe ändern, minimieren, schließen, Taskleiste). Mehrere physische Monitore: Jedes Fenster lässt sich aus dem Spielfenster lösen und auf einen beliebigen Bildschirm schieben; Anzahl und Anordnung der Bildschirme werden zur Laufzeit erkannt. Positionen werden gespeichert und beim nächsten Start wiederhergestellt; fehlt ein Bildschirm, landet das Fenster auf dem Hauptbildschirm.
+
 **Ton und Humor:** Freundlich-nerdig, nie zynisch. Witze kommen aus echten IT-Klischees und sind kurz. Ideensammlung (Feature „Eastereggs & Witze“):
 - Nach mehreren Spieltagen ohne Tageslicht: beim Rausgehen Blend-Effekt, Figur hält die Hand vor die Augen, Kumpel schreibt „Das gelbe Ding am Himmel heißt Sonne.“
 - `sudo make me a sandwich` → „Okay.“ (ohne sudo: „Mach es doch selbst.“); `rm -rf /` → der Kumpel ruft sofort an; `coffee` → „418 I'm a teapot“.
@@ -81,6 +84,7 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 | D-005 | 2026-12-08 | Konsole anfangs nur am Admin-PC, später per gekauftem Laptop überall per Taste | immer per Taste | Garage bleibt greifbar; der Laptop ist ein spürbares Upgrade | [Konsole](features/terminal/design.md) |
 | D-006 | 2026-12-08 | Arbeitstitel „RackRise“ bleibt | Name später wählen | Repo und Docs bleiben stabil | alle |
 | D-008 | 2026-12-08 | Comic-/Toon-Look nach Vorbild französischer Kinder-Zeichentrickserien („Angelo!“), eigene Figuren | realistischer Look; Low-Poly | Passt zu Pillar 5 (Humor), verzeiht einfache Modelle, sticht aus realistischen Simulatoren heraus | alle sichtbaren Features |
+| D-010 | 2026-12-08 | Admin-PC als eigener Desktop mit echten, frei verschiebbaren Fenstern, die bei Mehrfachmonitoren auf jeden physischen Bildschirm gezogen werden können | Fenster nur im Spielbild; fester Vollbild-Dialog (jetziger Greybox-Stand) | Wunsch von Ludo; Admins arbeiten mit mehreren Bildschirmen, das macht die Konsole und das Monitoring glaubwürdig und praktisch | Admin-PC-Desktop, [Konsole](features/terminal/design.md), Monitoring |
 | D-009 | 2026-12-08 | Kundenpreise verdoppelt (Mini-VPS 12 €/Woche), Strompreis bleibt 0,35 €/kWh | Strom auf 0,20 €/kWh; so lassen (erst ab 2 Kunden Plus) | Erster Kunde soll den Startserver knapp tragen; realistischer Strompreis bleibt | [Kunden & Aufträge](features/customers/design.md) |
 | D-007 | 2026-12-08 | Humor als eigene Leitlinie (Pillar 5); Kaffee & Energie, Nebenjobs und Eastereggs als MVP-Features | Humor nur als Deko später | Wunsch von Ludo; gibt dem Spiel Charakter und federt Frust ab (Nebenjobs statt Game Over) | Kaffee & Energie, Nebenjobs, Eastereggs & Witze, [Kunden & Aufträge](features/customers/design.md) |
 
@@ -92,6 +96,8 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
   - *Scope:* Viele Systeme. M1 strikt klein halten.
 
 ## Change log
+**0.6 (2026-12-08):** Speichern und Laden gebaut, ARCHITECTURE.md angelegt; Feature Admin-PC-Desktop mit Mehrfachmonitoren (D-010).
+
 **0.5 (2026-12-08):** Alle 20 Konsolen-Befehle gebaut; Kundenpreise verdoppelt (D-009).
 
 **0.4 (2026-12-08):** Simulation für Server-Zusammenbau, Konsole und Kunden & Aufträge gebaut (Status in progress).

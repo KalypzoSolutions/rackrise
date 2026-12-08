@@ -42,7 +42,7 @@ Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server 
 - [x] Admin-PC: Konsolen-Fenster mit Eingabe, Verlauf, Tab-Vervollständigung; Server-Liste mit Klick-Weg
 - [x] Postfach mit der einen Kundenanfrage, annehmen, bereitstellen
 - [x] HUD: Geld, Datum, Uhrzeit, Ruf, Wochenabrechnung als Einblendung
-- [ ] Speichern und Laden
+- [x] Speichern und Laden: Autosave alle 30 s und beim Beenden, Laden beim Start, Esc-Menü mit Speichern, Neues Spiel, Beenden
 
 ## Phase 4: M1 abschließen
 - [ ] Selbst einmal komplett durchspielen: Teile → Server → Konsole → Geld
@@ -50,4 +50,4 @@ Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server 
 - [ ] Erkenntnisse ins GDD einarbeiten, dann M2 planen (Markt, Strom & Wärme, Verschleiß, Monitoring)
 
 ## Später (M2+, noch nicht planen)
-Gebrauchtmarkt · Strom & Wärme · Verschleiß & Wartung · Monitoring · Tutorial-Kumpel · Kaffee & Energie · Nebenjobs · Eastereggs & Witze · Spezialisierung · Standorte · Netzwerk & Racks · Automatisierung · Personal · Ereignisse
+Admin-PC-Desktop mit Mehrfachmonitoren (D-010) · Gebrauchtmarkt · Strom & Wärme · Verschleiß & Wartung · Monitoring · Tutorial-Kumpel · Kaffee & Energie · Nebenjobs · Eastereggs & Witze · Spezialisierung · Standorte · Netzwerk & Racks · Automatisierung · Personal · Ereignisse
