@@ -1,0 +1,50 @@
+# Konsole
+
+**Status:** designed · **Updated:** 2026-12-08 · [GDD](../../GDD.md)
+
+Am Admin-PC in der Garage öffnest du ein Terminal und verbindest dich per `ssh` mit deinen Servern. Dort installierst du das System, richtest Dienste für Kunden ein, prüfst Platten und findest heraus, warum etwas hakt. Die Befehle heißen wie unter Linux und tun ungefähr das Gleiche, sind aber vereinfacht und verzeihend. Dient Pillar 3 (Konsole lohnt sich, ist aber kein Zwang).
+
+## Rules
+1. Die Konsole ist eine simulierte Shell, kein echtes Linux. Jeder Befehl ist im Spiel einzeln programmiert; unbekannte Befehle antworten mit `command not found` und einem Tipp.
+2. Befehlsumfang M1/M2 (Pflicht-Set):
+
+   | Befehl | Wirkung im Spiel |
+   |---|---|
+   | `help`, `man <befehl>` | Liste und Kurzerklärung auf Deutsch |
+   | `ssh <server>` / `exit` | mit einem Server verbinden / trennen |
+   | `ls`, `cd`, `cat` | Dateien ansehen (Logs, Konfigs) |
+   | `install-os` | Server einrichten (Wizard in der Konsole, wählt RAID-Modus) |
+   | `apt install <paket>` | Dienst installieren: `nginx`, `mariadb`, `docker`, `minecraft-server`, `node-exporter` … |
+   | `systemctl status/start/stop/restart <dienst>` | Dienste steuern |
+   | `top` | Live-Last: CPU, RAM, Prozesse pro Kunde |
+   | `df -h`, `free -h`, `lsblk` | Speicher, RAM, Platten |
+   | `smartctl -a /dev/sdX` | Plattenzustand in % und Warnungen |
+   | `ping <ziel>`, `ip a` | Erreichbarkeit, Adressen |
+   | `journalctl -u <dienst>` | Fehlermeldungen eines Dienstes |
+   | `reboot`, `shutdown` | neu starten, ausschalten |
+3. Tab-Vervollständigung für Befehle, Servernamen und Dienste; Pfeil hoch holt alte Befehle.
+4. Klick-Weg (D-002): Für jede fortschrittsnötige Aktion (OS einrichten, Dienst für Kunden installieren, Neustart) gibt es im Server-Menü einen Knopf. Der Knopf tippt den Befehl sichtbar in die Konsole und braucht die Klick-Dauer (siehe Numbers). Wer klickt, sieht also immer, welcher Befehl dahintersteckt.
+5. Nur per Konsole (Belohnung, nicht Pflicht): genaue Diagnose (`journalctl`, `smartctl`-Details), mehrere Server nacheinander schnell verwalten, später Skripte und Cronjobs (Feature „Automatisierung“).
+6. Fehler sind gutmütig: `rm` auf Kundendaten fragt nach, kein Befehl kann das Spiel unumkehrbar zerstören ohne doppelte Bestätigung.
+7. Neue Befehle schaltet der Tutorial-Kumpel per Chat frei und erklärt sie kurz, wenn sie zum ersten Mal gebraucht werden.
+
+## Numbers
+| Name | Value | Unit | What to watch in playtests |
+|---|---|---|---|
+| Dauer `install-os` | 20 [ASSUMPTION] | Sekunden Echtzeit | |
+| Dauer `apt install` | 5 [ASSUMPTION] | s | |
+| Klick-Weg-Dauer (statt Tippen) | × 2 der Befehlsdauer [ASSUMPTION] | Faktor | Ist der Anreiz zum Tippen spürbar, aber nicht strafend? |
+| Befehle im Pflicht-Set | 20 | Stück | |
+
+## Edge cases
+- `ssh` auf ausgeschalteten Server: `Connection timed out`, Tipp „Ist der Server an?“.
+- Server stürzt ab, während man eingeloggt ist: Verbindung bricht mit `Connection closed` ab.
+- Spieler tippt echten Befehl, den das Spiel nicht kennt (`vim`, `sudo`): `sudo` wird stillschweigend akzeptiert und ignoriert; andere bekommen einen freundlichen Hinweis.
+- Spiel pausiert: laufende Installationen pausieren mit.
+
+## Open questions
+- [ASSUMPTION] Konsole nur am Admin-PC in der Halle (immersiv) oder jederzeit per Taste (bequem)? Vorschlag: Admin-PC am Anfang, später Laptop als Upgrade für überall.
+- [ASSUMPTION] Englische Befehle und Ausgaben, deutsche Hilfe-Texte.
+
+## History
+- 2026-12-08: designed.

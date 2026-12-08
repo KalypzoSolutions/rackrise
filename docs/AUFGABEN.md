@@ -1,0 +1,48 @@
+# RackRise – Aufgabenliste für den Start
+
+**Stand:** 2026-12-08 · Konzept: [GDD](GDD.md)
+
+Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server bauen, ihn per Konsole einrichten und in der nächsten Spielwoche Geld von einem Kunden sehen. Grafik bleibt grau (Würfel statt Modelle). Erst muss der Loop Spaß machen, dann wird es hübsch.
+
+## Phase 0: Entscheidungen klären (vor dem ersten Code)
+- [ ] Offene Annahmen im GDD durchgehen und bestätigen oder ändern (Abschnitt *Open questions*)
+- [ ] Engine endgültig festlegen (D-001: Godot 4 + C# oder TypeScript + Three.js)
+- [ ] Kamera entscheiden: Ego-Perspektive oder fester Werkbank-Blick beim Schrauben
+- [ ] Arbeitstitel „RackRise“ behalten oder umbenennen
+
+## Phase 1: Projekt aufsetzen
+- [ ] Godot 4 (.NET-Version) und .NET SDK 8+ installieren
+- [ ] Projektstruktur anlegen:
+  - `game/`: Godot-Projekt (Darstellung, Eingabe, UI)
+  - `sim/`: reines C#-Projekt mit der Spiellogik (keine Godot-Abhängigkeit)
+  - `sim.Tests/`: xUnit-Tests für die Simulation
+- [ ] `CLAUDE.md` für die KI schreiben: Godot-Version, C#-Version, Ordnerstruktur, „Logik gehört in `sim/`, Tests mit `dotnet test`“, Szenen bevorzugt per Code
+- [ ] `.gitignore` für Godot und .NET, `README.md`
+- [ ] GitHub Actions: `dotnet test` bei jedem Push
+
+## Phase 2: Simulation ohne Grafik (M1-Kern, alles in `sim/` mit Tests)
+- [ ] Teile-Datenmodell: Gehäuse, Board, CPU, RAM, Platte, Netzteil, NIC mit Werten und Zustand ([Server-Zusammenbau](features/server-assembly/design.md))
+- [ ] Kompatibilitätsprüfung: Sockel, RAM-Generation, Formfaktor, Slots, Schächte
+- [ ] Server aus Teilen berechnen: Kerne, RAM, Speicher, Verbrauch; Netzteil-Prüfung
+- [ ] Spielzeit: Spieltag, Spielwoche, Pause
+- [ ] Geld und wöchentliche Abrechnung
+- [ ] Ein fester Kunde (Mini-VPS) mit Bereitstellung und Abrechnung ([Kunden & Aufträge](features/customers/design.md))
+- [ ] Konsolen-Interpreter: Befehle parsen, `help`, `ssh`, `exit`, `install-os`, `apt install`, `systemctl`, `top` ([Konsole](features/terminal/design.md))
+
+## Phase 3: Greybox in Godot (M1 spielbar)
+- [ ] Garage als grauer Raum mit Werkbank, Regal und Admin-PC
+- [ ] Inventar mit Startteilen (fest, noch kein Markt)
+- [ ] Werkbank-Ansicht: Teile auf Steckplätze ziehen, ausbauen
+- [ ] Server ins Regal stellen und einschalten
+- [ ] Admin-PC: Konsolen-Fenster mit Eingabe, Verlauf, Tab-Vervollständigung
+- [ ] Postfach mit der einen Kundenanfrage, annehmen, bereitstellen
+- [ ] HUD: Geld, Datum, Ruf
+- [ ] Speichern und Laden
+
+## Phase 4: M1 abschließen
+- [ ] Selbst einmal komplett durchspielen: Teile → Server → Konsole → Geld
+- [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen
+- [ ] Erkenntnisse ins GDD einarbeiten, dann M2 planen (Markt, Strom & Wärme, Verschleiß, Monitoring)
+
+## Später (M2+, noch nicht planen)
+Gebrauchtmarkt · Strom & Wärme · Verschleiß & Wartung · Monitoring · Tutorial-Kumpel · Spezialisierung · Standorte · Netzwerk & Racks · Automatisierung · Personal · Ereignisse

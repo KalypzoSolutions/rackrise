@@ -1,0 +1,10 @@
+# RackRise
+
+3D-Datacenter-Simulator: Starte mit billiger Gebraucht-Hardware in der eigenen Garage, schraub deine Server selbst zusammen, richte sie über eine (vereinfachte) Linux-Konsole ein und bau dir Schritt für Schritt dein eigenes Rechenzentrum auf.
+
+**Status:** Konzeptphase
+
+- Konzept: [docs/GDD.md](docs/GDD.md)
+- Aufgaben für den Start: [docs/AUFGABEN.md](docs/AUFGABEN.md)
+
+Geplante Technik: Godot 4 + C# (noch nicht final, siehe D-001 im GDD).

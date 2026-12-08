@@ -1,0 +1,47 @@
+# Kunden & Aufträge
+
+**Status:** designed · **Updated:** 2026-12-08 · [GDD](../../GDD.md)
+
+In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen VPS, ein Verein Webhosting, ein Discord-Server einen Minecraft-Server. Du nimmst an, was deine Hardware schafft, stellst den Dienst bereit und kassierst jede Spielwoche. Läuft alles stabil, steigt dein Ruf und größere Kunden fragen an. Fällt etwas aus, sinkt er. Treibt den Core Loop und Pillar 1 (Aufstieg verdienen).
+
+## Rules
+1. Eine Anfrage hat: Produkt, Ressourcenbedarf (Kerne, RAM, Speicher, Bandbreite), Preis pro Woche, SLA (versprochene Verfügbarkeit), Laufzeit, Annahmefrist.
+2. Produkte zu Beginn (später erweitert durch Feature „Spezialisierung“):
+
+   | Produkt | Bedarf | Preis/Woche | SLA |
+   |---|---|---|---|
+   | Mini-VPS | 1 Kern, 2 GB, 20 GB | 6 € | 95 % |
+   | Webhosting (Verein/Blog) | 0,5 Kern, 1 GB, 10 GB, braucht `nginx` + `mariadb` | 4 € | 95 % |
+   | Game-Server | 2 Kerne, 6 GB, 20 GB, braucht `minecraft-server` | 15 € | 97 % |
+   | Ganzer Server (dediziert) | ganzer Server | 25 € + 4 € je Kern | 98 % |
+
+   Alle Werte [ASSUMPTION].
+3. Annehmen → Kunde wird einem Server zugewiesen (Spieler wählt oder „automatisch“) → Bereitstellung per [Konsole](../terminal/design.md) oder Klick-Weg → erst dann läuft die Abrechnung.
+4. Bereitstellungsfrist: 1 Spieltag. Danach kündigt der Kunde und der Ruf sinkt.
+5. Abrechnung jede Spielwoche: Einnahmen minus Strom (Feature „Strom & Wärme“). Unter 0 € darfst du bis −300 € ins Minus (Dispo), danach ist der Kauf gesperrt.
+6. Verfügbarkeit wird pro Kunde gemessen. Unterschreitet sie das SLA in einer Woche, gibt es 50 % Gutschrift und Ruf −5. Zwei Verstöße hintereinander: Kündigung.
+7. Ruf 0–100, Start 10. Ruf bestimmt, welche Anfragen kommen (Ruf ≥ 30: Firmenkunden, ≥ 60: Großaufträge) und wie viele.
+8. Überbuchung erlaubt: Man kann mehr VPS auf einen Server legen, als Kerne da sind. Dann steigt die Last, und ab 90 % CPU-Last sinkt die Verfügbarkeit aller Kunden darauf.
+
+## Numbers
+| Name | Value | Unit | What to watch in playtests |
+|---|---|---|---|
+| Spieltag | 4 [ASSUMPTION] | Minuten Echtzeit | |
+| Neue Anfragen | 2 + Ruf/20 [ASSUMPTION] | pro Spieltag | zu viele/zu wenige zum Ablehnen? |
+| Annahmefrist | 1 | Spieltag | |
+| Startruf | 10 | Punkte (0–100) | |
+| Ruf bei voller SLA-Woche | +1 | pro Kunde, max. +5/Woche | |
+| Dispo-Grenze | −300 | € | |
+| Überlast-Schwelle | 90 | % CPU | |
+
+## Edge cases
+- Server fällt aus, Kunde wird manuell auf anderen Server umgezogen: Ausfallzeit zählt bis zum Abschluss des Umzugs.
+- Spieler verkauft Server mit Kunden darauf: Nur nach Umzug oder mit Kündigung aller (Ruf −10 je Kunde).
+- Laufzeit endet: Kunde verlängert mit 70 % Wahrscheinlichkeit, wenn sein SLA nie verletzt wurde [ASSUMPTION].
+
+## Open questions
+- [ASSUMPTION] Kunden mit Persönlichkeit (kurze Mails, Beschwerden, Dank) oder nur Zahlen? Vorschlag: kurze Mails, gibt dem Ganzen Humor.
+- Wie stark sollen Großkunden die Garage sprengen und so den Umzug motivieren?
+
+## History
+- 2026-12-08: designed.
