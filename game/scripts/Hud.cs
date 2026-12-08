@@ -18,6 +18,7 @@ public partial class Hud : CanvasLayer
     {
         _game = game;
         _game.WeekBilled += ShowStatement;
+        _game.MailArrived += text => Notify(text, 4);
     }
 
     public override void _Ready()

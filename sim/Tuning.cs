@@ -31,4 +31,27 @@ public static class Tuning
     public const decimal SlaMissCreditFactor = 0.5m;
     public const int SlaMissesUntilCancel = 2;
     public const decimal ElectricityEuroPerKwh = 0.35m;
+
+    // docs/features/customers/design.md, M2-Regeln 9–14
+    public const double InquiryHour = 8;
+    public const int InquiriesBase = 2;
+    public const int ReputationPerExtraInquiry = 20;
+    public const int MaxOpenInquiries = 6;
+    public const double InquiryExpiryDays = 1;
+    public const int FirstGeneratedInquiryDay = 2;
+    public const int ReputationSmallBusiness = 30;
+    public const int ReputationBigCustomers = 60;
+    public const decimal DedicatedBaseEuro = 50m;
+    public const decimal DedicatedEuroPerCore = 8m;
+    public const int MinContractWeeks = 4;
+    public const int MaxContractWeeks = 12;
+    public const int DefaultContractWeeks = 8;
+    public const double RenewalChanceClean = 70;
+    public const double RenewalChanceAfterSlaMiss = 30;
+    public const double AverageCoreUsage = 0.6;
+    public const double OverloadThresholdPercent = 90;
+    public const double OverloadZeroAtPercent = 120;
+    public const double ComplaintAfterGameHours = 2;
+    public const double ThankYouChance = 30;
+    public const int MaxMails = 50;
 }

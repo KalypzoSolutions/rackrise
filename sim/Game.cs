@@ -15,9 +15,10 @@ public sealed partial class Game
     private readonly List<Inquiry> _inquiries = [];
     private decimal _electricityThisWeek;
 
-    public Game(decimal startCash = GameInfo.StartingCashEuro)
+    public Game(decimal startCash = GameInfo.StartingCashEuro, GameRandom? random = null)
     {
         Wallet = new Wallet(startCash);
+        Random = random ?? GameRandom.FromTime();
         Clock.WeekEnded += BillWeek;
         Terminal = new Terminal(this);
     }
@@ -26,6 +27,9 @@ public sealed partial class Game
     public Wallet Wallet { get; }
     public Reputation Reputation { get; } = new(Tuning.StartReputation);
     public Terminal Terminal { get; }
+
+    /// <summary>Zufall des Spielstands (wird mitgespeichert).</summary>
+    public GameRandom Random { get; }
     public List<Part> Inventory { get; } = [];
     public IReadOnlyList<Server> Servers => _servers;
     public IReadOnlyList<Contract> Contracts => _contracts;
@@ -34,10 +38,10 @@ public sealed partial class Game
 
     public event Action<WeeklyStatement>? WeekBilled;
 
-    /// <summary>Neues Spiel für M1: Startteile für einen Server und ein fester erster Kunde.</summary>
-    public static Game NewGame()
+    /// <summary>Neues Spiel: Startteile für einen Server und ein fester erster Kunde. Ab Tag 2 kommen zufällige Anfragen.</summary>
+    public static Game NewGame(ulong? seed = null)
     {
-        var game = new Game();
+        var game = new Game(GameInfo.StartingCashEuro, seed is { } s ? new GameRandom(s) : null);
         game.Inventory.AddRange(Catalog.StarterKit());
         game._inquiries.Add(new Inquiry(
             "Lena (Informatikstudentin)",
@@ -105,12 +109,10 @@ public sealed partial class Game
 
     // ---------- Kunden ----------
 
-    public void AddInquiry(Inquiry inquiry) => _inquiries.Add(inquiry);
-
     public Contract AcceptInquiry(Inquiry inquiry)
     {
         if (!_inquiries.Remove(inquiry)) throw new InvalidOperationException("Diese Anfrage gibt es nicht (mehr).");
-        var contract = new Contract(inquiry.CustomerName, inquiry.Product, Clock.TotalDays);
+        var contract = new Contract(inquiry.CustomerName, inquiry.Product, Clock.TotalDays, inquiry.DurationWeeks);
         _contracts.Add(contract);
         return contract;
     }
@@ -118,9 +120,9 @@ public sealed partial class Game
     public IEnumerable<Contract> ContractsOn(Server server) =>
         _contracts.Where(c => c.Status == ContractStatus.Active && ReferenceEquals(c.Server, server));
 
-    public int FreeRamGb(Server server) => server.RamGb - ContractsOn(server).Sum(c => c.Product.RamGb);
-    public int FreeStorageGb(Server server) => server.StorageGb - ContractsOn(server).Sum(c => c.Product.StorageGb);
-    public double AllocatedCores(Server server) => ContractsOn(server).Sum(c => c.Product.Cores);
+    public int FreeRamGb(Server server) => server.RamGb - ContractsOn(server).Sum(c => c.Product.Dedicated ? server.RamGb : c.Product.RamGb);
+    public int FreeStorageGb(Server server) => server.StorageGb - ContractsOn(server).Sum(c => c.Product.Dedicated ? server.StorageGb : c.Product.StorageGb);
+    public double AllocatedCores(Server server) => ContractsOn(server).Sum(CoresOf);
 
     /// <summary>Kunden auf einem Server bereitstellen. Kerne dürfen überbucht werden, RAM und Speicher nicht.</summary>
     public ActionResult Provision(Contract contract, Server server)
@@ -129,6 +131,10 @@ public sealed partial class Game
             return ActionResult.Fail("Dieser Auftrag wartet nicht auf Bereitstellung.");
         if (!server.IsPoweredOn) return ActionResult.Fail($"{server.Name} ist aus.");
         if (!server.OsInstalled) return ActionResult.Fail($"Auf {server.Name} ist noch kein System installiert (install-os).");
+        if (contract.Product.Dedicated && ContractsOn(server).Any())
+            return ActionResult.Fail($"Ein dedizierter Kunde braucht {server.Name} für sich allein. Dort laufen schon andere Kunden.");
+        if (ContractsOn(server).Any(c => c.Product.Dedicated))
+            return ActionResult.Fail($"{server.Name} ist an einen dedizierten Kunden vermietet.");
         var missing = contract.Product.RequiredServices.Where(s => !server.IsServiceRunning(s)).ToList();
         if (missing.Count > 0) return ActionResult.Fail($"Es fehlen laufende Dienste: {string.Join(", ", missing)}.");
         if (FreeRamGb(server) < contract.Product.RamGb)
@@ -138,6 +144,8 @@ public sealed partial class Game
 
         contract.Server = server;
         contract.Status = ContractStatus.Active;
+        contract.TermStartDay = Clock.TotalDays;
+        if (contract.Product.Dedicated) contract.WeeklyPriceEuro = Product.DedicatedPrice(server.Cores);
         return ActionResult.Success;
     }
 
@@ -150,11 +158,15 @@ public sealed partial class Game
         var remaining = realSeconds;
         while (remaining > 0)
         {
-            // In Schritten bis zur nächsten Tagesgrenze, damit jede Sekunde in der richtigen Woche zählt.
+            // In Schritten bis zur nächsten Tagesgrenze bzw. 08:00, damit jede Sekunde in der richtigen Woche zählt
+            // und die Anfragen pünktlich kommen.
+            var before = Clock.SecondsIntoDay;
             var step = Math.Min(remaining, Clock.SecondsUntilNextDay);
+            if (before < InquirySecondsIntoDay) step = Math.Min(step, InquirySecondsIntoDay - before);
             Simulate(step);
             Clock.Advance(step);
             remaining -= step;
+            if (before < InquirySecondsIntoDay && Clock.SecondsIntoDay >= InquirySecondsIntoDay) OnInquiryHour();
         }
     }
 
@@ -175,13 +187,14 @@ public sealed partial class Game
             }
         }
 
+        var now = Clock.TotalDays;
+        ExpireInquiries(now + seconds / Tuning.RealSecondsPerDay);
         foreach (var contract in _contracts)
         {
             switch (contract.Status)
             {
                 case ContractStatus.Active:
-                    contract.ActiveSecondsThisWeek += seconds;
-                    if (contract.IsServed) contract.UpSecondsThisWeek += seconds;
+                    SimulateActiveContract(contract, seconds, now);
                     break;
                 case ContractStatus.WaitingForProvisioning
                     when Clock.TotalDays + seconds / Tuning.RealSecondsPerDay - contract.AcceptedAtDay >= Tuning.ProvisionDeadlineDays:
@@ -199,9 +212,10 @@ public sealed partial class Game
         int repGain = 0, repLoss = 0;
         var cancelled = new List<string>();
 
-        foreach (var contract in _contracts.Where(c => c.Status == ContractStatus.Active && c.ActiveSecondsThisWeek > 0))
+        // Auch Aufträge, die diese Woche geendet haben, zahlen ihren Anteil.
+        foreach (var contract in _contracts.Where(c => c.ActiveSecondsThisWeek > 0))
         {
-            var price = contract.Product.WeeklyPriceEuro * (decimal)(contract.ActiveSecondsThisWeek / weekSeconds);
+            var price = contract.WeeklyPriceEuro * (decimal)(contract.ActiveSecondsThisWeek / weekSeconds);
             var availability = contract.UpSecondsThisWeek / contract.ActiveSecondsThisWeek * 100;
             income += price;
 
@@ -214,7 +228,8 @@ public sealed partial class Game
             {
                 credits += price * Tuning.SlaMissCreditFactor;
                 repLoss += Tuning.ReputationLossSlaMiss;
-                if (++contract.SlaMissesInARow >= Tuning.SlaMissesUntilCancel)
+                contract.SlaMissedThisTerm = true;
+                if (++contract.SlaMissesInARow >= Tuning.SlaMissesUntilCancel && contract.Status == ContractStatus.Active)
                 {
                     Cancel(contract, "Zweimal hintereinander zu oft offline.");
                     cancelled.Add(contract.CustomerName);

@@ -45,9 +45,52 @@ Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server 
 - [x] Speichern und Laden: Autosave alle 30 s und beim Beenden, Laden beim Start, Esc-Menü mit Speichern, Neues Spiel, Beenden
 
 ## Phase 4: M1 abschließen
-- [ ] Selbst einmal komplett durchspielen: Teile → Server → Konsole → Geld
+- [x] Selbst einmal komplett durchspielen: Teile → Server → Konsole → Geld (2026-12-08: „sieht gut aus, halt nur eine Kundin, ist schnell gespielt“)
 - [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen
-- [ ] Erkenntnisse ins GDD einarbeiten, dann M2 planen (Markt, Strom & Wärme, Verschleiß, Monitoring)
+- [x] Erkenntnisse ins GDD einarbeiten, dann M2 planen (GDD 0.7, D-011, Phasen 5–11 unten)
 
-## Später (M2+, noch nicht planen)
-Admin-PC-Desktop mit Mehrfachmonitoren (D-010) · Gebrauchtmarkt · Strom & Wärme · Verschleiß & Wartung · Monitoring · Tutorial-Kumpel · Kaffee & Energie · Nebenjobs · Eastereggs & Witze · Spezialisierung · Standorte · Netzwerk & Racks · Automatisierung · Personal · Ereignisse
+## M2: Spielbare Garage (Reihenfolge D-011)
+Ziel: Ein neuer Spieler kommt ohne Hilfe von 800 € auf 5 laufende Server und erlebt mindestens einen Plattenausfall.
+
+Paralleler Strang **3D-Modelle** (Kollege, noch kein Termin): Sobald `.glb`-Dateien in `game/assets/models/` liegen, Greybox-Kästen ersetzen und die Werkbank-Nahansicht (Phase 3) bauen. Bis dahin nichts blockieren.
+
+### Phase 5: Mehr Kunden ([Kunden](features/customers/design.md) Regeln 9–14)
+- [x] Zufall mit Seed im Spielstand (`GameRandom`), Speicherformat v2 mit Migration von v1
+- [x] Anfragen-Generator: täglich 08:00, 2 + Ruf/20 Anfragen, max. 6 offen, Verfall nach 1 Tag
+- [x] Ruf-Stufen und neue Produkte Firmen-VPS, Dediziert
+- [ ] Firmen-Cluster (Ruf ≥ 60, 3 Server in einem Auftrag)
+- [x] Laufzeit 4–12 Wochen, Verlängerung 70/30 %
+- [x] Überlast: Ist-Last 60 % der Kerne, Verfügbarkeits-Faktor über 90 %; `top` zeigt Ist-Last
+- [x] Mail-Vorlagen und Namenslisten je Produkt (witzig), Beschwerde nach 2 h Ausfall
+- [x] Postfach in Godot: mehrere Anfragen, Server wählen, ablehnen
+
+### Phase 6: Gebrauchtmarkt ([Notiz](features/used-market/design.md))
+- [ ] Teilekatalog auf drei Stufen erweitern (K1/K2/K3)
+- [ ] Inserate, Preise, Feilschen, Lieferung am nächsten Tag, Lager
+- [ ] Teile verkaufen; Händler Blechbude ab Ruf 30
+- [ ] Bitbasar-Fenster in Godot
+
+### Phase 7: Verschleiß & Monitoring ([Verschleiß](features/wear/design.md), [Monitoring](features/monitoring/design.md))
+- [ ] Alterung pro Tag, Ausfall-Würfel, Folgen je Teil
+- [ ] RAID 1 degraded und Rebuild (`mdadm --add`), Entstauben
+- [ ] Paket `node-exporter`, Wachhund-Dashboard, Alarme
+
+### Phase 8: Strom & Wärme ([Notiz](features/power-heat/design.md))
+- [ ] Gesamtverbrauch, Sicherung 3000 W, Sicherungskasten in der Garage
+- [ ] Raumtemperatur, Kühlung (Tor, Ventilator, Klimagerät), Folgen über 35/45/55 °C
+
+### Phase 9: Admin-PC-Desktop ([Notiz](features/admin-desktop/design.md))
+- [ ] Desktop mit Taskleiste, Startmenü, Fenstern (verschieben, Größe, minimieren)
+- [ ] Herauslösen auf echte Bildschirme (früh unter Linux/Wayland testen), `user://desktop.json`
+
+### Phase 10: Humor und Hilfe
+- [ ] [Kaffee & Energie](features/coffee/design.md)
+- [ ] [Nebenjobs](features/side-jobs/design.md) mit Jobbörse
+- [ ] [Tutorial-Kumpel](features/buddy/design.md) Kalle im Messenger Quassel
+- [ ] [Eastereggs](features/easter-eggs/design.md) in Konsole, Logs, Garage
+
+### Phase 11: M2-Playtest
+- [ ] Selbst spielen, dann 1–2 Freunde ohne Erklärung; Zahlen in den Feature-Notizen nachziehen
+
+## Später (M3+, noch nicht planen)
+Spezialisierung · Standorte · Netzwerk & Racks · Automatisierung · Personal · Ereignisse

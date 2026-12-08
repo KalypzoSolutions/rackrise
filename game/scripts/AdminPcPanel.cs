@@ -151,22 +151,26 @@ public partial class AdminPcPanel : Control
     private void RefreshMail()
     {
         Ui.Clear(_mail);
-        _mail.AddChild(Ui.Label("Neue Anfragen", Ui.Muted));
+        _mail.AddChild(Ui.Label($"Neue Anfragen ({_game.Inquiries.Count}) · jeden Morgen um 08:00 kommen neue", Ui.Muted));
         foreach (var inquiry in _game.Inquiries.ToList())
         {
             var i = inquiry;
-            _mail.AddChild(Ui.Label($"Von: {i.CustomerName}\n„{i.Message}“\n→ {Describe(i.Product)}"));
-            _mail.AddChild(Ui.Button("Annehmen", () => { _game.AcceptInquiry(i); Say("Angenommen. Jetzt innerhalb eines Spieltags bereitstellen!", true); RefreshMail(); }));
+            var expires = i.ExpiresAtDay is { } e ? $" · verfällt in {Math.Max(0, (e - _game.Clock.TotalDays) * 24):0} Std." : "";
+            _mail.AddChild(Ui.Label($"Von: {i.CustomerName}\n„{i.Message}“\n→ {Describe(i.Product)} · Laufzeit {i.DurationWeeks} Wochen{expires}"));
+            var buttons = new HBoxContainer();
+            buttons.AddChild(Ui.Button("Annehmen", () => { _game.AcceptInquiry(i); Say("Angenommen. Jetzt innerhalb eines Spieltags bereitstellen!", true); RefreshMail(); }));
+            buttons.AddChild(Ui.Button("Ablehnen", () => { _game.DeclineInquiry(i); Say($"{i.CustomerName} abgelehnt. Kostet nichts.", true); RefreshMail(); }));
+            _mail.AddChild(buttons);
             _mail.AddChild(new HSeparator());
         }
         if (_game.Inquiries.Count == 0) _mail.AddChild(Ui.Label("Keine neuen Anfragen.", Ui.Muted));
 
         _mail.AddChild(Ui.Label("Aufträge", Ui.Muted));
-        foreach (var contract in _game.Contracts.Reverse())
+        foreach (var contract in _game.Contracts.Reverse().Take(30))
         {
             var c = contract;
             var row = new HBoxContainer();
-            row.AddChild(Ui.Label($"{c.CustomerName} · {c.Product.Name} · {StatusText(c)}", wrap: false));
+            row.AddChild(Ui.Label($"{c.CustomerName} · {c.Product.Name} · {Ui.Euro(c.WeeklyPriceEuro)}/Woche · {StatusText(c)}", wrap: false));
             if (c.Status == ContractStatus.WaitingForProvisioning)
                 foreach (var server in _game.Servers)
                 {
@@ -180,20 +184,30 @@ public partial class AdminPcPanel : Control
                 }
             _mail.AddChild(row);
         }
+
+        if (_game.Mails.Count > 0)
+        {
+            _mail.AddChild(new HSeparator());
+            _mail.AddChild(Ui.Label("Mails", Ui.Muted));
+            foreach (var m in _game.Mails.Reverse().Take(10))
+                _mail.AddChild(Ui.Label($"Tag {m.Day} · {m.From}: {m.Subject}\n„{m.Body}“"));
+        }
     }
 
     private string StatusText(Contract c) => c.Status switch
     {
         ContractStatus.WaitingForProvisioning =>
             $"wartet (Frist noch {Math.Max(0, (c.AcceptedAtDay + Sim.Tuning.ProvisionDeadlineDays - _game.Clock.TotalDays) * 24):0} Std.)",
-        ContractStatus.Active => c.IsServed ? $"läuft auf {c.Server!.Name}" : $"OFFLINE auf {c.Server!.Name}!",
+        ContractStatus.Active => (c.IsServed ? $"läuft auf {c.Server!.Name}" : $"OFFLINE auf {c.Server!.Name}!") + RemainingWeeks(c),
+        ContractStatus.Ended => "beendet",
         _ => $"gekündigt: {c.CancelReason}",
     };
 
+    private string RemainingWeeks(Contract c) =>
+        c.TermEndDay is { } end ? $" · noch {Math.Max(0, (end - _game.Clock.TotalDays) / Sim.Tuning.DaysPerWeek):0.#} Wochen" : "";
+
     private static string Describe(Product p) =>
-        $"{p.Name}: {p.Cores} Kern(e), {p.RamGb} GB RAM, {p.StorageGb} GB" +
-        (p.RequiredServices.Count > 0 ? $", braucht {string.Join(" + ", p.RequiredServices)}" : "") +
-        $" · {Ui.Euro(p.WeeklyPriceEuro)}/Woche · SLA {p.SlaPercent} %";
+        $"{p.Name}: {p.NeedsText} · {p.PriceText} · SLA {p.SlaPercent} %";
 
     private void RefreshServers()
     {

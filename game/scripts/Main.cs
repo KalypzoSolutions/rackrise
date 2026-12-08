@@ -312,8 +312,9 @@ public partial class Main : Node3D
         _game.Update(Sim.Tuning.InstallOsSeconds);
         _game.Terminal.Execute("df -h");
         _game.Terminal.Execute("smartctl -a /dev/sda");
-        var contract = _game.AcceptInquiry(_game.Inquiries.Single());
+        var contract = _game.AcceptInquiry(_game.Inquiries.First());
         _game.Provision(contract, server);
+        _game.Update(Sim.Tuning.RealSecondsPerDay * 1.4); // Tag 2, 08:00 ist vorbei: neue Anfragen im Postfach
         _game.Terminal.Execute("top");
     }
 }

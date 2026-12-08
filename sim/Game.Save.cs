@@ -36,8 +36,8 @@ public sealed partial class Game
         }
 
         if (data is null) throw new InvalidDataException("Spielstand ist leer.");
-        if (data.Version != SaveData.CurrentVersion)
-            throw new InvalidDataException($"Spielstand-Version {data.Version} wird nicht unterstützt (erwartet {SaveData.CurrentVersion}).");
+        if (data.Version < SaveData.OldestSupportedVersion || data.Version > SaveData.CurrentVersion)
+            throw new InvalidDataException($"Spielstand-Version {data.Version} wird nicht unterstützt (erwartet {SaveData.OldestSupportedVersion}–{SaveData.CurrentVersion}).");
         return FromSaveData(data);
     }
 
@@ -61,16 +61,20 @@ public sealed partial class Game
             s.Job is { } j ? new JobData(j.Kind, j.Argument, j.TotalSeconds, j.RemainingSeconds) : null)).ToList(),
         _contracts.Select(c => new ContractData(
             c.CustomerName, c.Product.Name, c.AcceptedAtDay, c.Status, c.Server?.Name, c.CancelReason,
-            c.SlaMissesInARow, c.ActiveSecondsThisWeek, c.UpSecondsThisWeek)).ToList(),
-        _inquiries.Select(i => new InquiryData(i.CustomerName, i.Product.Name, i.Message)).ToList(),
+            c.SlaMissesInARow, c.ActiveSecondsThisWeek, c.UpSecondsThisWeek,
+            c.DurationWeeks, c.WeeklyPriceEuro, c.TermStartDay, c.Renewals, c.SlaMissedThisTerm, c.OfflineSeconds, c.ComplaintSent)).ToList(),
+        _inquiries.Select(i => new InquiryData(i.CustomerName, i.Product.Name, i.Message, i.DurationWeeks, i.ExpiresAtDay)).ToList(),
         new TerminalData(Terminal.Session?.Name, Terminal.Cwd, Terminal.Log.TakeLast(SavedLogLines).ToList()),
         LastStatement is { } st
             ? new StatementData(st.Week, st.Income, st.SlaCredits, st.Electricity, st.ReputationChange, st.CancelledCustomers.ToList())
-            : null);
+            : null,
+        Random.State,
+        _mails.Select(m => new MailData(m.From, m.Subject, m.Body, m.Day)).ToList());
 
     private static Game FromSaveData(SaveData data)
     {
-        var game = new Game(data.Balance);
+        // Version 1 hatte noch keinen Zufall: neu starten.
+        var game = new Game(data.Balance, data.RandomState == 0 ? null : new GameRandom(data.RandomState));
         game.Clock.Restore(data.Day, data.SecondsIntoDay);
         game.Reputation.Restore(data.Reputation);
         game._electricityThisWeek = data.ElectricityThisWeek;
@@ -90,8 +94,16 @@ public sealed partial class Game
 
         foreach (var cd in data.Contracts)
         {
-            var contract = new Contract(cd.CustomerName, Product.ByName(cd.Product), cd.AcceptedAtDay)
+            var product = Product.ByName(cd.Product);
+            var contract = new Contract(cd.CustomerName, product, cd.AcceptedAtDay, cd.DurationWeeks > 0 ? cd.DurationWeeks : Tuning.DefaultContractWeeks)
             {
+                WeeklyPriceEuro = cd.WeeklyPrice ?? product.WeeklyPriceEuro,
+                // Version 1: aktive Aufträge beginnen ihre Laufzeit beim Laden.
+                TermStartDay = cd.TermStartDay ?? (cd.Status == ContractStatus.Active ? game.Clock.TotalDays : null),
+                Renewals = cd.Renewals,
+                SlaMissedThisTerm = cd.SlaMissedThisTerm,
+                OfflineSeconds = cd.OfflineSeconds,
+                ComplaintSent = cd.ComplaintSent,
                 Status = cd.Status,
                 Server = cd.Server is null ? null : game.FindServer(cd.Server) ?? throw new InvalidDataException($"Spielstand: Server {cd.Server} fehlt."),
                 CancelReason = cd.CancelReason,
@@ -102,7 +114,10 @@ public sealed partial class Game
             game._contracts.Add(contract);
         }
 
-        game._inquiries.AddRange(data.Inquiries.Select(i => new Inquiry(i.CustomerName, Product.ByName(i.Product), i.Message)));
+        game._inquiries.AddRange(data.Inquiries.Select(i => new Inquiry(
+            i.CustomerName, Product.ByName(i.Product), i.Message,
+            i.DurationWeeks > 0 ? i.DurationWeeks : Tuning.DefaultContractWeeks, i.ExpiresAtDay)));
+        game._mails.AddRange((data.Mails ?? []).Select(m => new Mail(m.From, m.Subject, m.Body, m.Day)));
         game.Terminal.Log.AddRange(data.Terminal.Log);
         game.Terminal.Restore(data.Terminal.Session is null ? null : game.FindServer(data.Terminal.Session), data.Terminal.Cwd);
 

@@ -19,10 +19,18 @@ public sealed record SaveData(
     List<ContractData> Contracts,
     List<InquiryData> Inquiries,
     TerminalData Terminal,
-    StatementData? LastStatement)
+    StatementData? LastStatement,
+    // ab Version 2 (fehlt in Version 1 und wird beim Laden ergänzt)
+    ulong RandomState = 0,
+    List<MailData>? Mails = null)
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
+
+    /// <summary>Ältere Versionen, die beim Laden umgewandelt werden.</summary>
+    public const int OldestSupportedVersion = 1;
 }
+
+public sealed record MailData(string From, string Subject, string Body, int Day);
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(ChassisData), "chassis")]
@@ -64,9 +72,17 @@ public sealed record ContractData(
     string? CancelReason,
     int SlaMissesInARow,
     double ActiveSecondsThisWeek,
-    double UpSecondsThisWeek);
+    double UpSecondsThisWeek,
+    // ab Version 2
+    int DurationWeeks = 0,
+    decimal? WeeklyPrice = null,
+    double? TermStartDay = null,
+    int Renewals = 0,
+    bool SlaMissedThisTerm = false,
+    double OfflineSeconds = 0,
+    bool ComplaintSent = false);
 
-public sealed record InquiryData(string CustomerName, string Product, string Message);
+public sealed record InquiryData(string CustomerName, string Product, string Message, int DurationWeeks = 0, double? ExpiresAtDay = null);
 
 public sealed record TerminalData(string? Session, string Cwd, List<string> Log);
 

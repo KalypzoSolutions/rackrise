@@ -21,7 +21,23 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
 5. Abrechnung jede Spielwoche: Einnahmen anteilig zur aktiven Zeit in der Woche, minus Strom (Verbrauch jedes eingeschalteten Servers × Strompreis; Details später im Feature „Strom & Wärme“). Unter 0 € darfst du bis −300 € ins Minus (Dispo), danach ist der Kauf gesperrt. Ausweg ohne Game Over: Nebenjobs (Feature „Nebenjobs“, D-007).
 6. Verfügbarkeit wird pro Kunde gemessen. Unterschreitet sie das SLA in einer Woche, gibt es 50 % Gutschrift und Ruf −5. Zwei Verstöße hintereinander: Kündigung.
 7. Ruf 0–100, Start 10. Ruf bestimmt, welche Anfragen kommen (Ruf ≥ 30: Firmenkunden, ≥ 60: Großaufträge) und wie viele.
-8. Überbuchung erlaubt: Man kann mehr VPS auf einen Server legen, als Kerne da sind. Dann steigt die Last, und ab 90 % CPU-Last sinkt die Verfügbarkeit aller Kunden darauf.
+8. Überbuchung erlaubt: Man kann mehr VPS auf einen Server legen, als Kerne da sind. Dann steigt die Last, und ab 90 % CPU-Last sinkt die Verfügbarkeit aller Kunden darauf (Regel 12).
+
+### M2: mehr Kunden (Playtest 2026-12-08: „nur eine Kundin, schnell durchgespielt“, D-011)
+9. **Anfragen-Generator:** Jeden Spieltag um 08:00 kommen neue Anfragen ins Postfach (Anzahl siehe Numbers), zufällig aus den Produkten, die der Ruf freischaltet (Regel 10). Unbeantwortete Anfragen verfallen nach der Annahmefrist ohne Ruf-Verlust. Höchstens 6 offene Anfragen; Überzählige fallen weg. Der erste Kunde (Lena) bleibt fest, damit der Einstieg gleich ist.
+10. **Ruf-Stufen:**
+
+    | Ruf | Kundengruppe | Neue Produkte |
+    |---|---|---|
+    | 0–29 | Privat (Studis, Vereine, Gamer) | Mini-VPS, Webhosting, Game-Server |
+    | 30–59 | Kleine Firmen | Firmen-VPS (2 Kerne, 8 GB, 100 GB, 40 €/Woche, SLA 99 %), Dedizierter Server (Regel 2) |
+    | 60–100 | Großkunden | Firmen-Cluster: 3 dedizierte Server auf einmal, 250 €/Woche, SLA 99,5 %, Laufzeit 12 Wochen |
+
+    Großkunden sprengen die Garage absichtlich (Strom, Platz, Wärme) und motivieren den Umzug in M3.
+11. **Laufzeit:** Jeder Auftrag läuft 4–12 Spielwochen (zufällig, steht in der Mail). Am Ende verlängert der Kunde mit 70 %, wenn sein SLA nie verletzt wurde, sonst mit 30 %. Kündigung zum Laufzeitende kostet keinen Ruf.
+12. **Überlast:** Kunden nutzen im Schnitt 60 % ihrer Kerne. Ist-Last = zugewiesene Kerne × 0,6 ÷ Kerne des Servers. Über 90 % zählt die Zeit nur anteilig als verfügbar: Faktor = max(0; 1 − (Ist-Last − 90 %) ÷ 30 %). `top` zeigt die Ist-Last.
+13. **Mails mit Persönlichkeit:** Je Produkt mindestens 5 Mail-Vorlagen und eine Namensliste (fiktiv, D-003). Ist ein Kunde länger als 2 Spielstunden offline, schreibt er eine Beschwerde („Das Internet ist kaputt!“); nach der Reparatur manchmal ein Dankeschön.
+14. **Zufall** läuft über einen Seed im Spielstand, damit Laden denselben Verlauf ergibt und Tests reproduzierbar sind.
 
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |
@@ -35,14 +51,23 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
 | Überlast-Schwelle | 90 | % CPU | |
 | Ruf-Verlust bei verpasster Bereitstellung | −3 [ASSUMPTION] | Punkte | |
 | Strompreis | 0,35 [ASSUMPTION] | €/kWh | Startserver (~170 W) kostet ~10 €/Woche; ein Mini-VPS (12 €) trägt ihn knapp (D-009) |
+| Uhrzeit neuer Anfragen | 08:00 | Spielzeit | |
+| Max. offene Anfragen | 6 [ASSUMPTION] | Stück | |
+| Laufzeit | 4–12 [ASSUMPTION] | Spielwochen | |
+| Verlängerung ohne / mit SLA-Verstoß | 70 / 30 [ASSUMPTION] | % | |
+| Durchschnittliche Kern-Nutzung | 60 [ASSUMPTION] | % | Lohnt Überbuchen bis ca. 150 %? |
+| Überlast: Verfügbarkeit 0 bei | 120 | % Ist-Last | |
+| Beschwerde nach Ausfall | 2 [ASSUMPTION] | Spielstunden | |
 
 ## Edge cases
 - Server fällt aus, Kunde wird manuell auf anderen Server umgezogen: Ausfallzeit zählt bis zum Abschluss des Umzugs.
 - Spieler verkauft Server mit Kunden darauf: Nur nach Umzug oder mit Kündigung aller (Ruf −10 je Kunde).
-- Laufzeit endet: Kunde verlängert mit 70 % Wahrscheinlichkeit, wenn sein SLA nie verletzt wurde [ASSUMPTION].
+- Laufzeit endet, während der Server gerade ausgefallen ist: zählt als SLA-Verstoß der letzten Woche, danach gilt Regel 11.
+- Postfach voll (6 Anfragen): die älteste unbeantwortete fällt weg, keine Strafe.
+- Großauftrag, aber nur 2 passende Server: Annehmen geht nicht, Hinweis „Braucht 3 freie Server“.
 
 ## Open questions
-- Wie stark sollen Großkunden die Garage sprengen und so den Umzug motivieren?
+- [ASSUMPTION] Großkunden-Cluster mit 3 Servern ist genug, um die 16-A-Sicherung der Garage zu sprengen (3 × ~300 W plus Rest). Im M2-Playtest prüfen.
 
 ## History
 - 2026-12-08: designed.
@@ -50,3 +75,5 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
 - 2026-12-08: Simulation gebaut (Regeln 1–7); Regel 8 nur als Kern-Überbuchung, Überlast-Folgen fehlen noch.
 - 2026-12-08: Kunden schreiben persönliche, witzige Mails (Pillar 5).
 - 2026-12-08: Nebenjobs als Ausweg aus dem Dispo (D-007).
+- 2026-12-08: M2-Regeln 9–14 gebaut außer Firmen-Cluster (Phase 5).
+- 2026-12-08: M2-Regeln 9–14 entworfen (Anfragen-Generator, Ruf-Stufen, Laufzeit, Überlast, Mails, Seed) nach Playtest-Feedback (D-011).

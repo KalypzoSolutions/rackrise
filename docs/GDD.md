@@ -39,20 +39,20 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 | Server-Zusammenbau | in progress | MVP | Server aus Gehäuse, Board, CPU, RAM, Platten, Netzteil, NIC zusammenbauen; Teile aus- und einbauen | [design](features/server-assembly/design.md) |
 | Konsole | in progress | MVP | Vereinfachte Linux-Konsole mit ssh, top, df, systemctl, smartctl …; Klick-Alternative für das Wichtigste | [design](features/terminal/design.md) |
 | Kunden & Aufträge | in progress | MVP | Anfragen mit Ressourcenbedarf, Preis und SLA; wöchentliche Abrechnung; Ruf steigt oder fällt | [design](features/customers/design.md) |
-| Admin-PC-Desktop | idea | MVP | Der Admin-PC zeigt einen eigenen, hübschen Desktop im Stil von Windows bzw. Linux („Garagix Desktop“): Taskleiste, Startmenü, Fenster für Konsole, Postfach, Monitoring, Markt mit Titelleiste, verschieben, Größe ändern, minimieren. Wer echt mehrere Monitore hat, kann jedes Fenster aus dem Spiel herausziehen und als eigenes Fenster auf jeden physischen Bildschirm legen, egal wie viele es sind (D-010) | — |
-| Gebrauchtmarkt | idea | MVP | Kleinanzeigen-Markt mit wechselnden Angeboten, Zustand und Feilschen; später Händler mit Neuware | — |
-| Strom & Wärme | idea | MVP | Jeder Server zieht Watt und erzeugt Wärme; Garage hat eine 16-A-Sicherung und keine Klimaanlage | — |
-| Verschleiß & Wartung | idea | MVP | Teile altern, Platten fallen aus, Lüfter werden laut; Ersatzteile lagern und tauschen | — |
-| Monitoring | idea | MVP | Dashboard und Alarme für Last, Temperatur, Plattenzustand, Erreichbarkeit; erst per Hand, dann als installierbarer Dienst | — |
-| Tutorial-Kumpel | idea | MVP | Chat-Nachrichten eines erfahrenen Freundes führen durch die ersten Schritte und erklären Befehle | — |
+| Admin-PC-Desktop | designed | MVP | Der Admin-PC zeigt einen eigenen, hübschen Desktop im Stil von Windows bzw. Linux („Garagix Desktop“): Taskleiste, Startmenü, Fenster für Konsole, Postfach, Monitoring, Markt mit Titelleiste, verschieben, Größe ändern, minimieren. Wer echt mehrere Monitore hat, kann jedes Fenster aus dem Spiel herausziehen und als eigenes Fenster auf jeden physischen Bildschirm legen, egal wie viele es sind (D-010) | [design](features/admin-desktop/design.md) |
+| Gebrauchtmarkt | designed | MVP | Kleinanzeigen-Markt mit wechselnden Angeboten, Zustand und Feilschen; später Händler mit Neuware | [design](features/used-market/design.md) |
+| Strom & Wärme | designed | MVP | Jeder Server zieht Watt und erzeugt Wärme; Garage hat eine 16-A-Sicherung und keine Klimaanlage | [design](features/power-heat/design.md) |
+| Verschleiß & Wartung | designed | MVP | Teile altern, Platten fallen aus, Lüfter werden laut; Ersatzteile lagern und tauschen | [design](features/wear/design.md) |
+| Monitoring | designed | MVP | Dashboard und Alarme für Last, Temperatur, Plattenzustand, Erreichbarkeit; erst per Hand, dann als installierbarer Dienst | [design](features/monitoring/design.md) |
+| Tutorial-Kumpel | designed | MVP | Chat-Nachrichten eines erfahrenen Freundes führen durch die ersten Schritte und erklären Befehle | [design](features/buddy/design.md) |
 | Spezialisierung | idea | later | Geschäftsfelder freischalten: Root-Server, VPS, Webhosting, Game-Server, Backup-Speicher, Colocation | — |
 | Standorte & Ausbau | idea | later | Garage → Keller/Lagerraum → Gewerbehalle → Rechenzentrum; je mehr Strom, Kühlung, Platz, Netz | — |
 | Netzwerk & Racks | idea | later | Racks, Switches, Uplink-Bandbreite, Kabel stecken (vereinfacht) | — |
 | Automatisierung | idea | later | Kleine Skripte/Cronjobs in der Konsole übernehmen Routinearbeit | — |
 | Personal | idea | later | Techniker einstellen, die Wartung und Bereitstellung übernehmen | — |
-| Kaffee & Energie | idea | MVP | Spieler hat Energie; Kaffee füllt sie auf. Ist die Kaffeemaschine kaputt, wird alles langsamer (Einbauen, Tippen-Animationen), bis man sie repariert oder eine neue kauft | — |
-| Nebenjobs | idea | MVP | Wenn das Geld knapp wird: Flyer für die eigene Firma verteilen (wenig Geld, mehr Kundenanfragen), Nachbars PC reparieren, Omas WLAN einrichten. Kleine Minispiele, retten aus dem Dispo | — |
-| Eastereggs & Witze | idea | MVP | ITler-Witze in Kundenmails, Konsole und Ereignissen; versteckte Befehle; nach langer Zeit drinnen hält sich die Spielfigur draußen geblendet die Hand vor die Augen | — |
+| Kaffee & Energie | designed | MVP | Spieler hat Energie; Kaffee füllt sie auf. Ist die Kaffeemaschine kaputt, wird alles langsamer (Einbauen, Tippen-Animationen), bis man sie repariert oder eine neue kauft | [design](features/coffee/design.md) |
+| Nebenjobs | designed | MVP | Wenn das Geld knapp wird: Flyer für die eigene Firma verteilen (wenig Geld, mehr Kundenanfragen), Nachbars PC reparieren, Omas WLAN einrichten. Kleine Minispiele, retten aus dem Dispo | [design](features/side-jobs/design.md) |
+| Eastereggs & Witze | designed | MVP | ITler-Witze in Kundenmails, Konsole und Ereignissen; versteckte Befehle; nach langer Zeit drinnen hält sich die Spielfigur draußen geblendet die Hand vor die Augen | [design](features/easter-eggs/design.md) |
 | Ereignisse | idea | later | Hitzewelle, Stromausfall, DDoS, Großkunde, Nachbar beschwert sich über Lärm | — |
 
 ## Milestones
@@ -83,10 +83,11 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 | D-004 | 2026-12-08 | Ego-Perspektive in der Halle, an der Werkbank feste Nahansicht mit Klick/Ziehen auf Steckplätze | nur Ego; Draufsicht (Tycoon) | Immersiv und trotzdem nicht fummelig beim Einbauen; leichter zu bauen | [Server-Zusammenbau](features/server-assembly/design.md) |
 | D-005 | 2026-12-08 | Konsole anfangs nur am Admin-PC, später per gekauftem Laptop überall per Taste | immer per Taste | Garage bleibt greifbar; der Laptop ist ein spürbares Upgrade | [Konsole](features/terminal/design.md) |
 | D-006 | 2026-12-08 | Arbeitstitel „RackRise“ bleibt | Name später wählen | Repo und Docs bleiben stabil | alle |
-| D-008 | 2026-12-08 | Comic-/Toon-Look nach Vorbild französischer Kinder-Zeichentrickserien („Angelo!“), eigene Figuren | realistischer Look; Low-Poly | Passt zu Pillar 5 (Humor), verzeiht einfache Modelle, sticht aus realistischen Simulatoren heraus | alle sichtbaren Features |
-| D-010 | 2026-12-08 | Admin-PC als eigener Desktop mit echten, frei verschiebbaren Fenstern, die bei Mehrfachmonitoren auf jeden physischen Bildschirm gezogen werden können | Fenster nur im Spielbild; fester Vollbild-Dialog (jetziger Greybox-Stand) | Wunsch von Ludo; Admins arbeiten mit mehreren Bildschirmen, das macht die Konsole und das Monitoring glaubwürdig und praktisch | Admin-PC-Desktop, [Konsole](features/terminal/design.md), Monitoring |
-| D-009 | 2026-12-08 | Kundenpreise verdoppelt (Mini-VPS 12 €/Woche), Strompreis bleibt 0,35 €/kWh | Strom auf 0,20 €/kWh; so lassen (erst ab 2 Kunden Plus) | Erster Kunde soll den Startserver knapp tragen; realistischer Strompreis bleibt | [Kunden & Aufträge](features/customers/design.md) |
 | D-007 | 2026-12-08 | Humor als eigene Leitlinie (Pillar 5); Kaffee & Energie, Nebenjobs und Eastereggs als MVP-Features | Humor nur als Deko später | Wunsch von Ludo; gibt dem Spiel Charakter und federt Frust ab (Nebenjobs statt Game Over) | Kaffee & Energie, Nebenjobs, Eastereggs & Witze, [Kunden & Aufträge](features/customers/design.md) |
+| D-008 | 2026-12-08 | Comic-/Toon-Look nach Vorbild französischer Kinder-Zeichentrickserien („Angelo!“), eigene Figuren | realistischer Look; Low-Poly | Passt zu Pillar 5 (Humor), verzeiht einfache Modelle, sticht aus realistischen Simulatoren heraus | alle sichtbaren Features |
+| D-009 | 2026-12-08 | Kundenpreise verdoppelt (Mini-VPS 12 €/Woche), Strompreis bleibt 0,35 €/kWh | Strom auf 0,20 €/kWh; so lassen (erst ab 2 Kunden Plus) | Erster Kunde soll den Startserver knapp tragen; realistischer Strompreis bleibt | [Kunden & Aufträge](features/customers/design.md) |
+| D-010 | 2026-12-08 | Admin-PC als eigener Desktop mit echten, frei verschiebbaren Fenstern, die bei Mehrfachmonitoren auf jeden physischen Bildschirm gezogen werden können | Fenster nur im Spielbild; fester Vollbild-Dialog (jetziger Greybox-Stand) | Wunsch von Ludo; Admins arbeiten mit mehreren Bildschirmen, das macht die Konsole und das Monitoring glaubwürdig und praktisch | Admin-PC-Desktop, [Konsole](features/terminal/design.md), Monitoring |
+| D-011 | 2026-12-08 | M2-Reihenfolge: zuerst mehr Kunden (Anfragen-Generator, Ruf-Stufen), dann Markt, Verschleiß/Monitoring, Strom & Wärme, Desktop, Humor-Features; 3D-Modelle als paralleler Strang | Desktop zuerst; Modelle abwarten | Playtest-Feedback: „nur eine Kundin, ist schnell gespielt“ – ohne Kundenstrom fehlt der Grund für alles andere; Modelle haben noch keinen Termin | [Kunden & Aufträge](features/customers/design.md), alle M2-Features |
 
 ## Open questions
 - **Assumptions to confirm:** Zielgruppe ab 14; PC only; Spieldauer 15–25 h; alle Startzahlen in den Feature-Notizen.
@@ -96,6 +97,8 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
   - *Scope:* Viele Systeme. M1 strikt klein halten.
 
 ## Change log
+**0.7 (2026-12-08):** Erster eigener Playtest („nur eine Kundin, schnell durchgespielt“); M2 entworfen: Kunden-Regeln 9–14 und Notizen für Gebrauchtmarkt, Verschleiß, Strom & Wärme, Monitoring, Admin-PC-Desktop, Kaffee, Nebenjobs, Tutorial-Kumpel, Eastereggs; Reihenfolge D-011.
+
 **0.6 (2026-12-08):** Speichern und Laden gebaut, ARCHITECTURE.md angelegt; Feature Admin-PC-Desktop mit Mehrfachmonitoren (D-010).
 
 **0.5 (2026-12-08):** Alle 20 Konsolen-Befehle gebaut; Kundenpreise verdoppelt (D-009).
