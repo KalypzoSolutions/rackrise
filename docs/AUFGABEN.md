@@ -88,17 +88,33 @@ Paralleler Strang **3D-Modelle** (Branch `feature/3d-modelle`, 27 Modelle, erzeu
 - [ ] Gesamtverbrauch, Sicherung 3000 W, Sicherungskasten in der Garage
 - [ ] Raumtemperatur, Kühlung (Tor, Ventilator, Klimagerät), Folgen über 35/45/55 °C
 
-### Phase 9: Admin-PC-Desktop ([Notiz](features/admin-desktop/design.md))
-- [ ] Desktop mit Taskleiste, Startmenü, Fenstern (verschieben, Größe, minimieren)
+### Phase 9: Admin-PC-Desktop und Browser ([Desktop](features/admin-desktop/design.md), [Browser](features/browser/design.md))
+- [ ] Vollbild: Kamerafahrt auf den Monitor, HUD aus, eigener Mauszeiger, Esc halten / „Aufstehen“ (D-013)
+- [ ] Desktop mit Taskleiste, Startmenü, Fenstern (verschieben, Größe, minimieren, Rand-Andocken), Alt+Tab, Super-Taste, Benachrichtigungen
+- [ ] Hochfahren, Anmelden, Herunterfahren
+- [ ] Browser „Surfbrett“: Tabs, Adresszeile, Verlauf, Lesezeichen, 404-Seite
+- [ ] Seiten: Bitbasar neu (Startseite, Filter, Inseratseite, Feilschen als Chat, Merkliste, Meine Käufe), Blechbude-Shop, Sparschwein-Bank, Findefix, Nerdpedia, Hersteller-Datenblätter, Wetter
 - [ ] Herauslösen auf echte Bildschirme (früh unter Linux/Wayland testen), `user://desktop.json`
 
 ### Phase 10: Humor und Hilfe
 - [ ] [Kaffee & Energie](features/coffee/design.md)
+- [ ] [Schlafen](features/sleep/design.md): Schlafplatz, Zeitraffer mit laufender Simulation, Wecken bei Alarm, Traum-Texte
 - [ ] [Nebenjobs](features/side-jobs/design.md) mit Jobbörse
 - [ ] [Tutorial-Kumpel](features/buddy/design.md) Kalle im Messenger Quassel
 - [ ] [Eastereggs](features/easter-eggs/design.md) in Konsole, Logs, Garage
 
-### Phase 11: M2-Playtest
+### Phase 11: Hände an der Hardware ([Zusammenbau](features/server-assembly/design.md) Regeln 9–13)
+- [ ] Sim: Schrauben- und Kabelzustand je Teil, Fehlerbilder beim Einschalten (Tabelle Regel 10), mit Tests
+- [ ] Werkbank-Nahansicht: Schritte mit Leuchten, Schrauben, Hebel, Kabel ziehen, Sichtprüfung (F)
+- [ ] Werkzeug: Schraubendreher, Akkuschrauber, Magnet-Bit, runterfallende Schraube
+- [ ] Server tragen (Ego-Arme), ins Regal schieben, abstellen; Rückseite mit Strom- und Netzkabel, Einschaltknopf
+- [ ] Steckdosenleiste und Router mit begrenzten Plätzen
+
+### Phase 12: UI-Überarbeitung (D-017)
+- [ ] Gemeinsamer Stil (Schrift, Farben, Ränder) als Godot-Theme; schlankes HUD mit Energie und Tastensymbolen
+- [ ] Pausemenü, Hinweise und Dialoge im neuen Stil; alte Greybox-Panels entfernen
+
+### Phase 13: M2-Playtest
 - [ ] Selbst spielen, dann 1–2 Freunde ohne Erklärung; Zahlen in den Feature-Notizen nachziehen
 
 ## Später (M3+, noch nicht planen)

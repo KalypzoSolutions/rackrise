@@ -1,13 +1,13 @@
 # RackRise — Game Design Document
 
-**Version:** 0.6 · **Updated:** 2026-12-08 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log) · [Architecture](ARCHITECTURE.md)
+**Version:** 0.10 · **Updated:** 2026-12-09 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log) · [Architecture](ARCHITECTURE.md)
 
 ## Summary
 Du startest mit 800 € und einer leeren Garage. Auf dem Gebrauchtmarkt kaufst du billige Altteile, schraubst daraus deine ersten Server zusammen, richtest sie über eine vereinfachte Linux-Konsole ein und vermietest sie an die ersten Kunden. Mit dem Geld kommen bessere Hardware, mehr Kunden, eine eigene Spezialisierung (Root-Server, Webhosting, Game-Server, Backup …) und irgendwann der Umzug aus der Garage ins echte Rechenzentrum. Defekte Platten, Hitze und Stromlimits halten dich auf Trab, Monitoring hilft dir, Probleme vor den Kunden zu sehen. Es gibt kein festes Ende: Ziel ist das eigene Rechenzentrum mit Ruf und Gewinn.
 
 | | |
 |---|---|
-| Genre and camera | 3D-Aufbau- und Management-Simulation; Ego-Perspektive in der Halle, an der Werkbank feste Nahansicht zum Schrauben (D-004), dazu Bildschirm-Ansichten am Admin-PC (Markt, Konsole, Monitoring, Kunden) |
+| Genre and camera | 3D-Aufbau- und Management-Simulation; Ego-Perspektive in der Halle, an der Werkbank feste Nahansicht zum Schrauben (D-004), am Admin-PC fährt die Kamera auf den Monitor und der PC läuft im Vollbild wie ein echter Rechner (D-013) |
 | Audience | Technik-Interessierte ab ca. 14, Gelegenheits- bis Mittelspieler; Vorwissen nicht nötig [ASSUMPTION] |
 | Platforms and input | PC (Windows, Linux), Maus + Tastatur [ASSUMPTION] |
 | Session | 30–90 min pro Sitzung; Garage → Rechenzentrum in ca. 15–25 h [ASSUMPTION] |
@@ -36,11 +36,13 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 
 | Feature | Status | Scope | Summary | Docs |
 |---|---|---|---|---|
-| Server-Zusammenbau | in progress | MVP | Server aus Gehäuse, Board, CPU, RAM, Platten, Netzteil, NIC zusammenbauen; Teile aus- und einbauen | [design](features/server-assembly/design.md) |
+| Server-Zusammenbau | in progress | MVP | Server aus Gehäuse, Board, CPU, RAM, Platten, Netzteil, NIC zusammenbauen, wie in echt mit Schrauben und Kabeln (D-015); fertigen Server von Hand ins Regal tragen und anschließen (D-016) | [design](features/server-assembly/design.md) |
 | Konsole | in progress | MVP | Vereinfachte Linux-Konsole mit ssh, top, df, systemctl, smartctl …; Klick-Alternative für das Wichtigste | [design](features/terminal/design.md) |
 | Kunden & Aufträge | in progress | MVP | Anfragen mit Ressourcenbedarf, Preis und SLA; wöchentliche Abrechnung; Ruf steigt oder fällt | [design](features/customers/design.md) |
-| Admin-PC-Desktop | designed | MVP | Der Admin-PC zeigt einen eigenen, hübschen Desktop im Stil von Windows bzw. Linux („Garagix Desktop“): Taskleiste, Startmenü, Fenster für Konsole, Postfach, Monitoring, Markt mit Titelleiste, verschieben, Größe ändern, minimieren. Wer echt mehrere Monitore hat, kann jedes Fenster aus dem Spiel herausziehen und als eigenes Fenster auf jeden physischen Bildschirm legen, egal wie viele es sind (D-010) | [design](features/admin-desktop/design.md) |
-| Gebrauchtmarkt | in progress | MVP | Kleinanzeigen-Markt mit wechselnden Angeboten, Zustand und Feilschen; später Händler mit Neuware | [design](features/used-market/design.md) |
+| Admin-PC-Desktop | designed | MVP | Der Admin-PC zeigt einen eigenen, hübschen Desktop im Stil von Windows bzw. Linux („Garagix Desktop“): Taskleiste, Startmenü, Fenster für Konsole, Postfach, Monitoring, Browser mit Titelleiste, verschieben, Größe ändern, minimieren. Im Vollbild mit eigener Maus, Tastenkürzeln, Hochfahren und Herunterfahren (D-013). Wer echt mehrere Monitore hat, kann jedes Fenster aus dem Spiel herausziehen und als eigenes Fenster auf jeden physischen Bildschirm legen, egal wie viele es sind (D-010) | [design](features/admin-desktop/design.md) |
+| Gebrauchtmarkt | in progress | MVP | Kleinanzeigen-Seite `bitbasar.gx` im Browser mit wechselnden Angeboten, Zustand, Filtern und Feilschen per Chat; später Händler-Shop mit Neuware | [design](features/used-market/design.md) |
+| Browser „Surfbrett“ | designed | MVP | Browser am Admin-PC mit einem erfundenen Internet: Bitbasar, Blechbude, Bank, Jobbörse, Hersteller-Datenblätter, Lexikon, Wetter als Webseiten mit Adressen und Links (D-014) | [design](features/browser/design.md) |
+| Hardware-Katalog | designed | MVP | 12 fiktive Hersteller mit Logos (Taktwerk, Silibär, Saftladen …); CPUs in Leistungsklassen über Generationen: Start mit altem Consumer-Kram, ab Mid-Game Enterprise (Leasing-Rückläufer, später Neuware) | [design](features/hardware-catalog/design.md) |
 | Strom & Wärme | designed | MVP | Jeder Server zieht Watt und erzeugt Wärme; Garage hat eine 16-A-Sicherung und keine Klimaanlage | [design](features/power-heat/design.md) |
 | Verschleiß & Wartung | in progress | MVP | Teile altern, Platten fallen aus, Lüfter werden laut; Ersatzteile lagern und tauschen | [design](features/wear/design.md) |
 | Monitoring | in progress | MVP | Dashboard und Alarme für Last, Temperatur, Plattenzustand, Erreichbarkeit; erst per Hand, dann als installierbarer Dienst | [design](features/monitoring/design.md) |
@@ -50,6 +52,7 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 | Netzwerk & Racks | idea | later | Racks, Switches, Uplink-Bandbreite, Kabel stecken (vereinfacht) | — |
 | Automatisierung | idea | later | Kleine Skripte/Cronjobs in der Konsole übernehmen Routinearbeit | — |
 | Personal | idea | later | Techniker einstellen, die Wartung und Bereitstellung übernehmen | — |
+| Schlafen | designed | MVP | Schlafplatz in der Garage; Nacht im Zeitraffer überspringen, Server laufen weiter, kritische Alarme wecken (D-012) | [design](features/sleep/design.md) |
 | Kaffee & Energie | designed | MVP | Spieler hat Energie; Kaffee füllt sie auf. Ist die Kaffeemaschine kaputt, wird alles langsamer (Einbauen, Tippen-Animationen), bis man sie repariert oder eine neue kauft | [design](features/coffee/design.md) |
 | Nebenjobs | designed | MVP | Wenn das Geld knapp wird: Flyer für die eigene Firma verteilen (wenig Geld, mehr Kundenanfragen), Nachbars PC reparieren, Omas WLAN einrichten. Kleine Minispiele, retten aus dem Dispo | [design](features/side-jobs/design.md) |
 | Eastereggs & Witze | designed | MVP | ITler-Witze in Kundenmails, Konsole und Ereignissen; versteckte Befehle; nach langer Zeit drinnen hält sich die Spielfigur draußen geblendet die Hand vor die Augen | [design](features/easter-eggs/design.md) |
@@ -64,6 +67,8 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 **Art:** Comic-Look im Stil französischer Zeichentrick-Kinderserien (Inspiration: „Angelo!“ auf Toggo), umgesetzt in 3D mit Toon-Shading: flache, kräftige Farben, dicke dunkle Umrisslinien, übertriebene Proportionen (große Köpfe und Hände, schiefe Regale, krumme Kabel), Squash-and-Stretch-Animationen, Comic-Effekte wie Schweißtropfen, Rauchwölkchen und Sternchen bei Ausfällen. Nur der Stil wird übernommen, keine Figuren, Designs oder Namen aus der Serie (D-003, D-008).
 
 **Admin-PC-Oberfläche:** Soll gut aussehen und sich wie ein echtes Betriebssystem anfühlen, angelehnt an Windows und Linux-Desktops, aber eigenständig und mit Comic-Note (eigene Icons, kein Logo echter Systeme, D-003). Fenster verhalten sich wie gewohnt (ziehen, Größe ändern, minimieren, schließen, Taskleiste). Mehrere physische Monitore: Jedes Fenster lässt sich aus dem Spielfenster lösen und auf einen beliebigen Bildschirm schieben; Anzahl und Anordnung der Bildschirme werden zur Laufzeit erkannt. Positionen werden gespeichert und beim nächsten Start wiederhergestellt; fehlt ein Bildschirm, landet das Fenster auf dem Hauptbildschirm.
+
+**Oberfläche (UI):** Die gesamte Oberfläche wird überarbeitet und folgt einem Stil (D-017). In der Garage gibt es nur ein schlankes HUD (Uhr, Geld, Energie, Interaktions-Hinweis mit Tastensymbol), alles andere passiert an Geräten: am PC im Vollbild-Desktop, an der Werkbank in der Nahansicht, am Regal an der Rückseite. Pausemenü, Hinweise und Dialoge bekommen denselben Comic-Look wie die Modelle (dicke Ränder, kräftige Farben, eine gemeinsame Schrift). Tastenkürzel und Mausverhalten am PC sind wie bei einem echten Betriebssystem.
 
 **Ton und Humor:** Freundlich-nerdig, nie zynisch. Witze kommen aus echten IT-Klischees und sind kurz. Ideensammlung (Feature „Eastereggs & Witze“):
 - Nach mehreren Spieltagen ohne Tageslicht: beim Rausgehen Blend-Effekt, Figur hält die Hand vor die Augen, Kumpel schreibt „Das gelbe Ding am Himmel heißt Sonne.“
@@ -87,16 +92,25 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 | D-008 | 2026-12-08 | Comic-/Toon-Look nach Vorbild französischer Kinder-Zeichentrickserien („Angelo!“), eigene Figuren | realistischer Look; Low-Poly | Passt zu Pillar 5 (Humor), verzeiht einfache Modelle, sticht aus realistischen Simulatoren heraus | alle sichtbaren Features |
 | D-009 | 2026-12-08 | Kundenpreise verdoppelt (Mini-VPS 12 €/Woche), Strompreis bleibt 0,35 €/kWh | Strom auf 0,20 €/kWh; so lassen (erst ab 2 Kunden Plus) | Erster Kunde soll den Startserver knapp tragen; realistischer Strompreis bleibt | [Kunden & Aufträge](features/customers/design.md) |
 | D-010 | 2026-12-08 | Admin-PC als eigener Desktop mit echten, frei verschiebbaren Fenstern, die bei Mehrfachmonitoren auf jeden physischen Bildschirm gezogen werden können | Fenster nur im Spielbild; fester Vollbild-Dialog (jetziger Greybox-Stand) | Wunsch von Ludo; Admins arbeiten mit mehreren Bildschirmen, das macht die Konsole und das Monitoring glaubwürdig und praktisch | Admin-PC-Desktop, [Konsole](features/terminal/design.md), Monitoring |
+| D-012 | 2026-12-09 | Schlafen am Schlafplatz als freiwilliger Zeitsprung; Simulation läuft weiter, kritische Alarme wecken | nur Einschlafen bei Energie 0; Schlafen pausiert die Server | Wunsch von Ludo; gibt dem Tag einen Rhythmus und macht Monitoring wertvoll | [Schlafen](features/sleep/design.md), [Kaffee](features/coffee/design.md) |
+| D-013 | 2026-12-09 | Admin-PC im Vollbild wie ein echter Rechner (Kamerafahrt auf den Monitor, eigene Maus, Tastenkürzel, Hochfahren); ergänzt D-010 | Desktop als Fenster über dem Spielbild | Wunsch von Ludo; stärkstes Gefühl, wirklich Admin zu sein | [Admin-PC-Desktop](features/admin-desktop/design.md) |
+| D-014 | 2026-12-09 | Markt, Händler, Bank und Jobbörse sind Webseiten in einem Ingame-Browser | je eine eigene App | Wunsch von Ludo; ein Ort für alles, Links zwischen Seiten, Platz für Witzseiten und Hilfe (Nerdpedia) | [Browser](features/browser/design.md), [Gebrauchtmarkt](features/used-market/design.md), Nebenjobs |
+| D-015 | 2026-12-09 | Zusammenbau wie in echt mit Schrauben und Kabeln; Vergessenes zeigt sich als Fehlerbild beim Einschalten, nicht als Sperre | keine Kabel (alte Annahme); Kabel nur als Deko | Wunsch von Ludo; Pillar 2. Fehlerbilder mit klaren Hinweisen halten Pillar 4 ein | [Server-Zusammenbau](features/server-assembly/design.md) |
+| D-016 | 2026-12-09 | Server von Hand ins Regal tragen und hinten Strom und Netz anstecken | Server per Menü ins Regal stellen | Wunsch von Ludo; macht Platz, Steckdosen und Ports spürbar | [Server-Zusammenbau](features/server-assembly/design.md), [Strom & Wärme](features/power-heat/design.md) |
+| D-017 | 2026-12-09 | UI komplett überarbeiten: schlankes HUD, Bedienung an den Geräten, einheitlicher Comic-Stil | jetzige Greybox-Panels behalten | Wunsch von Ludo; Greybox-UI passt nicht zum Comic-Look der Modelle | alle Oberflächen |
 | D-011 | 2026-12-08 | M2-Reihenfolge: zuerst mehr Kunden (Anfragen-Generator, Ruf-Stufen), dann Markt, Verschleiß/Monitoring, Strom & Wärme, Desktop, Humor-Features; 3D-Modelle als paralleler Strang | Desktop zuerst; Modelle abwarten | Playtest-Feedback: „nur eine Kundin, ist schnell gespielt“ – ohne Kundenstrom fehlt der Grund für alles andere; Modelle haben noch keinen Termin | [Kunden & Aufträge](features/customers/design.md), alle M2-Features |
 
 ## Open questions
 - **Assumptions to confirm:** Zielgruppe ab 14; PC only; Spieldauer 15–25 h; alle Startzahlen in den Feature-Notizen.
 - **Risks:**
-  - *Ist Schrauben auf Dauer spaßig?* Ab ca. 10 Servern nervt Handarbeit. Gegenmittel: Bausätze, Vorlagen, Personal. Klären im M2-Playtest.
+  - *Ist Schrauben auf Dauer spaßig?* Mit Schrauben, Kabeln und Tragen (D-015, D-016) dauert ein Server 2–3 min. Ab ca. 10 Servern nervt Handarbeit. Gegenmittel: Akkuschrauber, Bausätze, Vorlagen, Personal. Klären im M2-Playtest.
+  - *Scope durch D-013 bis D-017:* Vollbild-PC, Browser mit vielen Seiten und echter Zusammenbau sind jeweils groß. Seiten und Bauschritte erst schlicht bauen, dann verschönern.
   - *Konsole zu schwer oder zu flach?* Mit 2–3 Leuten ohne Linux-Kenntnis testen.
   - *Scope:* Viele Systeme. M1 strikt klein halten.
 
 ## Change log
+**0.10 (2026-12-09):** Konzept ergänzt: Schlafen (D-012), Admin-PC im Vollbild wie ein echter Rechner (D-013), Browser „Surfbrett“ mit Bitbasar und anderen Seiten (D-014), Zusammenbau mit Schrauben und Kabeln (D-015), Server von Hand ins Regal tragen und anschließen (D-016), UI-Überarbeitung (D-017). Garage hat jetzt Steckdosen, Lichtschalter und Kabelkanäle.
+
 **0.9 (2026-12-09):** Phase 7 gebaut: Verschleiß, Ausfälle, RAID 1 degraded und Rebuild, Entstauben, node-exporter und Wachhund mit Alarmen.
 
 **0.8 (2026-12-08):** 3D-Modelle vom Kollegen eingebaut (Comic-Look mit Umriss-Shader); Phase 5 „Mehr Kunden“ und Phase 6 „Gebrauchtmarkt“ gebaut.
