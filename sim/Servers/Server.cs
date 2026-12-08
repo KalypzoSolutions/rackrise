@@ -1,0 +1,205 @@
+using RackRise.Sim.Parts;
+
+namespace RackRise.Sim.Servers;
+
+public enum StorageMode
+{
+    /// <summary>Platten werden zusammengezählt. Fällt eine aus, sind alle Daten weg.</summary>
+    Single,
+
+    /// <summary>RAID 1: halber Platz, eine Platte darf ausfallen.</summary>
+    Mirror,
+}
+
+/// <summary>Ein Server aus Einzelteilen (docs/features/server-assembly/design.md).</summary>
+public sealed class Server(string name)
+{
+    private readonly List<Cpu> _cpus = [];
+    private readonly List<Ram> _ram = [];
+    private readonly List<Drive> _drives = [];
+    private readonly HashSet<string> _installedServices = [];
+    private readonly HashSet<string> _runningServices = [];
+
+    public string Name { get; } = name;
+
+    public Chassis? Chassis { get; private set; }
+    public Motherboard? Board { get; private set; }
+    public PowerSupply? Psu { get; private set; }
+    public NetworkCard? Nic { get; private set; }
+    public IReadOnlyList<Cpu> Cpus => _cpus;
+    public IReadOnlyList<Ram> RamModules => _ram;
+    public IReadOnlyList<Drive> Drives => _drives;
+
+    public bool IsPoweredOn { get; private set; }
+    public bool OsInstalled { get; private set; }
+    public StorageMode StorageMode { get; private set; } = StorageMode.Single;
+    public IReadOnlyCollection<string> InstalledServices => _installedServices;
+    public IReadOnlyCollection<string> RunningServices => _runningServices;
+
+    /// <summary>Laufende Hintergrundarbeit (Installation), höchstens eine.</summary>
+    public ServerJob? Job { get; internal set; }
+
+    public IEnumerable<Part> Parts =>
+        new Part?[] { Chassis, Board, Psu, Nic }.OfType<Part>().Concat(_cpus).Concat(_ram).Concat(_drives);
+
+    public bool IsComplete =>
+        Chassis is not null && Board is not null && Psu is not null && _cpus.Count > 0 && _ram.Count > 0 && _drives.Count > 0;
+
+    public int Cores => _cpus.Sum(c => c.Cores);
+    public int RamGb => _ram.Sum(r => r.SizeGb);
+    public int RawStorageGb => _drives.Sum(d => d.SizeGb);
+    public int StorageGb => StorageMode == StorageMode.Mirror ? RawStorageGb / 2 : RawStorageGb;
+    public int NetworkGbit => Math.Max(Board?.OnboardNicGbit ?? 0, Nic?.Gbit ?? 0);
+    public int LoadWatts => Parts.Sum(p => p.Watts);
+    public bool PsuSufficient => Psu is not null && Psu.CapacityWatts >= LoadWatts;
+
+    /// <summary>Server ist erreichbar und hat ein System.</summary>
+    public bool IsUp => IsPoweredOn && OsInstalled;
+
+    public ActionResult TryInstall(Part part)
+    {
+        if (IsPoweredOn && !(part is Drive && Chassis?.HotSwap == true))
+            return ActionResult.Fail("Erst ausschalten. Im laufenden Betrieb gehen nur Platten in Hot-Swap-Schächten.");
+
+        switch (part)
+        {
+            case Chassis chassis:
+                if (Chassis is not null) return ActionResult.Fail("Es steht schon ein Gehäuse auf der Werkbank.");
+                Chassis = chassis;
+                return ActionResult.Success;
+
+            case Motherboard board:
+                if (Chassis is null) return ActionResult.Fail("Erst ein Gehäuse einbauen.");
+                if (Board is not null) return ActionResult.Fail("Es ist schon ein Mainboard drin.");
+                if (board.FormFactor > Chassis.MaxBoard)
+                    return ActionResult.Fail($"Das Board ({board.FormFactor}) ist zu groß für dieses Gehäuse (max. {Chassis.MaxBoard}).");
+                Board = board;
+                return ActionResult.Success;
+
+            case Cpu cpu:
+                if (Board is null) return ActionResult.Fail("Erst ein Mainboard einbauen.");
+                if (cpu.Socket != Board.Socket)
+                    return ActionResult.Fail($"Falscher Sockel: CPU braucht {cpu.Socket}, das Board hat {Board.Socket}.");
+                if (_cpus.Count >= Board.CpuSockets) return ActionResult.Fail("Alle CPU-Sockel sind belegt.");
+                _cpus.Add(cpu);
+                return ActionResult.Success;
+
+            case Ram ram:
+                if (Board is null) return ActionResult.Fail("Erst ein Mainboard einbauen.");
+                if (ram.Generation != Board.Memory)
+                    return ActionResult.Fail($"Falscher RAM: {ram.Generation} passt nicht in ein {Board.Memory}-Board.");
+                if (_ram.Count >= Board.RamSlots) return ActionResult.Fail("Alle RAM-Slots sind belegt.");
+                _ram.Add(ram);
+                return ActionResult.Success;
+
+            case Drive drive:
+                if (Chassis is null) return ActionResult.Fail("Erst ein Gehäuse einbauen.");
+                if (_drives.Count >= Chassis.DriveBays) return ActionResult.Fail("Alle Plattenschächte sind belegt.");
+                _drives.Add(drive);
+                return ActionResult.Success;
+
+            case PowerSupply psu:
+                if (Chassis is null) return ActionResult.Fail("Erst ein Gehäuse einbauen.");
+                if (Psu is not null) return ActionResult.Fail("Es ist schon ein Netzteil drin.");
+                Psu = psu;
+                return ActionResult.Success;
+
+            case NetworkCard nic:
+                if (Board is null) return ActionResult.Fail("Erst ein Mainboard einbauen.");
+                if (Nic is not null) return ActionResult.Fail("Es ist schon eine Netzwerkkarte drin.");
+                Nic = nic;
+                return ActionResult.Success;
+
+            default:
+                return ActionResult.Fail("Unbekanntes Teil.");
+        }
+    }
+
+    public ActionResult TryRemove(Part part)
+    {
+        if (IsPoweredOn && !(part is Drive && Chassis?.HotSwap == true))
+            return ActionResult.Fail("Erst ausschalten. Im laufenden Betrieb gehen nur Platten in Hot-Swap-Schächten.");
+
+        switch (part)
+        {
+            case Chassis c when ReferenceEquals(c, Chassis):
+                if (Board is not null || Psu is not null || _drives.Count > 0)
+                    return ActionResult.Fail("Erst alle Teile aus dem Gehäuse ausbauen.");
+                Chassis = null;
+                return ActionResult.Success;
+
+            case Motherboard b when ReferenceEquals(b, Board):
+                if (_cpus.Count > 0 || _ram.Count > 0 || Nic is not null)
+                    return ActionResult.Fail("Erst CPU, RAM und Netzwerkkarte vom Board nehmen.");
+                Board = null;
+                return ActionResult.Success;
+
+            case Cpu cpu when _cpus.Remove(cpu):
+                return ActionResult.Success;
+
+            case Ram ram when _ram.Remove(ram):
+                return ActionResult.Success;
+
+            case Drive drive when _drives.Remove(drive):
+                // Ohne Spiegelung (oder ohne Platte) sind die Daten weg.
+                if (StorageMode == StorageMode.Single || _drives.Count == 0) WipeSystem();
+                return ActionResult.Success;
+
+            case PowerSupply p when ReferenceEquals(p, Psu):
+                Psu = null;
+                return ActionResult.Success;
+
+            case NetworkCard n when ReferenceEquals(n, Nic):
+                Nic = null;
+                return ActionResult.Success;
+
+            default:
+                return ActionResult.Fail("Dieses Teil ist nicht in diesem Server.");
+        }
+    }
+
+    public ActionResult PowerOn()
+    {
+        if (IsPoweredOn) return ActionResult.Fail("Der Server läuft schon.");
+        if (!IsComplete)
+            return ActionResult.Fail("Es fehlt noch etwas: Gehäuse, Board, CPU, RAM, Platte und Netzteil sind Pflicht.");
+        IsPoweredOn = true;
+        _runningServices.UnionWith(_installedServices); // Dienste starten beim Booten
+        return ActionResult.Success;
+    }
+
+    public void PowerOff()
+    {
+        IsPoweredOn = false;
+        _runningServices.Clear();
+        Job = null; // Abgebrochene Installation fängt beim nächsten Mal von vorn an
+    }
+
+    internal void CompleteOsInstall(StorageMode mode)
+    {
+        StorageMode = mode;
+        OsInstalled = true;
+        _installedServices.Clear();
+        _runningServices.Clear();
+    }
+
+    internal void CompletePackageInstall(string service)
+    {
+        _installedServices.Add(service);
+        _runningServices.Add(service);
+    }
+
+    public bool IsServiceInstalled(string service) => _installedServices.Contains(service);
+    public bool IsServiceRunning(string service) => _runningServices.Contains(service);
+
+    internal bool StartService(string service) => IsPoweredOn && _installedServices.Contains(service) && _runningServices.Add(service);
+    internal bool StopService(string service) => _runningServices.Remove(service);
+
+    private void WipeSystem()
+    {
+        OsInstalled = false;
+        StorageMode = StorageMode.Single;
+        _installedServices.Clear();
+        _runningServices.Clear();
+    }
+}

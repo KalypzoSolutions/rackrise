@@ -1,6 +1,6 @@
 # RackRise — Game Design Document
 
-**Version:** 0.3 · **Updated:** 2026-12-08 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
+**Version:** 0.4 · **Updated:** 2026-12-08 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
 
 ## Summary
 Du startest mit 800 € und einer leeren Garage. Auf dem Gebrauchtmarkt kaufst du billige Altteile, schraubst daraus deine ersten Server zusammen, richtest sie über eine vereinfachte Linux-Konsole ein und vermietest sie an die ersten Kunden. Mit dem Geld kommen bessere Hardware, mehr Kunden, eine eigene Spezialisierung (Root-Server, Webhosting, Game-Server, Backup …) und irgendwann der Umzug aus der Garage ins echte Rechenzentrum. Defekte Platten, Hitze und Stromlimits halten dich auf Trab, Monitoring hilft dir, Probleme vor den Kunden zu sehen. Es gibt kein festes Ende: Ziel ist das eigene Rechenzentrum mit Ruf und Gewinn.
@@ -36,9 +36,9 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 
 | Feature | Status | Scope | Summary | Docs |
 |---|---|---|---|---|
-| Server-Zusammenbau | designed | MVP | Server aus Gehäuse, Board, CPU, RAM, Platten, Netzteil, NIC zusammenbauen; Teile aus- und einbauen | [design](features/server-assembly/design.md) |
-| Konsole | designed | MVP | Vereinfachte Linux-Konsole mit ssh, top, df, systemctl, smartctl …; Klick-Alternative für das Wichtigste | [design](features/terminal/design.md) |
-| Kunden & Aufträge | designed | MVP | Anfragen mit Ressourcenbedarf, Preis und SLA; wöchentliche Abrechnung; Ruf steigt oder fällt | [design](features/customers/design.md) |
+| Server-Zusammenbau | in progress | MVP | Server aus Gehäuse, Board, CPU, RAM, Platten, Netzteil, NIC zusammenbauen; Teile aus- und einbauen | [design](features/server-assembly/design.md) |
+| Konsole | in progress | MVP | Vereinfachte Linux-Konsole mit ssh, top, df, systemctl, smartctl …; Klick-Alternative für das Wichtigste | [design](features/terminal/design.md) |
+| Kunden & Aufträge | in progress | MVP | Anfragen mit Ressourcenbedarf, Preis und SLA; wöchentliche Abrechnung; Ruf steigt oder fällt | [design](features/customers/design.md) |
 | Gebrauchtmarkt | idea | MVP | Kleinanzeigen-Markt mit wechselnden Angeboten, Zustand und Feilschen; später Händler mit Neuware | — |
 | Strom & Wärme | idea | MVP | Jeder Server zieht Watt und erzeugt Wärme; Garage hat eine 16-A-Sicherung und keine Klimaanlage | — |
 | Verschleiß & Wartung | idea | MVP | Teile altern, Platten fallen aus, Lüfter werden laut; Ersatzteile lagern und tauschen | — |
@@ -91,6 +91,8 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
   - *Scope:* Viele Systeme. M1 strikt klein halten.
 
 ## Change log
+**0.4 (2026-12-08):** Simulation für Server-Zusammenbau, Konsole und Kunden & Aufträge gebaut (Status in progress).
+
 **0.3 (2026-12-08):** Art-Richtung Comic/Toon (D-008); Pillar 5 „Nerd-Humor überall“, Direction-Abschnitt, Features Kaffee & Energie, Nebenjobs, Eastereggs & Witze (D-007).
 
 **0.2 (2026-12-08):** Engine, Kamera, Konsolen-Zugang und Name entschieden (D-001 final, D-004 bis D-006).

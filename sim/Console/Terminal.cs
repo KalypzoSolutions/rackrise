@@ -1,0 +1,195 @@
+using System.Globalization;
+using System.Text;
+using RackRise.Sim.Servers;
+
+namespace RackRise.Sim.Console;
+
+/// <summary>
+/// Simulierte Shell am Admin-PC (docs/features/terminal/design.md). Kein echtes Linux:
+/// jeder Befehl ist einzeln programmiert. Ausgaben auf Englisch, Hilfe-Texte auf Deutsch.
+/// </summary>
+public sealed class Terminal(Game game)
+{
+    /// <summary>Pakete, die <c>apt install</c> kennt.</summary>
+    public static readonly IReadOnlyList<string> KnownPackages = ["nginx", "mariadb", "docker", "minecraft-server", "node-exporter"];
+
+    private static readonly (string Usage, string Help)[] Commands =
+    [
+        ("help", "Zeigt diese Liste."),
+        ("ssh <server>", "Mit einem Server verbinden."),
+        ("exit", "Verbindung zum Server trennen."),
+        ("install-os [--raid1]", "System auf dem Server installieren. --raid1 spiegelt die Platten (halber Platz, eine darf ausfallen)."),
+        ("apt install <paket>", "Dienst installieren und starten: " + string.Join(", ", KnownPackages) + "."),
+        ("systemctl <status|start|stop|restart> <dienst>", "Dienste steuern."),
+        ("top", "Auslastung und Kunden auf diesem Server."),
+    ];
+
+    private static readonly CultureInfo En = CultureInfo.InvariantCulture;
+
+    /// <summary>Server, mit dem man gerade per ssh verbunden ist; null = Admin-PC.</summary>
+    public Server? Session { get; private set; }
+
+    public string Prompt => Session is null ? "admin@garage:~$" : $"root@{Session.Name}:~#";
+
+    /// <summary>Alle Ein- und Ausgaben, für die Anzeige im Spiel.</summary>
+    public List<string> Log { get; } = [];
+
+    /// <summary>Befehl eintippen. Gibt die Ausgabe zurück (kann leer sein).</summary>
+    public string Execute(string input) => Run(Session, input, durationFactor: 1, logPrompt: Prompt);
+
+    /// <summary>
+    /// Klick-Weg (D-002): führt den Befehl auf <paramref name="server"/> aus, ohne die Sitzung zu wechseln,
+    /// tippt ihn sichtbar ins Log und braucht länger (<see cref="Tuning.ClickPathFactor"/>).
+    /// </summary>
+    public string ExecuteViaClick(Server server, string command) =>
+        Run(server, command, Tuning.ClickPathFactor, logPrompt: $"root@{server.Name}:~# [Klick]");
+
+    private string Run(Server? target, string input, double durationFactor, string logPrompt)
+    {
+        var output = new StringBuilder();
+
+        // Server ist inzwischen aus? Dann ist die Verbindung weg.
+        if (Session is { IsPoweredOn: false })
+        {
+            output.AppendLine($"Connection to {Session.Name} closed.");
+            if (ReferenceEquals(target, Session)) target = null;
+            Session = null;
+        }
+
+        var line = input.Trim();
+        Log.Add($"{logPrompt} {line}");
+        var args = line.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+        if (args.Count > 0 && args[0] == "sudo") args.RemoveAt(0); // Wir sind eh root.
+
+        if (args.Count > 0)
+            output.Append(Dispatch(target, args, durationFactor));
+
+        var result = output.ToString().TrimEnd();
+        if (result.Length > 0) Log.Add(result);
+        return result;
+    }
+
+    private string Dispatch(Server? target, List<string> args, double factor) => args[0] switch
+    {
+        "help" or "man" => Help(),
+        "ssh" => Ssh(args),
+        "exit" or "logout" => Exit(),
+        "install-os" => RequireSession(target, s => InstallOs(s, args, factor)),
+        "apt" or "apt-get" => RequireSession(target, s => Apt(s, args, factor)),
+        "systemctl" => RequireSession(target, s => Systemctl(s, args)),
+        "top" or "htop" => RequireSession(target, Top),
+        _ => $"{args[0]}: command not found\nTipp: 'help' zeigt alle Befehle.",
+    };
+
+    private static string Help()
+    {
+        var sb = new StringBuilder("Befehle:\n");
+        foreach (var (usage, help) in Commands) sb.AppendLine($"  {usage,-48} {help}");
+        return sb.ToString();
+    }
+
+    private string Ssh(List<string> args)
+    {
+        if (args.Count < 2)
+        {
+            var names = game.Servers.Count == 0 ? "(noch keine)" : string.Join(", ", game.Servers.Select(s => s.Name));
+            return $"usage: ssh <server>\nDeine Server: {names}";
+        }
+
+        var server = game.FindServer(args[1]);
+        if (server is null) return $"ssh: Could not resolve hostname {args[1]}: Name or service not known";
+        if (!server.IsPoweredOn) return $"ssh: connect to host {server.Name} port 22: Connection timed out\nTipp: Ist der Server an?";
+
+        Session = server;
+        return server.OsInstalled
+            ? $"Welcome to {server.Name}!"
+            : $"Welcome to {server.Name} (Rettungssystem).\nHier läuft noch kein richtiges System. Tipp: install-os";
+    }
+
+    private string Exit()
+    {
+        if (Session is null) return "Du bist am Admin-PC. Hier gibt es nichts zu verlassen. Außer vielleicht die Garage.";
+        var name = Session.Name;
+        Session = null;
+        return $"Connection to {name} closed.";
+    }
+
+    private static string RequireSession(Server? target, Func<Server, string> action) =>
+        target is null ? "Du bist nicht mit einem Server verbunden. Erst: ssh <server>" : action(target);
+
+    private string InstallOs(Server server, List<string> args, double factor)
+    {
+        if (server.OsInstalled) return "Das System ist schon installiert.";
+        var mirror = args.Contains("--raid1");
+        if (mirror && server.Drives.Count < 2) return "RAID 1 braucht mindestens 2 Platten.";
+
+        var mode = mirror ? StorageMode.Mirror : StorageMode.Single;
+        var seconds = Tuning.InstallOsSeconds * factor;
+        var started = game.StartJob(server, "System wird installiert", seconds, () => server.CompleteOsInstall(mode));
+        if (!started.Ok) return LockMessage(started);
+
+        return $"Installing system on {server.Name} ({(mirror ? "RAID 1" : "single disks")}) ... ca. {seconds.ToString("0", En)} s";
+    }
+
+    private string Apt(Server server, List<string> args, double factor)
+    {
+        if (args.Count < 3 || args[1] != "install") return "usage: apt install <paket>";
+        if (!server.OsInstalled) return "apt: command not found\nTipp: Erst das System installieren (install-os).";
+
+        var package = args[2];
+        if (!KnownPackages.Contains(package)) return $"E: Unable to locate package {package}";
+        if (server.IsServiceInstalled(package)) return $"{package} is already the newest version.";
+
+        var seconds = Tuning.AptInstallSeconds * factor;
+        var started = game.StartJob(server, $"{package} wird installiert", seconds, () => server.CompletePackageInstall(package));
+        if (!started.Ok) return LockMessage(started);
+        return $"Setting up {package} ... ca. {seconds.ToString("0", En)} s";
+    }
+
+    private static string LockMessage(ActionResult result) =>
+        result.Reason!.StartsWith("Der Server ist beschäftigt", StringComparison.Ordinal)
+            ? $"E: Could not get lock /var/lib/dpkg/lock-frontend\n{result.Reason}"
+            : result.Reason!;
+
+    private static string Systemctl(Server server, List<string> args)
+    {
+        if (args.Count < 3) return "usage: systemctl <status|start|stop|restart> <dienst>";
+        var (verb, service) = (args[1], args[2].Replace(".service", "", StringComparison.Ordinal));
+        if (!server.IsServiceInstalled(service)) return $"Unit {service}.service could not be found.";
+
+        switch (verb)
+        {
+            case "status":
+                return server.IsServiceRunning(service)
+                    ? $"● {service}.service\n     Active: active (running)"
+                    : $"○ {service}.service\n     Active: inactive (dead)";
+            case "start":
+                server.StartService(service);
+                return "";
+            case "stop":
+                server.StopService(service);
+                return "";
+            case "restart":
+                server.StopService(service);
+                server.StartService(service);
+                return "";
+            default:
+                return $"Unknown command verb '{verb}'.";
+        }
+    }
+
+    private string Top(Server server)
+    {
+        var allocated = game.AllocatedCores(server);
+        var load = server.Cores == 0 ? 0 : allocated / server.Cores * 100;
+        var sb = new StringBuilder();
+        sb.AppendLine($"{server.Name}: {server.Cores} cores, {server.RamGb} GB RAM, {server.StorageGb} GB disk, {server.LoadWatts} W");
+        sb.AppendLine($"CPU: {allocated.ToString("0.#", En)}/{server.Cores} cores allocated ({load.ToString("0", En)} %)");
+        sb.AppendLine($"RAM: {server.RamGb - game.FreeRamGb(server)}/{server.RamGb} GB   Disk: {server.StorageGb - game.FreeStorageGb(server)}/{server.StorageGb} GB");
+        if (server.Job is { } job) sb.AppendLine($"Job: {job.Description} ({(job.Progress * 100).ToString("0", En)} %)");
+        var contracts = game.ContractsOn(server).ToList();
+        sb.AppendLine(contracts.Count == 0 ? "Keine Kunden auf diesem Server." : "Kunden:");
+        foreach (var c in contracts) sb.AppendLine($"  {c.CustomerName,-30} {c.Product.Name}");
+        return sb.ToString();
+    }
+}

@@ -1,6 +1,6 @@
 # Konsole
 
-**Status:** designed · **Updated:** 2026-12-08 · [GDD](../../GDD.md)
+**Status:** in progress · **Updated:** 2026-12-08 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 Am Admin-PC in der Garage öffnest du ein Terminal und verbindest dich per `ssh` mit deinen Servern. Dort installierst du das System, richtest Dienste für Kunden ein, prüfst Platten und findest heraus, warum etwas hakt. Die Befehle heißen wie unter Linux und tun ungefähr das Gleiche, sind aber vereinfacht und verzeihend. Dient Pillar 3 (Konsole lohnt sich, ist aber kein Zwang).
 
@@ -22,6 +22,7 @@ Am Admin-PC in der Garage öffnest du ein Terminal und verbindest dich per `ssh`
    | `ping <ziel>`, `ip a` | Erreichbarkeit, Adressen |
    | `journalctl -u <dienst>` | Fehlermeldungen eines Dienstes |
    | `reboot`, `shutdown` | neu starten, ausschalten |
+2a. `ssh` auf einen Server ohne System landet im „Rettungssystem“: dort geht nur `install-os`. Während einer Installation antworten `install-os` und `apt` mit `E: Could not get lock …`. `sudo` vor einem Befehl wird ignoriert (man ist eh root).
 3. Tab-Vervollständigung für Befehle, Servernamen und Dienste; Pfeil hoch holt alte Befehle.
 4. Klick-Weg (D-002): Für jede fortschrittsnötige Aktion (OS einrichten, Dienst für Kunden installieren, Neustart) gibt es im Server-Menü einen Knopf. Der Knopf tippt den Befehl sichtbar in die Konsole und braucht die Klick-Dauer (siehe Numbers). Wer klickt, sieht also immer, welcher Befehl dahintersteckt.
 5. Nur per Konsole (Belohnung, nicht Pflicht): genaue Diagnose (`journalctl`, `smartctl`-Details), mehrere Server nacheinander schnell verwalten, später Skripte und Cronjobs (Feature „Automatisierung“).
@@ -49,3 +50,4 @@ Am Admin-PC in der Garage öffnest du ein Terminal und verbindest dich per `ssh`
 ## History
 - 2026-12-08: designed.
 - 2026-12-08: Zugang über Admin-PC, später Laptop (D-005).
+- 2026-12-08: Interpreter mit help, ssh, exit, install-os, apt install, systemctl, top und Klick-Weg gebaut; restliche Befehle folgen.

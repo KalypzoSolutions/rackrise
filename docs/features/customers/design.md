@@ -1,6 +1,6 @@
 # Kunden & Aufträge
 
-**Status:** designed · **Updated:** 2026-12-08 · [GDD](../../GDD.md)
+**Status:** in progress · **Updated:** 2026-12-08 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen VPS, ein Verein Webhosting, ein Discord-Server einen Minecraft-Server. Du nimmst an, was deine Hardware schafft, stellst den Dienst bereit und kassierst jede Spielwoche. Läuft alles stabil, steigt dein Ruf und größere Kunden fragen an. Fällt etwas aus, sinkt er. Treibt den Core Loop und Pillar 1 (Aufstieg verdienen).
 
@@ -17,8 +17,8 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
 
    Alle Werte [ASSUMPTION].
 3. Annehmen → Kunde wird einem Server zugewiesen (Spieler wählt oder „automatisch“) → Bereitstellung per [Konsole](../terminal/design.md) oder Klick-Weg → erst dann läuft die Abrechnung.
-4. Bereitstellungsfrist: 1 Spieltag. Danach kündigt der Kunde und der Ruf sinkt.
-5. Abrechnung jede Spielwoche: Einnahmen minus Strom (Feature „Strom & Wärme“). Unter 0 € darfst du bis −300 € ins Minus (Dispo), danach ist der Kauf gesperrt. Ausweg ohne Game Over: Nebenjobs (Feature „Nebenjobs“, D-007).
+4. Bereitstellungsfrist: 1 Spieltag. Danach kündigt der Kunde und der Ruf sinkt (siehe Numbers).
+5. Abrechnung jede Spielwoche: Einnahmen anteilig zur aktiven Zeit in der Woche, minus Strom (Verbrauch jedes eingeschalteten Servers × Strompreis; Details später im Feature „Strom & Wärme“). Unter 0 € darfst du bis −300 € ins Minus (Dispo), danach ist der Kauf gesperrt. Ausweg ohne Game Over: Nebenjobs (Feature „Nebenjobs“, D-007).
 6. Verfügbarkeit wird pro Kunde gemessen. Unterschreitet sie das SLA in einer Woche, gibt es 50 % Gutschrift und Ruf −5. Zwei Verstöße hintereinander: Kündigung.
 7. Ruf 0–100, Start 10. Ruf bestimmt, welche Anfragen kommen (Ruf ≥ 30: Firmenkunden, ≥ 60: Großaufträge) und wie viele.
 8. Überbuchung erlaubt: Man kann mehr VPS auf einen Server legen, als Kerne da sind. Dann steigt die Last, und ab 90 % CPU-Last sinkt die Verfügbarkeit aller Kunden darauf.
@@ -33,6 +33,8 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
 | Ruf bei voller SLA-Woche | +1 | pro Kunde, max. +5/Woche | |
 | Dispo-Grenze | −300 | € | |
 | Überlast-Schwelle | 90 | % CPU | |
+| Ruf-Verlust bei verpasster Bereitstellung | −3 [ASSUMPTION] | Punkte | |
+| Strompreis | 0,35 [ASSUMPTION] | €/kWh | Startserver (~170 W) kostet ~10 €/Woche, ein Mini-VPS bringt 6 €: erst ab 2 Kunden Gewinn. Gewollt? |
 
 ## Edge cases
 - Server fällt aus, Kunde wird manuell auf anderen Server umgezogen: Ausfallzeit zählt bis zum Abschluss des Umzugs.
@@ -44,5 +46,6 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
 
 ## History
 - 2026-12-08: designed.
+- 2026-12-08: Simulation gebaut (Regeln 1–7); Regel 8 nur als Kern-Überbuchung, Überlast-Folgen fehlen noch.
 - 2026-12-08: Kunden schreiben persönliche, witzige Mails (Pillar 5).
 - 2026-12-08: Nebenjobs als Ausweg aus dem Dispo (D-007).
