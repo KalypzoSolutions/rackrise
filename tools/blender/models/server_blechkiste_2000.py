@@ -9,25 +9,27 @@ def build():
     root = c.root("server_blechkiste_2000")
     body, lift, R = bk.make_body(root)
 
-    h = 0.5 - bk.FLOOR
+    h, zb = 0.5 - bk.FLOOR, -0.232   # hinten 8 mm kürzer: Platz für Lüfter und Kabel
     bk.J("shell", [
-        c.box("shell", (0.22, h, bk.ZF + 0.232), (0, bk.FLOOR + h / 2, (bk.ZF - 0.232) / 2), blau, body),  # hinten 8 mm kürzer: Platz für Lüfter und Kabel
-        bk.front_panel(blau, body, nx=8, ny=12, solid=False),
-        *[c.box("slit", (0.002, 0.008, 0.11), (-0.1103, 0.11 + 0.02 * i, -0.06), schw, body) for i in range(4)],
-        # Rückseite: Netzteil-Ende mit Buchse und Schalter, Netzwerkbuchse
-        c.box("psu_end", (0.075, 0.14, 0.003), (0.0575, 0.41, -0.2330), grau, body),
-        c.box("psu_socket", (0.03, 0.022, 0.003), (0.06, 0.375, -0.2350), schw, body),
-        c.box("psu_switch", (0.016, 0.022, 0.005), (0.06, 0.44, -0.2360), schw, body, rot=(12, 0, 0)),
-        c.box("net_port", (0.02, 0.018, 0.003), (0.072, 0.26, -0.2330), schw, body),
-        c.cylinder("fan_hole", 0.037, 0.002, (-0.045, 0.25, -0.2325), schw, body, axis="z", segments=12),
+        c.box("shell", (0.22, h, bk.ZC - zb), (0, bk.FLOOR + h / 2, (bk.ZC + zb) / 2), blau, body),
+        c.box("front_gap", (0.212, h - 0.008, bk.ZB - bk.ZC), (0, bk.FLOOR + h / 2, (bk.ZB + bk.ZC) / 2), schw, body),
+        bk.front_panel(blau, body, nx=6, ny=9),
+        *bk.side_details(body, -1, zb, screws=False), *bk.side_details(body, 1, zb, screws=False),
+        # Rückseite: Slotblenden, I/O-Blende mit Netzwerkbuchse, Netzteil-Ende mit Buchse und Schalter
+        *bk.back_details(body, grau, zb, closed=True),
+        bk.slab("psu_end", (0.075, 0.14, 0.003), (0.0575, 0.41, zb - 0.001), grau, body, back=(0, 0, 1)),
+        bk.slab("psu_socket", (0.03, 0.022, 0.003), (0.06, 0.375, zb - 0.003), schw, body, back=(0, 0, 1)),
+        c.box("psu_switch", (0.016, 0.022, 0.005), (0.06, 0.44, zb - 0.004), schw, body, rot=(12, 0, 0)),
+        c.cylinder("fan_hole", 0.037, 0.002, (-0.045, 0.25, zb - 0.0005), schw, body, axis="z", segments=10),
     ])
-    # krummes gelbes Netzwerkkabel-Stück, 0,1 m
-    c.tube("net_cable", [(0.072, 0.26, -0.2340), (0.078, 0.245, -0.2395), (0.06, 0.215, -0.2390),
-                         (0.082, 0.185, -0.2395), (0.07, 0.165, -0.2390)], 0.004, material=c.mat("kaese"),
+    # krummes gelbes Netzwerkkabel-Stück, 0,1 m, steckt in der Buchse der I/O-Blende
+    c.tube("net_cable", [(0.074, 0.285, -0.2340), (0.08, 0.27, -0.2395), (0.062, 0.24, -0.2390),
+                         (0.084, 0.21, -0.2395), (0.072, 0.19, -0.2390)], 0.004, material=c.mat("kaese"),
            parent_obj=body, segments=6, smooth_steps=2)
-    bk.feet(body, lift, R, seg=8)
-    glows = bk.front_details(body, leds=("power", "disk", "error"), seg=12)
-    fan_0 = bk.fan(body, pos=(-0.045, 0.25, -0.2365), seg=10, ring_z=-0.2365)
+    bk.feet(body, lift, R, seg=6)
+    glows = bk.front_details(body, leds=("power", "disk", "error"), seg=12, rows=3)
+    fan_0 = bk.fan(body, pos=(-0.045, 0.25, -0.2375), seg=10, ring_z=-0.238, ring_depth=0.012, plate=grau,
+                   square=False, depth=0.01, lean=True)
 
     c.empty("anchor_altar", (0, 0.47, 0.24), body)
     c.empty("fx_top", (0, 0.50, 0), body)

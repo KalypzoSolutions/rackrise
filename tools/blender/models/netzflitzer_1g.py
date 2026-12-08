@@ -41,41 +41,90 @@ def build():
     def B(size, pos, m, **k):
         return c.box("p", size, pos, m, body, **k)
 
-    # Platine (0,065 hoch) + Gold-Kontaktleiste mit Kerbe; Pivot = Mitte Leiste unten
-    c.box("pcb", (T, 0.057, 0.1225), (0, 0.008, -0.00175), gr, body, origin="bottom")
-    J("contacts", [c.box("p", (T, 0.008, 0.015), (0, 0, -0.0195), au, body, origin="bottom"),
-                   c.box("p", (T, 0.008, 0.036), (0, 0, 0.009), au, body, origin="bottom")])
+    def flat(quads, m, axis, at):
+        """Flache Aufdrucke: axis='x' -> Punkte (z, y) bei x=at; axis='z' -> Punkte (x, y) bei z=at.
+        Die Normale zeigt in Richtung des Vorzeichens von at."""
+        v = [((at, y, a) if axis == "x" else (a, y, at)) for q in quads for a, y in q]
+        o = c.mesh_from_pydata("p", v, [tuple(range(i * 4, i * 4 + 4)) for i in range(len(quads))], m, body)
+        want = c.G(*((1, 0, 0) if axis == "x" else (0, 0, 1))) * at
+        for p in o.data.polygons:  # recalc_face_normals rät bei offenen Flächen
+            if p.normal.dot(want) < 0:
+                p.flip()
+        return o
 
-    # Slotblech (0,10 hoch) an -Z, leicht krumm, mit Lasche oben
-    br = [c.box("p", (0.020, 0.100, 0.0015), (0.005, 0, -0.06375), cr, body, origin="bottom"),
-          c.box("p", (0.020, 0.0015, 0.010), (0.005, 0.0985, -0.058), cr, body, origin="bottom")]
+    def rect(a, y, w, h):
+        return [(a - w / 2, y - h / 2), (a + w / 2, y - h / 2), (a + w / 2, y + h / 2), (a - w / 2, y + h / 2)]
+
+    def line(pts, w=0.0012):
+        out = []
+        for (a0, y0), (a1, y1) in zip(pts, pts[1:]):
+            da, dy = a1 - a0, y1 - y0
+            ln = (da * da + dy * dy) ** 0.5
+            na, ny = -dy / ln * w / 2, da / ln * w / 2
+            out.append([(a0 + na, y0 + ny), (a1 + na, y1 + ny), (a1 - na, y1 - ny), (a0 - na, y0 - ny)])
+        return out
+
+    # Platine (0,065 hoch) als Umriss mit x1-Kontaktzunge und Kerbe; Pivot = Mitte Zunge unten
+    out = [(-0.027, 0), (-0.012, 0), (-0.012, 0.006), (-0.009, 0.006), (-0.009, 0), (0.027, 0), (0.027, 0.008),
+           (0.0595, 0.008), (0.0595, 0.059), (0.0535, 0.065), (-0.0630, 0.065), (-0.0630, 0.008), (-0.027, 0.008)]
+    n = len(out)
+    c.mesh_from_pydata("pcb", [(F, y, z) for z, y in out] + [(-F, y, z) for z, y in out],
+                       [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] +
+                       [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], gr, body)
+    pins = [rect(-0.0252 + i * 0.0030, 0.0036, 0.0019, 0.0060) for i in range(18) if not -0.0140 < -0.0252 + i * 0.0030 < -0.0070]
+    J("contacts", [flat(pins, au, "x", F + 0.0002), flat(pins, au, "x", -F - 0.0002)])
+
+    # Slotblech (0,10 hoch) an -Z: Zunge unten, Schraublasche mit U-Kerbe oben, Lüftungsschlitze
+    ZB = -0.06375
+    br = [c.box("p", (0.020, 0.0885, 0.0015), (0.005, 0.010, ZB), cr, body, origin="bottom"),
+          c.box("p", (0.011, 0.010, 0.0015), (0.005, 0, ZB), cr, body, origin="bottom"),
+          c.box("p", (0.020, 0.0015, 0.0045), (0.005, 0.0985, -0.06225), cr, body, origin="bottom")]
+    br += [c.box("p", (0.006, 0.0015, 0.0065), (0.005 + s * 0.007, 0.0985, -0.05675), cr, body, origin="bottom") for s in (-1, 1)]
+    vents = [rect(0.005, 0.046 + i * 0.0075, 0.013, 0.0034) for i in range(6)]
+    br += [flat(vents, bk, "z", ZB - 0.00095), flat(vents, bk, "z", ZB + 0.00095)]
     J("bracket", br)
 
-    # Netzwerkbuchse, schaut 1 mm durchs Blech
-    J("jack", [B((0.0135, 0.0125, 0.020), (0.0080, 0.026, -0.0555), bk),
-               B((0.0085, 0.0035, 0.0006), (0.0080, 0.0285, -0.0657), au)])
-    c.led("led_link", "power", 0.0022, (0.0040, 0.042, -0.0645), body, axis="z", depth=0.003)
-    c.led("led_act", "disk", 0.0022, (0.0115, 0.042, -0.0645), body, axis="z", depth=0.003)
+    # RJ45-Buchse: Blechgehäuse, schaut 1,8 mm durchs Blech; Öffnung mit Kontakten und Rastnut, 2 LEDs
+    jx, jy, ZJ = F + 0.00675, 0.0262, -0.0663
+    J("jack", [B((0.0135, 0.0135, 0.0223), (jx, jy, -0.05515), cr),
+               B((0.0105, 0.0072, 0.0006), (jx, jy - 0.0016, ZJ), bk),
+               B((0.0045, 0.0018, 0.0006), (jx, jy - 0.0058, ZJ), bk),
+               B((0.0080, 0.0014, 0.0010), (jx, jy + 0.0008, ZJ), au)])
+    for name, kind, dx in (("led_link", "power", -0.0042), ("led_act", "disk", 0.0042)):
+        B((0.0034, 0.0024, 0.0012), (jx + dx, jy + 0.0047, ZJ), c.mat_led(kind)).name = name
+        g = B((0.0034 * 1.15, 0.0024 * 1.15, 0.0012 * 1.15), (jx + dx, jy + 0.0047, ZJ), c.mat_glow(c.LED[kind][1]))
+        g.name, g.scale = name + "_glow", (0, 0, 0)
 
-    # Chip mit Irokesen-Kühlkörper: Klotz + 5 Stacheln als Kamm obenauf
-    cy, cz = 0.038, 0.014
-    J("chip", [B((0.0040, 0.024, 0.026), (F + 0.0020, cy, cz), bk, bevel=0.0008),
-               B((0.0024, 0.006, 0.003), (F + 0.0012, 0.016, -0.020), bk),
-               B((0.0024, 0.003, 0.007), (F + 0.0012, 0.058, 0.044), bk),
-               c.cylinder("p", 0.0032, 0.007, (F, 0.052, -0.018), bk, body, axis="x", origin="bottom", segments=8),
-               c.cylinder("p", 0.0028, 0.006, (F, 0.018, 0.046), bk, body, axis="x", origin="bottom", segments=8)])
-    x0, x1, yt = F + 0.0040, F + 0.0100, cy + 0.010
-    hs = [B((0.0060, 0.020, 0.022), (x0 + 0.0030, cy, cz), cr, bevel=0.0008)]
-    for i, h in enumerate((0.009, 0.013, 0.016, 0.014, 0.010)):  # Kamm obenauf, nach hinten gekämmt
-        z = cz - 0.0088 + i * 0.0044
-        v = [(x0, yt, z - 0.0022), (x0, yt, z + 0.0022), (x1, yt, z + 0.0022), (x1, yt, z - 0.0022),
-             ((x0 + x1) / 2, yt + h, z - 0.004)]
-        hs.append(c.mesh_from_pydata("p", v, [(3, 2, 1, 0), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], cr, body))
-    J("heatsink_mohawk", hs)
+    # Bauteile: Controller, Übertrager, Speicherbaustein, Spannungsregler, Quarz, Elkos, SMD-Kleinkram
+    cy, cz = 0.040, 0.018
+    parts = [B((0.0022, 0.021, 0.021), (F + 0.0011, cy, cz), bk),
+             B((0.0050, 0.0125, 0.0190), (F + 0.0025, 0.0500, -0.0300), bk),             # Übertrager
+             B((0.0018, 0.0050, 0.0065), (F + 0.0009, 0.0170, 0.0450), bk),              # Speicherbaustein
+             B((0.0030, 0.0080, 0.0075), (F + 0.0015, 0.0560, 0.0440), bk),              # Spannungsregler
+             c.cylinder("p", 0.0030, 0.0065, (F, 0.0200, -0.0330), bk, body, axis="x", origin="bottom", segments=8),
+             c.cylinder("p", 0.0030, 0.0065, (F, 0.0440, 0.0465), bk, body, axis="x", origin="bottom", segments=8)]
+    parts += [B((0.0012, 0.0016, 0.0030), (F + 0.0006, y, z), au) for y, z in
+              ((0.0580, 0.0050), (0.0580, 0.0110), (0.0240, -0.0180), (0.0240, -0.0120), (0.0300, 0.0420), (0.0140, -0.0420))]
+    J("chips", parts)
+    met = [B((0.0010, 0.0090, 0.0080), (F + 0.0035, 0.0580, 0.0440), cr),                # Kühlfahne des Reglers
+           c.cylinder("p", 0.0022, 0.0100, (F + 0.0022, 0.0600, 0.0260), cr, body, axis="z", segments=6),  # Quarz
+           c.cylinder("p", 0.0022, 0.0004, (F + 0.0067, 0.0200, -0.0330), cr, body, axis="x", segments=6),
+           c.cylinder("p", 0.0022, 0.0004, (F + 0.0067, 0.0440, 0.0465), cr, body, axis="x", segments=6)]
+    # kleiner Kühlkörper auf dem Controller; die Rippen bilden einen dezenten Irokesen-Kamm
+    met.append(B((0.0018, 0.017, 0.017), (F + 0.0031, cy, cz), cr))
+    for i, h in enumerate((0.0040, 0.0058, 0.0074, 0.0058, 0.0040)):
+        met.append(B((h, 0.017, 0.0020), (F + 0.0040 + h / 2, cy, cz - 0.0075 + i * 0.00375), cr))
+    J("heatsink_mohawk", met)
 
-    # dicke Leiterbahnen vom Chip zur Kontaktleiste
-    J("traces", [B((0.0004, 0.016, 0.0030), (F + 0.0002, 0.018, 0.004 + i * 0.008), dk, rot=(12 - 12 * i, 0, 0))
-                 for i in range(3)])
+    # dezente Leiterbahnen: Controller -> Kontaktleiste, Controller -> Übertrager -> Buchse
+    tr = []
+    for i in range(5):
+        tr += line([(0.010 + i * 0.004, 0.0295), (0.010 + i * 0.004, 0.0190), (0.002 + i * 0.004, 0.0110), (0.002 + i * 0.004, 0.0075)])
+    for i in range(4):
+        tr += line([(0.0075, 0.0340 + i * 0.0035), (-0.0080, 0.0340 + i * 0.0035), (-0.0140, 0.0460 + i * 0.002), (-0.0205, 0.0460 + i * 0.002)])
+    for i in range(4):
+        tr += line([(-0.0395, 0.0460 + i * 0.002), (-0.0470, 0.0460 + i * 0.002), (-0.0520, 0.0400 + i * 0.002 - 0.0045)])
+    J("traces", [flat(tr, dk, "x", F + 0.0002)])
 
     bpy.context.view_layer.update()
     part_anims(body)

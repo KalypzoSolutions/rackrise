@@ -21,3 +21,6 @@ Thumbs.db
 
 # Python
 __pycache__/
+
+# Modell-Vorschauen nur lokal (zu groß fürs Repo)
+docs/model-previews/
