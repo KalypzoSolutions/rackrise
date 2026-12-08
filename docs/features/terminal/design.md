@@ -1,6 +1,6 @@
 # Konsole
 
-**Status:** in progress · **Updated:** 2026-12-08 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
+**Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 Am Admin-PC in der Garage öffnest du ein Terminal und verbindest dich per `ssh` mit deinen Servern. Dort installierst du das System, richtest Dienste für Kunden ein, prüfst Platten und findest heraus, warum etwas hakt. Die Befehle heißen wie unter Linux und tun ungefähr das Gleiche, sind aber vereinfacht und verzeihend. Dient Pillar 3 (Konsole lohnt sich, ist aber kein Zwang).
 
@@ -19,6 +19,7 @@ Am Admin-PC in der Garage öffnest du ein Terminal und verbindest dich per `ssh`
    | `top` | Live-Last: CPU, RAM, Prozesse pro Kunde |
    | `df -h`, `free -h`, `lsblk` | Speicher, RAM, Platten |
    | `smartctl -a /dev/sdX` | Plattenzustand in % und Warnungen |
+   | `mdadm --detail /dev/md0`, `mdadm --add /dev/md0 /dev/sdX` | RAID-1-Zustand, neue Platte einbinden (Rebuild, [Verschleiß](../wear/design.md)) |
    | `ping <ziel>`, `ip a` | Erreichbarkeit, Adressen |
    | `journalctl -u <dienst>` | Fehlermeldungen eines Dienstes |
    | `reboot`, `shutdown` | neu starten (Server kurz nicht erreichbar, zählt als Ausfall), ausschalten (wieder an nur in der Garage) |
@@ -56,3 +57,4 @@ Am Admin-PC in der Garage öffnest du ein Terminal und verbindest dich per `ssh`
 - 2026-12-08: Zugang über Admin-PC, später Laptop (D-005).
 - 2026-12-08: Interpreter mit help, ssh, exit, install-os, apt install, systemctl, top und Klick-Weg gebaut.
 - 2026-12-08: Alle 20 Pflicht-Befehle gebaut, dazu Dateisystem, Neustart-Dauer und SMART-Schwellen.
+- 2026-12-09: `mdadm` für RAID 1 (Phase 7).

@@ -1,6 +1,6 @@
 # Monitoring
 
-**Status:** designed · **Updated:** 2026-12-08 · [GDD](../../GDD.md)
+**Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 Ohne Monitoring erfährst du von Problemen erst, wenn sich Kunden beschweren. Mit dem Dienst `node-exporter` auf jedem Server und dem Dashboard „Wachhund“ am Admin-PC siehst du Last, Temperatur, Plattenzustand und Erreichbarkeit und bekommst Alarme, bevor es knallt. Pillar 2 (Echte Admin-Arbeit).
 
@@ -31,3 +31,4 @@ Ohne Monitoring erfährst du von Problemen erst, wenn sich Kunden beschweren. Mi
 
 ## History
 - 2026-12-08: designed.
+- 2026-12-09: Phase 7 gebaut, Status in progress (Temperatur- und Strom-Alarm, Verlauf und Ton fehlen noch).

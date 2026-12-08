@@ -79,9 +79,10 @@ Paralleler Strang **3D-Modelle** (Branch `feature/3d-modelle`, 27 Modelle, erzeu
 - [x] Bitbasar-Fenster in Godot
 
 ### Phase 7: Verschleiß & Monitoring ([Verschleiß](features/wear/design.md), [Monitoring](features/monitoring/design.md))
-- [ ] Alterung pro Tag, Ausfall-Würfel, Folgen je Teil
-- [ ] RAID 1 degraded und Rebuild (`mdadm --add`), Entstauben
-- [ ] Paket `node-exporter`, Wachhund-Dashboard, Alarme
+- [x] Alterung pro Tag, Ausfall-Würfel, Folgen je Teil
+- [x] RAID 1 degraded und Rebuild (`mdadm --add`), Entstauben
+- [x] Paket `node-exporter`, Wachhund-Dashboard, Alarme
+- [ ] Rest nach Phase 8: Hitze-Faktor, Temperatur- und Strom-Alarm, Verlauf über 24 Std., Töne (Lüfter, Netzteil-Fiepen)
 
 ### Phase 8: Strom & Wärme ([Notiz](features/power-heat/design.md))
 - [ ] Gesamtverbrauch, Sicherung 3000 W, Sicherungskasten in der Garage

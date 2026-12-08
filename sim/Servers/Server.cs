@@ -20,6 +20,9 @@ public sealed class Server(string name)
     private readonly HashSet<string> _installedServices = [];
     private readonly HashSet<string> _runningServices = [];
 
+    /// <summary>Platten im RAID 1, die noch nicht gespiegelt sind (neu eingebaut, warten auf Rebuild).</summary>
+    private readonly HashSet<Drive> _unsynced = new(ReferenceEqualityComparer.Instance);
+
     public string Name { get; } = name;
 
     public Chassis? Chassis { get; private set; }
@@ -61,6 +64,22 @@ public sealed class Server(string name)
     /// <summary>Server ist erreichbar und hat ein System.</summary>
     public bool IsUp => IsPoweredOn && OsInstalled && !IsBooting;
 
+    /// <summary>Platten, die heil sind und die Daten tragen (bei RAID 1: gespiegelt).</summary>
+    public IEnumerable<Drive> HealthyDataDrives => _drives.Where(d => !d.IsBroken && !_unsynced.Contains(d));
+
+    /// <summary>Neue Platte im RAID 1, die noch gespiegelt werden muss.</summary>
+    public bool IsDriveSynced(Drive drive) => _drives.Contains(drive) && !_unsynced.Contains(drive);
+
+    /// <summary>RAID 1 läuft nur noch auf einer Platte (docs/features/wear/design.md, Regel 4).</summary>
+    public bool IsDegraded => OsInstalled && StorageMode == StorageMode.Mirror && HealthyDataDrives.Count() < 2;
+
+    /// <summary>Irgendein Teil ist kaputt.</summary>
+    public bool HasBrokenPart => Parts.Any(p => p.IsBroken);
+
+    /// <summary>Kaputte Teile, ohne die der Server nicht startet.</summary>
+    private IEnumerable<Part> BrokenVitalParts =>
+        new Part?[] { Board, Psu, Nic }.OfType<Part>().Concat(_cpus).Where(p => p.IsBroken);
+
     public ActionResult TryInstall(Part part)
     {
         if (IsPoweredOn && !(part is Drive && Chassis?.HotSwap == true))
@@ -101,6 +120,7 @@ public sealed class Server(string name)
                 if (Chassis is null) return ActionResult.Fail("Erst ein Gehäuse einbauen.");
                 if (_drives.Count >= Chassis.DriveBays) return ActionResult.Fail("Alle Plattenschächte sind belegt.");
                 _drives.Add(drive);
+                if (OsInstalled && StorageMode == StorageMode.Mirror) _unsynced.Add(drive); // muss erst gespiegelt werden
                 return ActionResult.Success;
 
             case PowerSupply psu:
@@ -146,8 +166,10 @@ public sealed class Server(string name)
                 return ActionResult.Success;
 
             case Drive drive when _drives.Remove(drive):
-                // Ohne Spiegelung (oder ohne Platte) sind die Daten weg.
-                if (StorageMode == StorageMode.Single || _drives.Count == 0) WipeSystem();
+                _unsynced.Remove(drive);
+                if (Job is { Kind: JobKind.RaidRebuild }) Job = null;
+                // Ohne Spiegelung (oder ohne heile Platte mit Daten) sind die Daten weg.
+                if (StorageMode == StorageMode.Single || !HealthyDataDrives.Any()) WipeSystem();
                 return ActionResult.Success;
 
             case PowerSupply p when ReferenceEquals(p, Psu):
@@ -168,6 +190,8 @@ public sealed class Server(string name)
         if (IsPoweredOn) return ActionResult.Fail("Der Server läuft schon.");
         if (!IsComplete)
             return ActionResult.Fail("Es fehlt noch etwas: Gehäuse, Board, CPU, RAM, Platte und Netzteil sind Pflicht.");
+        if (BrokenVitalParts.FirstOrDefault() is { } broken)
+            return ActionResult.Fail($"Der Server bleibt dunkel. Kaputt: {broken.Name}. Austauschen!");
         IsPoweredOn = true;
         _runningServices.UnionWith(_installedServices); // Dienste starten beim Booten
         return ActionResult.Success;
@@ -200,8 +224,11 @@ public sealed class Server(string name)
 
     /// <summary>Zustand aus einem Spielstand übernehmen. Teile müssen vorher (ausgeschaltet) eingebaut sein.</summary>
     internal void RestoreState(bool poweredOn, bool osInstalled, StorageMode mode,
-        IEnumerable<string> installed, IEnumerable<string> running, double bootRemainingSeconds, ServerJob? job)
+        IEnumerable<string> installed, IEnumerable<string> running, double bootRemainingSeconds, ServerJob? job,
+        IEnumerable<int>? unsyncedDrives = null)
     {
+        _unsynced.Clear();
+        foreach (var i in unsyncedDrives ?? []) _unsynced.Add(_drives[i]);
         IsPoweredOn = poweredOn;
         OsInstalled = osInstalled;
         StorageMode = mode;
@@ -217,6 +244,7 @@ public sealed class Server(string name)
     {
         StorageMode = mode;
         OsInstalled = true;
+        _unsynced.Clear();
         _installedServices.Clear();
         _runningServices.Clear();
     }
@@ -233,8 +261,25 @@ public sealed class Server(string name)
     internal bool StartService(string service) => IsPoweredOn && !IsBooting && _installedServices.Contains(service) && _runningServices.Add(service);
     internal bool StopService(string service) => _runningServices.Remove(service);
 
+    /// <summary>Nummern der Platten, die auf den Rebuild warten (für den Spielstand).</summary>
+    internal IEnumerable<int> UnsyncedDriveIndexes => _drives.Select((d, i) => (d, i)).Where(x => _unsynced.Contains(x.d)).Select(x => x.i);
+
+    /// <summary>Rebuild fertig: Die Platte trägt jetzt die Spiegelung.</summary>
+    internal void CompleteRebuild(Drive drive) => _unsynced.Remove(drive);
+
+    /// <summary>Datenverlust nach Plattenausfall: System weg, Server läuft ohne System weiter.</summary>
+    internal void Crash()
+    {
+        Job = null;
+        WipeSystem();
+    }
+
+    /// <summary>Hartes Aus (Netzteil, CPU, Board, NIC kaputt).</summary>
+    internal void HardOff() => PowerOff();
+
     private void WipeSystem()
     {
+        _unsynced.Clear();
         OsInstalled = false;
         StorageMode = StorageMode.Single;
         _installedServices.Clear();

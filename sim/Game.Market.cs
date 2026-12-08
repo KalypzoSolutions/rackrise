@@ -115,6 +115,7 @@ public sealed partial class Game
     /// <summary>Teil aus dem Lager verkaufen (Regel 7).</summary>
     public ActionResult Sell(Part part)
     {
+        if (part.IsBroken) return ActionResult.Fail("Kaputtes kauft keiner. Ab zum Wertstoffhof (2 €).");
         if (!Inventory.Remove(part)) return ActionResult.Fail("Das Teil liegt nicht im Lager.");
         Wallet.Earn(SellPrice(part));
         MarketVersion++;

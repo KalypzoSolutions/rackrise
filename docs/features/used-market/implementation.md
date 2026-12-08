@@ -25,7 +25,7 @@ Der Markt ist ein Teil von `Game` (partial `Game.Market.cs`). Jeden Morgen um 08
 ## Deviations from design
 - Express-Versand und Betrugs-Inserate (Open questions) gibt es nicht.
 - Kein eigenes Lager-Regal mit Platzgrenze: gekaufte Teile landen im Inventar der Werkbank; der Edge case „Lager voll“ entfällt vorerst.
-- Platten unterscheiden noch nicht HDD und SSD (wichtig erst für [Verschleiß](../wear/design.md)).
+- ~~Platten unterscheiden noch nicht HDD und SSD~~: seit Phase 7 haben Platten das Flag `Ssd` (Flitzplatte, Blitzplatte).
 
 ## History
 - 2026-12-08: Phase 6 gebaut.

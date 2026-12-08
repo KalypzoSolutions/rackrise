@@ -19,6 +19,7 @@ public partial class Hud : CanvasLayer
         _game = game;
         _game.WeekBilled += ShowStatement;
         _game.MailArrived += text => Notify(text, 4);
+        _game.AlertRaised += alert => Notify($"Wachhund: {alert.Text}", 5);
     }
 
     public override void _Ready()

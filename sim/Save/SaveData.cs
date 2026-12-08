@@ -26,13 +26,20 @@ public sealed record SaveData(
     // ab Version 3
     List<ListingData>? Listings = null,
     List<DeliveryData>? Deliveries = null,
-    int NextListingId = 1)
+    int NextListingId = 1,
+    // ab Version 4
+    int DustSprays = 0,
+    List<AlertData>? Alerts = null,
+    List<string>? ActiveAlertKeys = null,
+    int NextAlertId = 1)
 {
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     /// <summary>Ältere Versionen, die beim Laden umgewandelt werden.</summary>
     public const int OldestSupportedVersion = 1;
 }
+
+public sealed record AlertData(int Id, int Day, string Server, string Text, bool Acknowledged);
 
 public sealed record MailData(string From, string Subject, string Body, int Day);
 
@@ -48,15 +55,19 @@ public sealed record DeliveryData(PartData Part, int ArrivesOnDay, string From);
 [JsonDerivedType(typeof(DriveData), "drive")]
 [JsonDerivedType(typeof(PsuData), "psu")]
 [JsonDerivedType(typeof(NicData), "nic")]
-public abstract record PartData(string Name, decimal Price, int Condition);
+public abstract record PartData(string Name, decimal Price, double Condition)
+{
+    /// <summary>Ab Version 4: Teil ist kaputt.</summary>
+    public bool Broken { get; init; }
+}
 
-public sealed record ChassisData(string Name, decimal Price, int Condition, FormFactor MaxBoard, int DriveBays, bool HotSwap, int Watts) : PartData(Name, Price, Condition);
-public sealed record BoardData(string Name, decimal Price, int Condition, FormFactor FormFactor, CpuSocket Socket, MemoryGeneration Memory, int CpuSockets, int RamSlots, int OnboardNicGbit, int Watts) : PartData(Name, Price, Condition);
-public sealed record CpuData(string Name, decimal Price, int Condition, CpuSocket Socket, int Cores, int Watts) : PartData(Name, Price, Condition);
-public sealed record RamData(string Name, decimal Price, int Condition, MemoryGeneration Generation, int SizeGb, int Watts) : PartData(Name, Price, Condition);
-public sealed record DriveData(string Name, decimal Price, int Condition, int SizeGb, int Watts) : PartData(Name, Price, Condition);
-public sealed record PsuData(string Name, decimal Price, int Condition, int CapacityWatts) : PartData(Name, Price, Condition);
-public sealed record NicData(string Name, decimal Price, int Condition, int Gbit, int Watts) : PartData(Name, Price, Condition);
+public sealed record ChassisData(string Name, decimal Price, double Condition, FormFactor MaxBoard, int DriveBays, bool HotSwap, int Watts) : PartData(Name, Price, Condition);
+public sealed record BoardData(string Name, decimal Price, double Condition, FormFactor FormFactor, CpuSocket Socket, MemoryGeneration Memory, int CpuSockets, int RamSlots, int OnboardNicGbit, int Watts) : PartData(Name, Price, Condition);
+public sealed record CpuData(string Name, decimal Price, double Condition, CpuSocket Socket, int Cores, int Watts) : PartData(Name, Price, Condition);
+public sealed record RamData(string Name, decimal Price, double Condition, MemoryGeneration Generation, int SizeGb, int Watts) : PartData(Name, Price, Condition);
+public sealed record DriveData(string Name, decimal Price, double Condition, int SizeGb, int Watts, bool Ssd = false) : PartData(Name, Price, Condition);
+public sealed record PsuData(string Name, decimal Price, double Condition, int CapacityWatts) : PartData(Name, Price, Condition);
+public sealed record NicData(string Name, decimal Price, double Condition, int Gbit, int Watts) : PartData(Name, Price, Condition);
 
 public sealed record ServerData(
     string Name,
@@ -67,7 +78,9 @@ public sealed record ServerData(
     List<string> InstalledServices,
     List<string> RunningServices,
     double BootRemainingSeconds,
-    JobData? Job);
+    JobData? Job,
+    // ab Version 4: Platten im RAID 1, die noch nicht gespiegelt sind
+    List<int>? UnsyncedDrives = null);
 
 public sealed record JobData(JobKind Kind, string? Argument, double TotalSeconds, double RemainingSeconds);
 

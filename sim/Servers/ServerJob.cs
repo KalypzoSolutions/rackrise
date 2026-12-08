@@ -1,6 +1,6 @@
 namespace RackRise.Sim.Servers;
 
-public enum JobKind { InstallOs, InstallPackage }
+public enum JobKind { InstallOs, InstallPackage, RaidRebuild }
 
 /// <summary>
 /// Arbeit, die auf einem Server Zeit braucht. Bewusst ohne Callback, damit sie sich speichern lässt;
@@ -10,7 +10,7 @@ public sealed class ServerJob(JobKind kind, string? argument, double totalSecond
 {
     public JobKind Kind { get; } = kind;
 
-    /// <summary>InstallOs: "raid1" oder "single"; InstallPackage: Paketname.</summary>
+    /// <summary>InstallOs: "raid1" oder "single"; InstallPackage: Paketname; RaidRebuild: Nummer der neuen Platte.</summary>
     public string? Argument { get; } = argument;
 
     public double TotalSeconds { get; } = totalSeconds;
@@ -20,6 +20,7 @@ public sealed class ServerJob(JobKind kind, string? argument, double totalSecond
     public string Description => Kind switch
     {
         JobKind.InstallOs => "System wird installiert",
+        JobKind.RaidRebuild => "RAID 1 wird wiederhergestellt",
         _ => $"{Argument} wird installiert",
     };
 

@@ -5,7 +5,7 @@ namespace RackRise.Client;
 
 /// <summary>
 /// Die Garage mit den 3D-Modellen aus docs/MODELLE.md (Greybox, falls Modelle fehlen). Die Szene wird komplett per Code aufgebaut (siehe CLAUDE.md).
-/// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|postfach|server|pause] [--look=…] [--demo] [--demo-bau].
+/// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|postfach|server|pause] [--look=…] [--demo] [--demo-bau] [--demo-wachhund].
 /// Mit --screenshot wird kein Spielstand gelesen oder geschrieben.
 /// </summary>
 public partial class Main : Node3D
@@ -180,7 +180,7 @@ public partial class Main : Node3D
                 var admin = new AdminPcPanel(_game);
                 panel = admin;
                 _ui.AddChild(panel);
-                admin.ShowTab(target switch { "postfach" => 1, "regal" or "server" => 2, "markt" => 3, _ => 0 });
+                admin.ShowTab(target switch { "postfach" => 1, "regal" or "server" => 2, "markt" => 3, "wachhund" => 4, _ => 0 });
                 admin.FocusInput();
                 Activate(panel);
                 return;
@@ -334,17 +334,22 @@ public partial class Main : Node3D
                 }
                 visual.State = state;
             }
+            // Rote Fehler-LED blinkt bei kaputten Teilen oder RAID degraded (docs/features/monitoring/design.md, Regel 4).
+            var blink = Time.GetTicksMsec() / 400 % 2 == 0;
+            var error = (server.HasBrokenPart || server.IsDegraded) && blink;
+            var diskBusy = (state == RackState.Busy || server.Job is not null) && Time.GetTicksMsec() / 250 % 2 == 0;
             if (visual.Greybox is { } led)
             {
-                var color = state switch { RackState.Off => new Color(0.9f, 0.15f, 0.1f), RackState.Busy => new Color(1f, 0.75f, 0.1f), _ => new Color(0.2f, 1f, 0.3f) };
+                var color = error ? new Color(1f, 0f, 0.6f)
+                    : state switch { RackState.Off => new Color(0.9f, 0.15f, 0.1f), RackState.Busy => new Color(1f, 0.75f, 0.1f), _ => new Color(0.2f, 1f, 0.3f) };
                 led.AlbedoColor = color;
                 led.Emission = color;
             }
             else
             {
                 Models.SetGlow(visual.Node, "led_power", state != RackState.Off);
-                Models.SetGlow(visual.Node, "led_disk", state == RackState.Busy && Time.GetTicksMsec() / 250 % 2 == 0);
-                Models.SetGlow(visual.Node, "led_error", false);
+                Models.SetGlow(visual.Node, "led_disk", diskBusy);
+                Models.SetGlow(visual.Node, "led_error", error);
             }
             index++;
         }
@@ -423,6 +428,7 @@ public partial class Main : Node3D
             if (arg.StartsWith("--screenshot=")) _screenshotPath = arg["--screenshot=".Length..];
             else if (arg == "--demo") Demo();
             else if (arg == "--demo-bau") DemoHalfBuilt();
+            else if (arg == "--demo-wachhund") DemoWatchdog();
         }
         foreach (var arg in OS.GetCmdlineUserArgs())
             if (arg.StartsWith("--open=")) Open(arg["--open=".Length..]);
@@ -462,5 +468,16 @@ public partial class Main : Node3D
         _game.Provision(contract, server);
         _game.Update(Sim.Tuning.RealSecondsPerDay * 1.4); // Tag 2, 08:00 ist vorbei: neue Anfragen im Postfach
         _game.Terminal.Execute("top");
+    }
+
+    /// <summary>Demo für den Wachhund: Exporter läuft, eine Platte stirbt, RAID degraded.</summary>
+    private void DemoWatchdog()
+    {
+        Demo();
+        _game.Terminal.Execute("apt install node-exporter");
+        _game.Update(Sim.Tuning.AptInstallSeconds + 1);
+        _game.FindServer("kiste1")!.Drives[1].ConditionPercent = 0;
+        _game.Update(Sim.Tuning.RealSecondsPerDay);
+        _game.Terminal.Execute("mdadm --detail /dev/md0");
     }
 }

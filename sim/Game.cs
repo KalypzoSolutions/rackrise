@@ -105,6 +105,9 @@ public sealed partial class Game
             case JobKind.InstallPackage:
                 server.CompletePackageInstall(job.Argument!);
                 break;
+            case JobKind.RaidRebuild when int.TryParse(job.Argument, out var index) && index < server.Drives.Count:
+                server.CompleteRebuild(server.Drives[index]);
+                break;
         }
     }
 
@@ -170,12 +173,15 @@ public sealed partial class Game
             // In Schritten bis zur nächsten Tagesgrenze bzw. 08:00, damit jede Sekunde in der richtigen Woche zählt
             // und die Anfragen pünktlich kommen.
             var before = Clock.SecondsIntoDay;
+            var dayBefore = Clock.Day;
             var step = Math.Min(remaining, Clock.SecondsUntilNextDay);
             if (before < InquirySecondsIntoDay) step = Math.Min(step, InquirySecondsIntoDay - before);
             Simulate(step);
             Clock.Advance(step);
             remaining -= step;
+            if (Clock.Day != dayBefore) RollFailures();
             if (before < InquirySecondsIntoDay && Clock.SecondsIntoDay >= InquirySecondsIntoDay) OnMorning();
+            CheckAlerts();
         }
     }
 
@@ -184,6 +190,7 @@ public sealed partial class Game
         foreach (var server in _servers)
         {
             server.TickBoot(seconds);
+            SimulateWear(server, seconds);
             if (server.Job is { } job && job.Advance(seconds))
             {
                 server.Job = null;

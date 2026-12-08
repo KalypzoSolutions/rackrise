@@ -58,7 +58,8 @@ public sealed partial class Game
             s.InstalledServices.Order().ToList(),
             s.RunningServices.Order().ToList(),
             s.BootRemainingSeconds,
-            s.Job is { } j ? new JobData(j.Kind, j.Argument, j.TotalSeconds, j.RemainingSeconds) : null)).ToList(),
+            s.Job is { } j ? new JobData(j.Kind, j.Argument, j.TotalSeconds, j.RemainingSeconds) : null,
+            s.UnsyncedDriveIndexes.ToList())).ToList(),
         _contracts.Select(c => new ContractData(
             c.CustomerName, c.Product.Name, c.AcceptedAtDay, c.Status, c.Server?.Name, c.CancelReason,
             c.SlaMissesInARow, c.ActiveSecondsThisWeek, c.UpSecondsThisWeek,
@@ -72,7 +73,11 @@ public sealed partial class Game
         _mails.Select(m => new MailData(m.From, m.Subject, m.Body, m.Day)).ToList(),
         _listings.Select(l => new ListingData(l.Id, ToData(l.Part), l.PriceEuro, l.Seller, l.Text, l.Haggled)).ToList(),
         _deliveries.Select(d => new DeliveryData(ToData(d.Part), d.ArrivesOnDay, d.From)).ToList(),
-        _nextListingId);
+        _nextListingId,
+        DustSprays,
+        _alerts.Select(a => new AlertData(a.Id, a.Day, a.Server, a.Text, a.Acknowledged)).ToList(),
+        _activeAlertKeys.Order().ToList(),
+        _nextAlertId);
 
     private static Game FromSaveData(SaveData data)
     {
@@ -92,7 +97,7 @@ public sealed partial class Game
                 if (!result.Ok) throw new InvalidDataException($"Spielstand: {part.Name} passt nicht in {sd.Name}: {result.Reason}");
             }
             var job = sd.Job is { } j ? new ServerJob(j.Kind, j.Argument, j.TotalSeconds, j.RemainingSeconds) : null;
-            server.RestoreState(sd.PoweredOn, sd.OsInstalled, sd.StorageMode, sd.InstalledServices, sd.RunningServices, sd.BootRemainingSeconds, job);
+            server.RestoreState(sd.PoweredOn, sd.OsInstalled, sd.StorageMode, sd.InstalledServices, sd.RunningServices, sd.BootRemainingSeconds, job, sd.UnsyncedDrives);
         }
 
         foreach (var cd in data.Contracts)
@@ -129,6 +134,10 @@ public sealed partial class Game
             game._listings.AddRange(data.Listings.Select(l =>
                 new Market.Listing(l.Id, FromData(l.Part), l.Price, l.Seller, l.Text) { Haggled = l.Haggled }));
         game._deliveries.AddRange((data.Deliveries ?? []).Select(d => new Market.Delivery(FromData(d.Part), d.ArrivesOnDay, d.From)));
+        game.DustSprays = data.DustSprays;
+        game._alerts.AddRange((data.Alerts ?? []).Select(a => new Alert(a.Id, a.Day, a.Server, a.Text) { Acknowledged = a.Acknowledged }));
+        game._activeAlertKeys.UnionWith(data.ActiveAlertKeys ?? []);
+        game._nextAlertId = Math.Max(1, data.NextAlertId);
         game.Terminal.Log.AddRange(data.Terminal.Log);
         game.Terminal.Restore(data.Terminal.Session is null ? null : game.FindServer(data.Terminal.Session), data.Terminal.Cwd);
 
@@ -137,27 +146,34 @@ public sealed partial class Game
         return game;
     }
 
-    private static PartData ToData(Part part) => part switch
+    private static PartData ToData(Part part) => ((PartData)(part switch
     {
-        Chassis c => new ChassisData(c.Name, c.PriceEuro, c.ConditionPercent, c.MaxBoard, c.DriveBays, c.HotSwap, c.Watts),
-        Motherboard b => new BoardData(b.Name, b.PriceEuro, b.ConditionPercent, b.FormFactor, b.Socket, b.Memory, b.CpuSockets, b.RamSlots, b.OnboardNicGbit, b.Watts),
-        Cpu c => new CpuData(c.Name, c.PriceEuro, c.ConditionPercent, c.Socket, c.Cores, c.Watts),
-        Ram r => new RamData(r.Name, r.PriceEuro, r.ConditionPercent, r.Generation, r.SizeGb, r.Watts),
-        Drive d => new DriveData(d.Name, d.PriceEuro, d.ConditionPercent, d.SizeGb, d.Watts),
-        PowerSupply p => new PsuData(p.Name, p.PriceEuro, p.ConditionPercent, p.CapacityWatts),
-        NetworkCard n => new NicData(n.Name, n.PriceEuro, n.ConditionPercent, n.Gbit, n.Watts),
+        Chassis c => new ChassisData(c.Name, c.PriceEuro, c.Condition, c.MaxBoard, c.DriveBays, c.HotSwap, c.Watts),
+        Motherboard b => new BoardData(b.Name, b.PriceEuro, b.Condition, b.FormFactor, b.Socket, b.Memory, b.CpuSockets, b.RamSlots, b.OnboardNicGbit, b.Watts),
+        Cpu c => new CpuData(c.Name, c.PriceEuro, c.Condition, c.Socket, c.Cores, c.Watts),
+        Ram r => new RamData(r.Name, r.PriceEuro, r.Condition, r.Generation, r.SizeGb, r.Watts),
+        Drive d => new DriveData(d.Name, d.PriceEuro, d.Condition, d.SizeGb, d.Watts, d.Ssd),
+        PowerSupply p => new PsuData(p.Name, p.PriceEuro, p.Condition, p.CapacityWatts),
+        NetworkCard n => new NicData(n.Name, n.PriceEuro, n.Condition, n.Gbit, n.Watts),
         _ => throw new InvalidOperationException($"Unbekannter Teiltyp {part.GetType().Name}"),
-    };
+    })) with { Broken = part.IsBroken };
 
-    private static Part FromData(PartData data) => data switch
+    private static Part FromData(PartData data)
     {
-        ChassisData c => new Chassis(c.Name, c.Price, c.MaxBoard, c.DriveBays, c.HotSwap, c.Watts, c.Condition),
-        BoardData b => new Motherboard(b.Name, b.Price, b.FormFactor, b.Socket, b.Memory, b.CpuSockets, b.RamSlots, b.OnboardNicGbit, b.Watts, b.Condition),
-        CpuData c => new Cpu(c.Name, c.Price, c.Socket, c.Cores, c.Watts, c.Condition),
-        RamData r => new Ram(r.Name, r.Price, r.Generation, r.SizeGb, r.Watts, r.Condition),
-        DriveData d => new Drive(d.Name, d.Price, d.SizeGb, d.Watts, d.Condition),
-        PsuData p => new PowerSupply(p.Name, p.Price, p.CapacityWatts, p.Condition),
-        NicData n => new NetworkCard(n.Name, n.Price, n.Gbit, n.Watts, n.Condition),
-        _ => throw new InvalidDataException("Unbekannter Teiltyp im Spielstand."),
-    };
+        Part part = data switch
+        {
+            ChassisData c => new Chassis(c.Name, c.Price, c.MaxBoard, c.DriveBays, c.HotSwap, c.Watts),
+            BoardData b => new Motherboard(b.Name, b.Price, b.FormFactor, b.Socket, b.Memory, b.CpuSockets, b.RamSlots, b.OnboardNicGbit, b.Watts),
+            CpuData c => new Cpu(c.Name, c.Price, c.Socket, c.Cores, c.Watts),
+            RamData r => new Ram(r.Name, r.Price, r.Generation, r.SizeGb, r.Watts),
+            DriveData d => new Drive(d.Name, d.Price, d.SizeGb, d.Watts, ssd: d.Ssd),
+            PsuData p => new PowerSupply(p.Name, p.Price, p.CapacityWatts),
+            NicData n => new NetworkCard(n.Name, n.Price, n.Gbit, n.Watts),
+            _ => throw new InvalidDataException("Unbekannter Teiltyp im Spielstand."),
+        };
+        part.Condition = data.Condition;
+        if (data.Broken) part.Break();
+        return part;
+    }
+
 }

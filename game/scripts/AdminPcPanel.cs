@@ -5,7 +5,7 @@ using RackRise.Sim.Parts;
 
 namespace RackRise.Client;
 
-/// <summary>Admin-PC: Konsole, Postfach (Kunden), Server-Übersicht mit Klick-Weg (D-002) und Bitbasar (Gebrauchtmarkt).</summary>
+/// <summary>Admin-PC: Konsole, Postfach (Kunden), Server-Übersicht mit Klick-Weg (D-002), Bitbasar (Gebrauchtmarkt) und Wachhund (Monitoring).</summary>
 public partial class AdminPcPanel : Control
 {
     private readonly Sim.Game _game;
@@ -18,6 +18,7 @@ public partial class AdminPcPanel : Control
     private VBoxContainer _mail = null!;
     private VBoxContainer _servers = null!;
     private VBoxContainer _market = null!;
+    private VBoxContainer _watchdog = null!;
     private int _shownMarketVersion = -1;
     private int _shownReputation = -1;
     private Label _message = null!;
@@ -70,6 +71,12 @@ public partial class AdminPcPanel : Control
         marketScroll.Name = "Bitbasar";
         _tabs.AddChild(marketScroll);
 
+        // Wachhund
+        _watchdog = new VBoxContainer();
+        var watchScroll = Ui.Scroll(_watchdog);
+        watchScroll.Name = "Wachhund";
+        _tabs.AddChild(watchScroll);
+
         _message = Ui.Label("");
         content.AddChild(_message);
 
@@ -97,6 +104,7 @@ public partial class AdminPcPanel : Control
             _refreshTimer = 0.5;
             RefreshMail();
             RefreshServers();
+            RefreshWatchdog();
         }
     }
 
@@ -105,6 +113,7 @@ public partial class AdminPcPanel : Control
         _shownLogLines = -1;
         RefreshMail();
         RefreshServers();
+        RefreshWatchdog();
     }
 
     private void Submit(string text)
@@ -150,10 +159,10 @@ public partial class AdminPcPanel : Control
         var last = words[^1];
         IEnumerable<string> candidates = words.Length == 1
             ? ["help", "man", "ssh", "exit", "ls", "cd", "cat", "install-os", "apt", "systemctl", "top", "df", "free", "lsblk",
-               "smartctl", "ip", "ping", "journalctl", "reboot", "shutdown"]
+               "smartctl", "mdadm", "ip", "ping", "journalctl", "reboot", "shutdown"]
             : _game.Servers.Select(s => s.Name)
                 .Concat(Sim.Console.Terminal.KnownPackages)
-                .Concat(["install", "status", "start", "stop", "restart", "/dev/sda", "/dev/sdb", "/var/log", "/etc"]);
+                .Concat(["install", "status", "start", "stop", "restart", "/dev/sda", "/dev/sdb", "/dev/sdc", "/dev/sdd", "/dev/md0", "--add", "--detail", "/var/log", "/etc"]);
         var matches = candidates.Where(c => c.StartsWith(last, StringComparison.OrdinalIgnoreCase)).Distinct().ToList();
         if (matches.Count != 1) return text;
         words[^1] = matches[0];
@@ -273,12 +282,19 @@ public partial class AdminPcPanel : Control
             _market.AddChild(Ui.Label($"Die Blechbude (Neuware) verkauft erst ab Ruf {Sim.Tuning.ReputationDealer} an dich. Dein Ruf: {_game.Reputation.Value}.", Ui.Muted));
 
         _market.AddChild(new HSeparator());
-        _market.AddChild(Ui.Label("Aus dem Lager verkaufen (50 % vom Grundpreis × Zustand)", Ui.Muted));
+        _market.AddChild(Ui.Button($"Druckluftspray kaufen · {Ui.Euro(Sim.Tuning.DustSprayEuro)} (im Lager: {_game.DustSprays})",
+            () => { Report(_game.BuyDustSpray(), "Druckluftspray gekauft. Entstauben geht an der Werkbank, Server aus."); RefreshMarket(); }));
+
+        _market.AddChild(new HSeparator());
+        _market.AddChild(Ui.Label("Aus dem Lager verkaufen (50 % vom Grundpreis × Zustand) · Kaputtes zum Wertstoffhof", Ui.Muted));
         foreach (var part in _game.Inventory.ToList())
         {
             var p = part;
-            _market.AddChild(Ui.Button($"{p.Name} · Zustand {p.ConditionPercent} % · verkaufen für {Ui.Euro(Sim.Game.SellPrice(p))}",
-                () => Report(_game.Sell(p), $"{p.Name} verkauft.")));
+            _market.AddChild(p.IsBroken
+                ? Ui.Button($"{p.Name} · KAPUTT · zum Wertstoffhof für {Ui.Euro(Sim.Tuning.DisposalEuro)}",
+                    () => Report(_game.Dispose(p), $"{p.Name} ist entsorgt. Ruhe in Frieden."))
+                : Ui.Button($"{p.Name} · Zustand {p.ConditionPercent} % · verkaufen für {Ui.Euro(Sim.Game.SellPrice(p))}",
+                    () => Report(_game.Sell(p), $"{p.Name} verkauft.")));
         }
         if (_game.Inventory.Count == 0) _market.AddChild(Ui.Label("Das Lager ist leer.", Ui.Muted));
     }
@@ -305,13 +321,85 @@ public partial class AdminPcPanel : Control
             var s = server;
             var state = !s.IsPoweredOn ? "aus" : s.IsBooting ? "startet neu …" : !s.OsInstalled ? "an, kein System" : "läuft";
             if (s.Job is { } job) state += $" · {job.Description} {(job.Progress * 100):0} %";
+            if (s.IsDegraded) state += " · RAID DEGRADED";
+            if (s.HasBrokenPart) state += " · Kaputt: " + string.Join(", ", s.Parts.Where(p => p.IsBroken).Select(p => p.Name));
             var row = new HBoxContainer();
             row.AddChild(Ui.Label($"{s.Name} ({_game.AddressOf(s)}) · {state}", wrap: false));
             row.AddChild(Ui.Button("System installieren", () => Click(s, "install-os"), s.IsPoweredOn && !s.OsInstalled && s.Job is null));
             row.AddChild(Ui.Button("Neustart", () => Click(s, "reboot"), s.IsUp));
+            if (s.IsUp && !Sim.Game.IsMonitored(s))
+                row.AddChild(Ui.Button("Wachhund-Exporter", () => Click(s, "apt install " + Sim.Tuning.MonitoringPackage), s.Job is null));
+            var unsynced = s.Drives.Select((d, i) => (d, i)).FirstOrDefault(x => !x.d.IsBroken && !s.IsDriveSynced(x.d));
+            if (s.IsUp && s.IsDegraded && unsynced.d is not null)
+                row.AddChild(Ui.Button("RAID reparieren", () => Click(s, $"mdadm --add /dev/md0 /dev/sd{(char)('a' + unsynced.i)}"), s.Job is null));
             _servers.AddChild(row);
         }
         _servers.AddChild(Ui.Label("Knöpfe tippen den Befehl für dich in die Konsole, brauchen aber doppelt so lange. Selbst tippen ist schneller!", Ui.Muted));
+    }
+
+    /// <summary>Wachhund: Kachel pro überwachtem Server und Alarmliste (docs/features/monitoring/design.md).</summary>
+    private void RefreshWatchdog()
+    {
+        Ui.Clear(_watchdog);
+        var monitored = _game.Servers.Where(Sim.Game.IsMonitored).ToList();
+        _watchdog.AddChild(Ui.Label($"Wachhund · {monitored.Count} von {_game.Servers.Count} Servern überwacht · " +
+            $"Gesamtverbrauch {_game.Servers.Where(s => s.IsPoweredOn).Sum(s => s.LoadWatts)} W", Ui.Muted));
+        if (monitored.Count == 0)
+            _watchdog.AddChild(Ui.Label("Noch kein Server meldet sich. Auf jedem Server: apt install node-exporter. Ohne Wachhund keine Alarme, nur wütende Kundenmails.", Ui.Muted));
+
+        var grid = new GridContainer { Columns = 3 };
+        grid.AddThemeConstantOverride("h_separation", 10);
+        grid.AddThemeConstantOverride("v_separation", 10);
+        foreach (var server in monitored) grid.AddChild(Tile(server));
+        _watchdog.AddChild(grid);
+
+        _watchdog.AddChild(new HSeparator());
+        var header = new HBoxContainer();
+        var open = _game.Alerts.Count(a => !a.Acknowledged);
+        header.AddChild(Ui.Label($"Alarme · {open} offen", Ui.Muted, wrap: false));
+        header.AddChild(Ui.Button("Alle quittieren", () => { _game.AcknowledgeAll(); RefreshWatchdog(); }, open > 0));
+        _watchdog.AddChild(header);
+        foreach (var alert in _game.Alerts.Reverse().Take(20))
+        {
+            var a = alert;
+            var row = new HBoxContainer();
+            row.AddChild(Ui.Label($"Tag {a.Day} · {a.Text}", a.Acknowledged ? Ui.Muted : Ui.Bad, wrap: false));
+            if (!a.Acknowledged) row.AddChild(Ui.Button("Quittieren", () => { _game.Acknowledge(a); RefreshWatchdog(); }));
+            _watchdog.AddChild(row);
+        }
+        if (_game.Alerts.Count == 0) _watchdog.AddChild(Ui.Label("Alles ruhig. Verdächtig ruhig.", Ui.Muted));
+    }
+
+    private Control Tile(Sim.Servers.Server s)
+    {
+        var status = Sim.Game.MonitoringStatus(s);
+        var color = status switch
+        {
+            "OK" => Ui.Good,
+            "DEGRADED" or "BOOTET" => new Color(1f, 0.8f, 0.35f),
+            "NO DATA" => Ui.Muted,
+            _ => Ui.Bad,
+        };
+        var panel = new PanelContainer { CustomMinimumSize = new Vector2(300, 0) };
+        var box = new VBoxContainer();
+        panel.AddChild(box);
+        var title = Ui.Label($"{s.Name} · {status}", color, wrap: false);
+        title.AddThemeFontSizeOverride("font_size", 18);
+        box.AddChild(title);
+
+        if (Sim.Game.HasMonitoringData(s))
+        {
+            var worst = s.Drives.Count == 0 ? 0 : s.Drives.Min(d => d.ConditionPercent);
+            box.AddChild(Ui.Label(
+                $"CPU {_game.CpuLoadPercent(s):0} % · RAM {s.RamGb - _game.FreeRamGb(s)}/{s.RamGb} GB\n" +
+                $"Platte {s.StorageGb - _game.FreeStorageGb(s)}/{s.StorageGb} GB · schlechteste {worst} %\n" +
+                $"Verbrauch {s.LoadWatts} W", wrap: false));
+        }
+        else if (status == "NO DATA")
+            box.AddChild(Ui.Label("Exporter läuft nicht.\nTipp: systemctl start node-exporter", Ui.Muted, wrap: false));
+        else
+            box.AddChild(Ui.Label(status == "DOWN" ? "Keine Antwort. Ist er aus oder kaputt?" : "Startet gerade …", Ui.Muted, wrap: false));
+        return panel;
     }
 
     private void Click(Sim.Servers.Server server, string command)
