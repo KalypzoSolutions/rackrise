@@ -8,3 +8,7 @@
 - Aufgaben für den Start: [docs/AUFGABEN.md](docs/AUFGABEN.md)
 
 Geplante Technik: Godot 4 + C# (noch nicht final, siehe D-001 im GDD).
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE).
