@@ -16,6 +16,14 @@ public sealed class GameClock
     /// <summary>Vergangene Spieltage seit Spielstart als Kommazahl (für Fristen).</summary>
     public double TotalDays => Day - 1 + _secondsIntoDay / Tuning.RealSecondsPerDay;
 
+    internal double SecondsIntoDay => _secondsIntoDay;
+
+    internal void Restore(int day, double secondsIntoDay)
+    {
+        Day = Math.Max(1, day);
+        _secondsIntoDay = Math.Clamp(secondsIntoDay, 0, Tuning.RealSecondsPerDay);
+    }
+
     public double SecondsUntilNextDay => Tuning.RealSecondsPerDay - _secondsIntoDay;
 
     public event Action<int>? DayStarted;

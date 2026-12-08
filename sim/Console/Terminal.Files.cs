@@ -16,6 +16,12 @@ public sealed partial class Terminal
 
     private string CwdFor(Server? target) => ReferenceEquals(target, Session) ? Cwd : HomeOf(target);
 
+    internal void Restore(Server? session, string cwd)
+    {
+        Session = session;
+        Cwd = cwd;
+    }
+
     private void CloseSession()
     {
         Session = null;

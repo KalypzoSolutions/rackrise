@@ -2,7 +2,9 @@
 
 **Stand:** 2026-12-08 · Konzept: [GDD](GDD.md) · Teile-Regeln: [Server-Zusammenbau](features/server-assembly/design.md) · Aufgaben: [AUFGABEN](AUFGABEN.md)
 
-Alles mit `[ANNAHME]` ist eine erfundene Zahl oder Festlegung, die der Nutzer noch bestätigen soll. Bis dahin gilt sie als verbindlich.
+**Geliefert:** 2026-12-08 auf Branch `feature/3d-modelle` (Skripte in `tools/blender/`; Vorschaubilder erzeugt das Skript lokal in `docs/model-previews/`, sie liegen nicht im Repo), im Spiel eingebaut über `game/scripts/Models.cs`.
+
+Alles mit `[ANNAHME]` war eine erfundene Zahl oder Festlegung. **Am 2026-12-08 von Ludo bestätigt: alle Annahmen gelten.** Ändert sich etwas, die Stelle hier anpassen.
 
 ## 1. Ziel und Kontext
 - RackRise ist ein 3D-Datacenter-Simulator in Godot 4.7 (.NET). Man startet in einer Garage, schraubt Server aus Gebrauchtteilen zusammen und vermietet sie an Kunden.
@@ -465,7 +467,7 @@ Positionen aus `game/scripts/Main.cs`: Werkbank-Mitte (−1,5 / 0 / −2,5), Reg
   - `tools/blender/build_all.py`: baut alles neu.
   - Keine Zufallswerte ohne festen Seed.
 - **Parallel arbeiten:** Erst `common.py` fertig machen, dann können Modelle parallel entstehen. Gehäuse (1) und Board (2) vor den Slot-Tests der Teile 3–6 bauen.
-- **Vorschaubilder (optional):** je Modell ein PNG `docs/model-previews/<name>.png`, 3/4-Ansicht von vorn rechts oben, neutraler grauer Hintergrund, Workbench- oder EEVEE-Render. Für Gehäuse zusätzlich ein Bild mit allen eingesetzten Teilen.
+- **Vorschaubilder (optional, nicht ins Repo):** je Modell ein PNG `docs/model-previews/<name>.png` (steht in `.gitignore`), 3/4-Ansicht von vorn rechts oben, neutraler grauer Hintergrund, Workbench- oder EEVEE-Render. Für Gehäuse zusätzlich ein Bild mit allen eingesetzten Teilen.
 - **Nicht tun:** keine Änderungen an `sim/`, `game/scripts/` oder den Docs außer dieser Liste bei Abweichungen. Keine Commits und kein Push ohne Rückfrage beim Nutzer (Commits als `Ludo <dev.ludoo@gmail.com>`, ohne KI-Attribution).
 - **Abweichungen:** Muss ein Maß, eine Slot-Position oder ein Name abweichen, hier im Dokument anpassen und als `[GEÄNDERT]` markieren. Slot-Namen und Achsen nie ohne Rückfrage ändern.
 - **Godot-Seite** (nicht Aufgabe des Modell-Agenten): Umriss-Shader, Toon-Shading, Kollision, Einbinden der Modelle in `Main.cs`.

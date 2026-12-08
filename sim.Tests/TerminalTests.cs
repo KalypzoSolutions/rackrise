@@ -158,7 +158,8 @@ public class TerminalTests
         game.Provision(game.AcceptInquiry(game.Inquiries.Single()), server);
 
         var output = game.Terminal.Execute("top");
-        Assert.Contains("1/4 cores allocated (25 %)", output);
+        Assert.Contains("CPU load: 15 %", output); // 1 Kern × 60 % ÷ 4 Kerne
+        Assert.Contains("1/4 cores allocated", output);
         Assert.Contains("Lena", output);
     }
 }

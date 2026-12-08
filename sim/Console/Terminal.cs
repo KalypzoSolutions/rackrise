@@ -159,9 +159,8 @@ public sealed partial class Terminal(Game game)
         var mirror = args.Contains("--raid1");
         if (mirror && server.Drives.Count < 2) return "RAID 1 braucht mindestens 2 Platten.";
 
-        var mode = mirror ? StorageMode.Mirror : StorageMode.Single;
         var seconds = Tuning.InstallOsSeconds * factor;
-        var started = game.StartJob(server, "System wird installiert", seconds, () => server.CompleteOsInstall(mode));
+        var started = game.StartJob(server, JobKind.InstallOs, mirror ? "raid1" : "single", seconds);
         if (!started.Ok) return LockMessage(started);
 
         return $"Installing system on {server.Name} ({(mirror ? "RAID 1" : "single disks")}) ... ca. {seconds.ToString("0", En)} s";
@@ -177,7 +176,7 @@ public sealed partial class Terminal(Game game)
         if (server.IsServiceInstalled(package)) return $"{package} is already the newest version.";
 
         var seconds = Tuning.AptInstallSeconds * factor;
-        var started = game.StartJob(server, $"{package} wird installiert", seconds, () => server.CompletePackageInstall(package));
+        var started = game.StartJob(server, JobKind.InstallPackage, package, seconds);
         if (!started.Ok) return LockMessage(started);
         return $"Setting up {package} ... ca. {seconds.ToString("0", En)} s";
     }
@@ -217,10 +216,12 @@ public sealed partial class Terminal(Game game)
     private string Top(Server server)
     {
         var allocated = game.AllocatedCores(server);
-        var load = server.Cores == 0 ? 0 : allocated / server.Cores * 100;
+        var load = game.CpuLoadPercent(server);
         var sb = new StringBuilder();
         sb.AppendLine($"{server.Name}: {server.Cores} cores, {server.RamGb} GB RAM, {server.StorageGb} GB disk, {server.LoadWatts} W");
-        sb.AppendLine($"CPU: {allocated.ToString("0.#", En)}/{server.Cores} cores allocated ({load.ToString("0", En)} %)");
+        sb.AppendLine($"CPU load: {load.ToString("0", En)} %   ({allocated.ToString("0.#", En)}/{server.Cores} cores allocated)");
+        if (load > Tuning.OverloadThresholdPercent)
+            sb.AppendLine($"WARNING: overloaded! Customers only get {(game.AvailabilityFactor(server) * 100).ToString("0", En)} % of their uptime.");
         sb.AppendLine($"RAM: {server.RamGb - game.FreeRamGb(server)}/{server.RamGb} GB   Disk: {server.StorageGb - game.FreeStorageGb(server)}/{server.StorageGb} GB");
         if (server.Job is { } job) sb.AppendLine($"Job: {job.Description} ({(job.Progress * 100).ToString("0", En)} %)");
         var contracts = game.ContractsOn(server).ToList();

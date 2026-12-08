@@ -2,24 +2,47 @@ using RackRise.Sim.Servers;
 
 namespace RackRise.Sim.Customers;
 
-public enum ContractStatus { WaitingForProvisioning, Active, Cancelled }
+public enum ContractStatus { WaitingForProvisioning, Active, Cancelled, Ended }
 
 /// <summary>Ein angenommener Kundenauftrag.</summary>
-public sealed class Contract(string customerName, Product product, double acceptedAtDay)
+public sealed class Contract(string customerName, Product product, double acceptedAtDay, int durationWeeks = Tuning.DefaultContractWeeks)
 {
     public string CustomerName { get; } = customerName;
     public Product Product { get; } = product;
     public double AcceptedAtDay { get; } = acceptedAtDay;
+
+    /// <summary>Laufzeit in Spielwochen ab Bereitstellung (Regel 11).</summary>
+    public int DurationWeeks { get; } = durationWeeks;
+
     public ContractStatus Status { get; internal set; } = ContractStatus.WaitingForProvisioning;
     public Server? Server { get; internal set; }
     public string? CancelReason { get; internal set; }
 
+    /// <summary>Preis pro Woche. Bei dedizierten Servern erst bei der Bereitstellung fest.</summary>
+    public decimal WeeklyPriceEuro { get; internal set; } = product.WeeklyPriceEuro;
+
+    /// <summary>Beginn der laufenden Laufzeit (Spieltage); null = noch nicht bereitgestellt.</summary>
+    public double? TermStartDay { get; internal set; }
+
+    public double? TermEndDay => TermStartDay + DurationWeeks * Tuning.DaysPerWeek;
+
+    /// <summary>Wie oft der Kunde schon verlängert hat.</summary>
+    public int Renewals { get; internal set; }
+
     /// <summary>Verstöße gegen das SLA in Folge.</summary>
     public int SlaMissesInARow { get; internal set; }
+
+    /// <summary>Irgendein SLA-Verstoß in der laufenden Laufzeit (für die Verlängerung).</summary>
+    public bool SlaMissedThisTerm { get; internal set; }
 
     // Messung für die laufende Woche
     internal double ActiveSecondsThisWeek;
     internal double UpSecondsThisWeek;
+
+    /// <summary>Echtzeit-Sekunden seit dem letzten Mal, als der Dienst lief.</summary>
+    internal double OfflineSeconds;
+    /// <summary>Für den laufenden Ausfall wurde schon eine Beschwerde geschickt.</summary>
+    public bool ComplaintSent { get; internal set; }
 
     /// <summary>Dienst läuft so, wie der Kunde ihn braucht.</summary>
     public bool IsServed =>
@@ -27,4 +50,13 @@ public sealed class Contract(string customerName, Product product, double accept
 }
 
 /// <summary>Eine Anfrage im Postfach, noch nicht angenommen.</summary>
-public sealed record Inquiry(string CustomerName, Product Product, string Message);
+/// <param name="ExpiresAtDay">Verfällt zu diesem Zeitpunkt (Spieltage); null = verfällt nie (Lena).</param>
+public sealed record Inquiry(
+    string CustomerName,
+    Product Product,
+    string Message,
+    int DurationWeeks = Tuning.DefaultContractWeeks,
+    double? ExpiresAtDay = null);
+
+/// <summary>Eine Mail im Postfach, die keine Anfrage ist (Beschwerde, Dank, Kündigung).</summary>
+public sealed record Mail(string From, string Subject, string Body, int Day);

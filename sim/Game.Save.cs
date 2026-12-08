@@ -1,0 +1,152 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using RackRise.Sim.Customers;
+using RackRise.Sim.Economy;
+using RackRise.Sim.Parts;
+using RackRise.Sim.Save;
+using RackRise.Sim.Servers;
+
+namespace RackRise.Sim;
+
+/// <summary>Speichern und Laden des kompletten Spielstands als JSON.</summary>
+public sealed partial class Game
+{
+    /// <summary>So viele Konsolen-Zeilen kommen in den Spielstand.</summary>
+    public const int SavedLogLines = 300;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    public string ToSaveJson() => JsonSerializer.Serialize(ToSaveData(), JsonOptions);
+
+    /// <summary>Lädt einen Spielstand. Wirft <see cref="InvalidDataException"/> bei kaputten oder fremden Ständen.</summary>
+    public static Game FromSaveJson(string json)
+    {
+        SaveData? data;
+        try
+        {
+            data = JsonSerializer.Deserialize<SaveData>(json, JsonOptions);
+        }
+        catch (JsonException e)
+        {
+            throw new InvalidDataException("Spielstand ist beschädigt.", e);
+        }
+
+        if (data is null) throw new InvalidDataException("Spielstand ist leer.");
+        if (data.Version < SaveData.OldestSupportedVersion || data.Version > SaveData.CurrentVersion)
+            throw new InvalidDataException($"Spielstand-Version {data.Version} wird nicht unterstützt (erwartet {SaveData.OldestSupportedVersion}–{SaveData.CurrentVersion}).");
+        return FromSaveData(data);
+    }
+
+    private SaveData ToSaveData() => new(
+        SaveData.CurrentVersion,
+        Clock.Day,
+        Clock.SecondsIntoDay,
+        Wallet.Balance,
+        Reputation.Value,
+        _electricityThisWeek,
+        Inventory.Select(ToData).ToList(),
+        _servers.Select(s => new ServerData(
+            s.Name,
+            s.Parts.Select(ToData).ToList(),
+            s.IsPoweredOn,
+            s.OsInstalled,
+            s.StorageMode,
+            s.InstalledServices.Order().ToList(),
+            s.RunningServices.Order().ToList(),
+            s.BootRemainingSeconds,
+            s.Job is { } j ? new JobData(j.Kind, j.Argument, j.TotalSeconds, j.RemainingSeconds) : null)).ToList(),
+        _contracts.Select(c => new ContractData(
+            c.CustomerName, c.Product.Name, c.AcceptedAtDay, c.Status, c.Server?.Name, c.CancelReason,
+            c.SlaMissesInARow, c.ActiveSecondsThisWeek, c.UpSecondsThisWeek,
+            c.DurationWeeks, c.WeeklyPriceEuro, c.TermStartDay, c.Renewals, c.SlaMissedThisTerm, c.OfflineSeconds, c.ComplaintSent)).ToList(),
+        _inquiries.Select(i => new InquiryData(i.CustomerName, i.Product.Name, i.Message, i.DurationWeeks, i.ExpiresAtDay)).ToList(),
+        new TerminalData(Terminal.Session?.Name, Terminal.Cwd, Terminal.Log.TakeLast(SavedLogLines).ToList()),
+        LastStatement is { } st
+            ? new StatementData(st.Week, st.Income, st.SlaCredits, st.Electricity, st.ReputationChange, st.CancelledCustomers.ToList())
+            : null,
+        Random.State,
+        _mails.Select(m => new MailData(m.From, m.Subject, m.Body, m.Day)).ToList());
+
+    private static Game FromSaveData(SaveData data)
+    {
+        // Version 1 hatte noch keinen Zufall: neu starten.
+        var game = new Game(data.Balance, data.RandomState == 0 ? null : new GameRandom(data.RandomState));
+        game.Clock.Restore(data.Day, data.SecondsIntoDay);
+        game.Reputation.Restore(data.Reputation);
+        game._electricityThisWeek = data.ElectricityThisWeek;
+        game.Inventory.AddRange(data.Inventory.Select(FromData));
+
+        foreach (var sd in data.Servers)
+        {
+            var server = game.AddServer(sd.Name);
+            foreach (var part in sd.Parts.Select(FromData))
+            {
+                var result = server.TryInstall(part);
+                if (!result.Ok) throw new InvalidDataException($"Spielstand: {part.Name} passt nicht in {sd.Name}: {result.Reason}");
+            }
+            var job = sd.Job is { } j ? new ServerJob(j.Kind, j.Argument, j.TotalSeconds, j.RemainingSeconds) : null;
+            server.RestoreState(sd.PoweredOn, sd.OsInstalled, sd.StorageMode, sd.InstalledServices, sd.RunningServices, sd.BootRemainingSeconds, job);
+        }
+
+        foreach (var cd in data.Contracts)
+        {
+            var product = Product.ByName(cd.Product);
+            var contract = new Contract(cd.CustomerName, product, cd.AcceptedAtDay, cd.DurationWeeks > 0 ? cd.DurationWeeks : Tuning.DefaultContractWeeks)
+            {
+                WeeklyPriceEuro = cd.WeeklyPrice ?? product.WeeklyPriceEuro,
+                // Version 1: aktive Aufträge beginnen ihre Laufzeit beim Laden.
+                TermStartDay = cd.TermStartDay ?? (cd.Status == ContractStatus.Active ? game.Clock.TotalDays : null),
+                Renewals = cd.Renewals,
+                SlaMissedThisTerm = cd.SlaMissedThisTerm,
+                OfflineSeconds = cd.OfflineSeconds,
+                ComplaintSent = cd.ComplaintSent,
+                Status = cd.Status,
+                Server = cd.Server is null ? null : game.FindServer(cd.Server) ?? throw new InvalidDataException($"Spielstand: Server {cd.Server} fehlt."),
+                CancelReason = cd.CancelReason,
+                SlaMissesInARow = cd.SlaMissesInARow,
+                ActiveSecondsThisWeek = cd.ActiveSecondsThisWeek,
+                UpSecondsThisWeek = cd.UpSecondsThisWeek,
+            };
+            game._contracts.Add(contract);
+        }
+
+        game._inquiries.AddRange(data.Inquiries.Select(i => new Inquiry(
+            i.CustomerName, Product.ByName(i.Product), i.Message,
+            i.DurationWeeks > 0 ? i.DurationWeeks : Tuning.DefaultContractWeeks, i.ExpiresAtDay)));
+        game._mails.AddRange((data.Mails ?? []).Select(m => new Mail(m.From, m.Subject, m.Body, m.Day)));
+        game.Terminal.Log.AddRange(data.Terminal.Log);
+        game.Terminal.Restore(data.Terminal.Session is null ? null : game.FindServer(data.Terminal.Session), data.Terminal.Cwd);
+
+        if (data.LastStatement is { } st)
+            game.LastStatement = new WeeklyStatement(st.Week, st.Income, st.SlaCredits, st.Electricity, st.ReputationChange, st.CancelledCustomers);
+        return game;
+    }
+
+    private static PartData ToData(Part part) => part switch
+    {
+        Chassis c => new ChassisData(c.Name, c.PriceEuro, c.ConditionPercent, c.MaxBoard, c.DriveBays, c.HotSwap, c.Watts),
+        Motherboard b => new BoardData(b.Name, b.PriceEuro, b.ConditionPercent, b.FormFactor, b.Socket, b.Memory, b.CpuSockets, b.RamSlots, b.OnboardNicGbit, b.Watts),
+        Cpu c => new CpuData(c.Name, c.PriceEuro, c.ConditionPercent, c.Socket, c.Cores, c.Watts),
+        Ram r => new RamData(r.Name, r.PriceEuro, r.ConditionPercent, r.Generation, r.SizeGb, r.Watts),
+        Drive d => new DriveData(d.Name, d.PriceEuro, d.ConditionPercent, d.SizeGb, d.Watts),
+        PowerSupply p => new PsuData(p.Name, p.PriceEuro, p.ConditionPercent, p.CapacityWatts),
+        NetworkCard n => new NicData(n.Name, n.PriceEuro, n.ConditionPercent, n.Gbit, n.Watts),
+        _ => throw new InvalidOperationException($"Unbekannter Teiltyp {part.GetType().Name}"),
+    };
+
+    private static Part FromData(PartData data) => data switch
+    {
+        ChassisData c => new Chassis(c.Name, c.Price, c.MaxBoard, c.DriveBays, c.HotSwap, c.Watts, c.Condition),
+        BoardData b => new Motherboard(b.Name, b.Price, b.FormFactor, b.Socket, b.Memory, b.CpuSockets, b.RamSlots, b.OnboardNicGbit, b.Watts, b.Condition),
+        CpuData c => new Cpu(c.Name, c.Price, c.Socket, c.Cores, c.Watts, c.Condition),
+        RamData r => new Ram(r.Name, r.Price, r.Generation, r.SizeGb, r.Watts, r.Condition),
+        DriveData d => new Drive(d.Name, d.Price, d.SizeGb, d.Watts, d.Condition),
+        PsuData p => new PowerSupply(p.Name, p.Price, p.CapacityWatts, p.Condition),
+        NicData n => new NetworkCard(n.Name, n.Price, n.Gbit, n.Watts, n.Condition),
+        _ => throw new InvalidDataException("Unbekannter Teiltyp im Spielstand."),
+    };
+}

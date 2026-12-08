@@ -17,6 +17,8 @@ public sealed class Wallet(decimal startBalance)
         return true;
     }
 
+    internal void Restore(decimal balance) => Balance = balance;
+
     public void Earn(decimal amount)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(amount);

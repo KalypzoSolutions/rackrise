@@ -1,19 +1,28 @@
 namespace RackRise.Sim.Servers;
 
-/// <summary>Arbeit, die auf einem Server Zeit braucht (OS-Installation, Paket-Installation).</summary>
-public sealed class ServerJob(string description, double seconds, Action onComplete)
+public enum JobKind { InstallOs, InstallPackage }
+
+/// <summary>
+/// Arbeit, die auf einem Server Zeit braucht. Bewusst ohne Callback, damit sie sich speichern lässt;
+/// was am Ende passiert, entscheidet <see cref="Game"/> anhand von <see cref="Kind"/>.
+/// </summary>
+public sealed class ServerJob(JobKind kind, string? argument, double totalSeconds, double? remainingSeconds = null)
 {
-    public string Description { get; } = description;
-    public double TotalSeconds { get; } = seconds;
-    public double RemainingSeconds { get; private set; } = seconds;
+    public JobKind Kind { get; } = kind;
+
+    /// <summary>InstallOs: "raid1" oder "single"; InstallPackage: Paketname.</summary>
+    public string? Argument { get; } = argument;
+
+    public double TotalSeconds { get; } = totalSeconds;
+    public double RemainingSeconds { get; private set; } = remainingSeconds ?? totalSeconds;
     public double Progress => 1 - RemainingSeconds / TotalSeconds;
 
-    /// <summary>Gibt true zurück, wenn der Job in diesem Schritt fertig wurde.</summary>
-    internal bool Advance(double seconds)
+    public string Description => Kind switch
     {
-        RemainingSeconds -= seconds;
-        if (RemainingSeconds > 0) return false;
-        onComplete();
-        return true;
-    }
+        JobKind.InstallOs => "System wird installiert",
+        _ => $"{Argument} wird installiert",
+    };
+
+    /// <summary>Gibt true zurück, wenn der Job in diesem Schritt fertig wurde.</summary>
+    internal bool Advance(double seconds) => (RemainingSeconds -= seconds) <= 0;
 }
