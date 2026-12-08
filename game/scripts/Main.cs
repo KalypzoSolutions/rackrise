@@ -5,7 +5,7 @@ namespace RackRise.Client;
 
 /// <summary>
 /// Die Garage mit den 3D-Modellen aus docs/MODELLE.md (Greybox, falls Modelle fehlen). Die Szene wird komplett per Code aufgebaut (siehe CLAUDE.md).
-/// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|postfach|server|pause] [--look=…] [--demo] [--demo-bau].
+/// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|postfach|server|pause] [--look=…] [--licht=aus] [--demo] [--demo-bau].
 /// Mit --screenshot wird kein Spielstand gelesen oder geschrieben.
 /// </summary>
 public partial class Main : Node3D
@@ -30,6 +30,16 @@ public partial class Main : Node3D
     private Hud _hud = null!;
     private CanvasLayer _ui = null!;
     private Control? _openPanel;
+
+    // Licht: Schalter-Zustand ist nur Optik und wird nicht gespeichert.
+    private const float LampEnergy = 1.0f;
+    private const float FlickerSeconds = 1.2f;
+    private const string FlickerPattern = "100100110111"; // je 0,1 s: Neonröhre stottert sich an
+    private Node3D? _room;
+    private OmniLight3D _lamp = null!;
+    private SpotLight3D _workLamp = null!;
+    private bool _lampOn, _workLampOn;
+    private float _flickerLeft;
 
     private string? _screenshotPath;
     private int _framesUntilScreenshot = 30;
@@ -64,6 +74,11 @@ public partial class Main : Node3D
         _game.Update(delta);
         UpdateRack();
         UpdateWorkbenchModel();
+        if (_flickerLeft > 0)
+        {
+            _flickerLeft -= (float)delta;
+            ShowLamp(_flickerLeft <= 0 || FlickerPattern[Mathf.Clamp((int)((FlickerSeconds - _flickerLeft) * 10), 0, FlickerPattern.Length - 1)] == '1');
+        }
 
         if (_saveEnabled && (_autosaveTimer -= delta) <= 0)
         {
@@ -159,6 +174,8 @@ public partial class Main : Node3D
         "werkbank" => "[E] Werkbank: Server zusammenbauen",
         "admin" => "[E] Admin-PC: Konsole und Postfach",
         "regal" => "[E] Regal: Server-Übersicht",
+        "licht_tor" => "[E] Licht an/aus (Strom kostet, Dunkelheit auch)",
+        "licht_werkbank" => "[E] Werkbanklicht an/aus",
         _ => null,
     };
 
@@ -169,6 +186,8 @@ public partial class Main : Node3D
             OpenPauseMenu();
             return;
         }
+        if (target == "licht_tor") { SetLamp(!_lampOn); return; }
+        if (target == "licht_werkbank") { SetWorkLamp(!_workLampOn); return; }
         ClosePanel();
         Control panel;
         switch (target)
@@ -216,18 +235,17 @@ public partial class Main : Node3D
                 BackgroundColor = new Color(0.55f, 0.78f, 0.95f),
                 AmbientLightSource = Godot.Environment.AmbientSource.Color,
                 AmbientLightColor = new Color(0.75f, 0.72f, 0.7f),
-                AmbientLightEnergy = 0.55f,
+                AmbientLightEnergy = 0.3f, // niedrig, damit die Schalter etwas ausmachen; Tageslicht hält den Raum lesbar
                 TonemapMode = Godot.Environment.ToneMapper.Filmic,
                 GlowEnabled = true,
             },
         });
-        // Neonröhre an der Decke: Licht etwas darunter, damit die Decke nicht ausbrennt.
-        AddChild(new OmniLight3D { Position = new Vector3(0, 2.0f, 0), OmniRange = 7, OmniAttenuation = 0.8f, LightEnergy = 1.1f, ShadowEnabled = true, LightColor = new Color(1f, 0.96f, 0.88f) });
-
         // Kollision bleibt als unsichtbare Kästen, die Modelle sind nur Optik.
         var w = GarageSize;
         var room = Models.Spawn("garage/garage_room.glb", outline: false);
         if (room is not null) AddChild(room);
+        _room = room;
+        BuildLights();
         var hidden = room is not null;
         AddSolid("Boden", new Vector3(w.X, 0.1f, w.Z), new Vector3(0, -0.05f, 0), new Color(0.35f, 0.35f, 0.35f), visible: !hidden);
         AddSolid("Decke", new Vector3(w.X, 0.1f, w.Z), new Vector3(0, w.Y + 0.05f, 0), new Color(0.4f, 0.4f, 0.42f), visible: !hidden);
@@ -280,6 +298,84 @@ public partial class Main : Node3D
             Models.Attach(room, "anchor_coffee_corner", Models.Spawn("props/cable_pile.glb"))?.Translate(new Vector3(0.6f, 0, 0.4f));
         }
         if (room is null) AddBox("Bildschirm", new Vector3(0.48f, 0.32f, 0.01f), _adminPcPos + new Vector3(0, 0, 0.13f), new Color(0.15f, 0.45f, 0.3f));
+    }
+
+    /// <summary>Position eines Nodes im Raum-Modell; fehlt er (altes glb), gilt die Position aus dem Modell-Auftrag.</summary>
+    private Vector3 RoomPos(string node, Vector3 fallback) =>
+        _room is not null && Models.Find(_room, node) is { } n ? n.GlobalPosition : fallback;
+
+    /// <summary>
+    /// Drei Lichter, nur die Deckenlampe wirft Schatten. Ausgeschaltete Lichter sind unsichtbar und kosten nichts;
+    /// die Distanz-Ausblendung (relativ zur Kamera) spart Licht und Schatten, sobald der Spieler weit weg ist.
+    /// </summary>
+    private void BuildLights()
+    {
+        // Neonröhre: Licht etwas unter der Leuchte, damit die Decke nicht ausbrennt. Würfel-Schatten, weil
+        // Dual-Paraboloid an den großen Wandflächen verzerrt; in der ruhigen Garage wird die Schattenkarte kaum neu gezeichnet.
+        _lamp = new OmniLight3D
+        {
+            Position = RoomPos("lamp", new Vector3(0, 2.555f, 0)) + new Vector3(0, -0.45f, 0),
+            OmniRange = 7, OmniAttenuation = 0.8f, LightEnergy = LampEnergy, LightColor = new Color(0.9f, 0.96f, 1f),
+            ShadowEnabled = true, OmniShadowMode = OmniLight3D.ShadowMode.Cube, ShadowBias = 0.06f,
+            DistanceFadeEnabled = true, DistanceFadeBegin = 12, DistanceFadeShadow = 9, DistanceFadeLength = 4,
+        };
+        AddChild(_lamp);
+
+        // Pendel-LED-Leiste über der Werkbank: gerade nach unten.
+        _workLamp = new SpotLight3D
+        {
+            Transform = new Transform3D(Basis.LookingAt(Vector3.Down, Vector3.Forward), RoomPos("work_lamp", new Vector3(-1.5f, 2.25f, -2.35f)) + new Vector3(0, -0.05f, 0)),
+            SpotRange = 3f, SpotAngle = 50, SpotAttenuation = 0.7f, LightEnergy = 2f, LightColor = new Color(1f, 0.97f, 0.9f),
+            DistanceFadeEnabled = true, DistanceFadeBegin = 8, DistanceFadeLength = 3,
+        };
+        AddChild(_workLamp);
+
+        // Tageslicht durchs Fenster auf den Boden (dort liegt der Sonnenfleck), warm, ohne Schatten und Glanzlicht.
+        var window = RoomPos("window", new Vector3(2.94f, 2.0f, -0.6f)) + new Vector3(-0.15f, 0, 0);
+        AddChild(new SpotLight3D
+        {
+            Transform = new Transform3D(Basis.LookingAt(new Vector3(0.5f, 0, window.Z) - window), window),
+            SpotRange = 7, SpotAngle = 50, SpotAttenuation = 0.5f, LightEnergy = 1.6f, LightSpecular = 0, LightColor = new Color(1f, 0.9f, 0.72f),
+            DistanceFadeEnabled = true, DistanceFadeBegin = 10, DistanceFadeLength = 4,
+        });
+
+        // Schalter: unsichtbare Kästen etwas größer als das Modell, damit man sie mit dem Fadenkreuz trifft.
+        var size = new Vector3(0.28f, 0.3f, 0.3f); // tief genug, um aus der Wand herauszuragen
+        AddSolid("Lichtschalter Tor", size, RoomPos("light_switch_door", new Vector3(1.76f, 1.22f, 2.92f)), Colors.White, "licht_tor", visible: false);
+        AddSolid("Lichtschalter Werkbank", size, RoomPos("light_switch_bench", new Vector3(-0.6f, 1.1f, -2.98f)), Colors.White, "licht_werkbank", visible: false);
+
+        SetLamp(true, flicker: false);
+        SetWorkLamp(true);
+    }
+
+    private void SetLamp(bool on, bool flicker = true)
+    {
+        _lampOn = on;
+        _flickerLeft = on && flicker ? FlickerSeconds : 0;
+        ShowLamp(on && (!flicker || FlickerPattern[0] == '1'));
+        TiltRocker("light_switch_door_rocker", on);
+    }
+
+    /// <summary>Leucht-Mesh und Licht gemeinsam schalten (auch beim Flackern).</summary>
+    private void ShowLamp(bool lit)
+    {
+        _lamp.Visible = lit;
+
+        if (_room is not null) Models.SetGlow(_room, "lamp", lit);
+    }
+
+    private void SetWorkLamp(bool on)
+    {
+        _workLampOn = on;
+        _workLamp.Visible = on;
+        if (_room is not null) Models.SetGlow(_room, "work_lamp", on);
+        TiltRocker("light_switch_bench_rocker", on);
+    }
+
+    private void TiltRocker(string node, bool on)
+    {
+        if (_room is not null && Models.Find(_room, node) is { } rocker)
+            rocker.RotationDegrees = rocker.RotationDegrees with { X = on ? -12 : 12 };
     }
 
     private MeshInstance3D AddBox(string name, Vector3 size, Vector3 position, Color color)
@@ -421,6 +517,7 @@ public partial class Main : Node3D
         foreach (var arg in OS.GetCmdlineUserArgs())
         {
             if (arg.StartsWith("--screenshot=")) _screenshotPath = arg["--screenshot=".Length..];
+            else if (arg == "--licht=aus") { SetLamp(false); SetWorkLamp(false); }
             else if (arg == "--demo") Demo();
             else if (arg == "--demo-bau") DemoHalfBuilt();
         }
