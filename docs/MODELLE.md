@@ -2,7 +2,7 @@
 
 **Stand:** 2026-12-08 · Konzept: [GDD](GDD.md) · Teile-Regeln: [Server-Zusammenbau](features/server-assembly/design.md) · Aufgaben: [AUFGABEN](AUFGABEN.md)
 
-Alles mit `[ANNAHME]` ist eine erfundene Zahl oder Festlegung, die der Nutzer noch bestätigen soll. Bis dahin gilt sie als verbindlich.
+Alles mit `[ANNAHME]` war eine erfundene Zahl oder Festlegung. **Am 2026-12-08 von Ludo bestätigt: alle Annahmen gelten.** Ändert sich etwas, die Stelle hier anpassen.
 
 ## 1. Ziel und Kontext
 - RackRise ist ein 3D-Datacenter-Simulator in Godot 4.7 (.NET). Man startet in einer Garage, schraubt Server aus Gebrauchtteilen zusammen und vermietet sie an Kunden.
