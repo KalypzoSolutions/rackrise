@@ -97,6 +97,8 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
   - *Scope:* Viele Systeme. M1 strikt klein halten.
 
 ## Change log
+**0.8 (2026-12-08):** 3D-Modelle vom Kollegen eingebaut (Comic-Look mit Umriss-Shader); Phase 5 „Mehr Kunden“ gebaut.
+
 **0.7 (2026-12-08):** Erster eigener Playtest („nur eine Kundin, schnell durchgespielt“); M2 entworfen: Kunden-Regeln 9–14 und Notizen für Gebrauchtmarkt, Verschleiß, Strom & Wärme, Monitoring, Admin-PC-Desktop, Kaffee, Nebenjobs, Tutorial-Kumpel, Eastereggs; Reihenfolge D-011.
 
 **0.6 (2026-12-08):** Speichern und Laden gebaut, ARCHITECTURE.md angelegt; Feature Admin-PC-Desktop mit Mehrfachmonitoren (D-010).

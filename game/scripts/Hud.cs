@@ -25,21 +25,32 @@ public partial class Hud : CanvasLayer
     {
         _status = new Label { Position = new Vector2(16, 12) };
         _status.AddThemeFontSizeOverride("font_size", 18);
+        Outlined(_status);
         AddChild(_status);
 
         _crosshair = new Label { Text = "+", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         _crosshair.SetAnchorsPreset(Control.LayoutPreset.Center);
+        Outlined(_crosshair);
         AddChild(_crosshair);
 
         _prompt = new Label { HorizontalAlignment = HorizontalAlignment.Center };
         _prompt.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
         _prompt.OffsetTop = -90; _prompt.OffsetLeft = -300; _prompt.OffsetRight = 300;
         _prompt.AddThemeFontSizeOverride("font_size", 18);
+        Outlined(_prompt);
         AddChild(_prompt);
 
         _toast = new Label { Visible = false, Position = new Vector2(16, 48) };
         _toast.AddThemeFontOverride("font", Ui.Mono);
+        Outlined(_toast);
         AddChild(_toast);
+    }
+
+    /// <summary>Dunkler Rand um HUD-Text, damit er auf der hellen Comic-Garage lesbar bleibt.</summary>
+    private static void Outlined(Label label)
+    {
+        label.AddThemeColorOverride("font_outline_color", new Color(0.118f, 0.106f, 0.18f));
+        label.AddThemeConstantOverride("outline_size", 6);
     }
 
     public void SetPrompt(string? text, bool walking)

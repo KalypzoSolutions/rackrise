@@ -8,6 +8,7 @@
 | `sim/` (`RackRise.Sim`) | Komplette Spiellogik: Teile, Server, Kunden, Geld, Zeit, Konsole, Spielstand | kein Godot |
 | `sim.Tests/` | xUnit-Tests für `sim/` (`dotnet test sim.Tests`) | |
 | `game/` (`RackRise.Client`) | Godot 4.7: Szene per Code, Eingabe, Fenster, HUD; ruft nur `sim/` auf | keine Spielregeln |
+| `game/assets/models/` | 3D-Modelle (`.glb`) nach [MODELLE.md](MODELLE.md), erzeugt per Blender-Skript aus `tools/blender/`; geladen über `game/scripts/Models.cs` (Toon-Licht, Umriss-Shader `game/assets/shaders/outline.gdshader`, Anker und Slots) | keine Spiellogik; fehlt ein Modell, zeigt das Spiel den Greybox-Kasten |
 
 Alle Zahlen stehen in `sim/Tuning.cs` und verweisen auf ihre Feature-Notiz (D-001).
 

@@ -2,6 +2,8 @@
 
 **Stand:** 2026-12-08 · Konzept: [GDD](GDD.md) · Teile-Regeln: [Server-Zusammenbau](features/server-assembly/design.md) · Aufgaben: [AUFGABEN](AUFGABEN.md)
 
+**Geliefert:** 2026-12-08 auf Branch `feature/3d-modelle` (Skripte in `tools/blender/`, Vorschaubilder in `docs/model-previews/`), im Spiel eingebaut über `game/scripts/Models.cs`.
+
 Alles mit `[ANNAHME]` war eine erfundene Zahl oder Festlegung. **Am 2026-12-08 von Ludo bestätigt: alle Annahmen gelten.** Ändert sich etwas, die Stelle hier anpassen.
 
 ## 1. Ziel und Kontext

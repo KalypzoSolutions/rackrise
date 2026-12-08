@@ -52,7 +52,15 @@ Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server 
 ## M2: Spielbare Garage (Reihenfolge D-011)
 Ziel: Ein neuer Spieler kommt ohne Hilfe von 800 € auf 5 laufende Server und erlebt mindestens einen Plattenausfall.
 
-Paralleler Strang **3D-Modelle** (Kollege, noch kein Termin): Sobald `.glb`-Dateien in `game/assets/models/` liegen, Greybox-Kästen ersetzen und die Werkbank-Nahansicht (Phase 3) bauen. Bis dahin nichts blockieren.
+Paralleler Strang **3D-Modelle** (Branch `feature/3d-modelle`, 27 Modelle, erzeugt per `tools/blender/`):
+- [x] Modelle eingebaut: Garage, Werkbank mit Monitor, Tastatur, PC, Kaffeemaschine, Tasse, Ente, Steckdosenleiste; Stuhl, Regal, Pizzakarton, Kabelhaufen
+- [x] Comic-Look: Toon-Licht und Umriss-Shader (D-008); HUD-Text mit dunklem Rand
+- [x] Server im Regal auf `shelf_slot_*` mit LEDs (`*_glow`) und Animationen `power_on`/`power_off`
+- [x] Halb gebauter Server liegt offen auf der Werkbank, Teile sitzen in ihren Slots
+- [ ] Werkbank-Nahansicht mit Ziehen auf Steckplätze (D-004, Phase 3)
+- [ ] Ego-Arme (`player/fp_arms.glb`) an die Kamera, Animationen beim Einbauen, Tippen, Trinken
+- [ ] Garagentor `door_open`/`door_close`, Lampe `lamp_flicker`, Bildschirm-Inhalt als Viewport-Textur
+- [ ] Modelle für spätere Features nutzen: Laptop (D-005), Flyer (Nebenjobs), Uptime-Altar (Eastereggs)
 
 ### Phase 5: Mehr Kunden ([Kunden](features/customers/design.md) Regeln 9–14)
 - [x] Zufall mit Seed im Spielstand (`GameRandom`), Speicherformat v2 mit Migration von v1
