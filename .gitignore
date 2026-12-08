@@ -21,3 +21,6 @@ Thumbs.db
 
 # Python
 __pycache__/
+
+# Vorschau-Renders der Blender-Skripte (bleiben lokal)
+docs/model-previews/
