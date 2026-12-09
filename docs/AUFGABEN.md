@@ -178,7 +178,7 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [x] Taskleiste mit größeren Symbolen, Vorschau (Fenstertitel beim Darüberfahren), Geld, Energie, Uhr
 - [x] Bedienung wie ein gewohnter Windows-PC (D-028): Startknopf, Suche, angeheftete/laufende Apps, Kontextmenüs, Andocken halb/Viertel mit Vorschau, Größe an allen Kanten, Fenstermenü, „Desktop anzeigen“
 - [x] Neue Apps: Dateien, Editor (Dokumente im Spielstand, Version 9), Rechner, Task-Manager *(sim.Tests/DesktopTests.cs)*
-- [ ] Vorschaubild der Fenster beim Darüberfahren über die Taskleiste (heute nur Titel)
+- [x] Vorschaubild der Fenster beim Darüberfahren über die Taskleiste (heute nur Titel) *(Ausschnitt aus dem letzten Bild; minimierte behalten ihr letztes Bild; Klick holt das Fenster nach vorn)*
 
 ### Phase 18: Grafik & Umgebung ([Notiz](features/graphics/design.md), D-022)
 - [x] Auflösung: Render-Skalierung 1,0, Standard 1920 × 1080, `content_scale_mode = canvas_items`; MSAA 4× + FXAA; Grafik-Einstellungen im Pausemenü (Kantenglättung, Schatten, Vollbild, „Grafik niedrig“) in `user://settings.cfg` *(Auflösung folgt der Fenstergröße; eigene Auswahl erst mit dem Einstellungsmenü aus Phase 21)*
