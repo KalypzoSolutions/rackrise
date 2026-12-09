@@ -394,9 +394,9 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
     private Control ListingCard(Listing l, double now)
     {
         var box = new VBoxContainer { CustomMinimumSize = new Vector2(230, 0) };
-        box.AddChild(Ui.Label($"{(l.IsBundle ? "Bausatz" : Catalog.KindOf(l.Part))} · {Stars(l.Stars)}", Ui.Muted, wrap: false));
+        box.AddChild(Ui.Label($"{(l.CompleteServer ? "Komplettserver" : l.IsBundle ? "Bausatz" : Catalog.KindOf(l.Part))} · {Stars(l.Stars)}", Ui.Muted, wrap: false));
         box.AddChild(Link(l.Title, $"bitbasar.gx/inserat/{l.Id}"));
-        box.AddChild(Ui.Label(l.IsBundle ? $"{l.Parts.Count} Teile" : Catalog.Describe(l.Part), wrap: false));
+        box.AddChild(Ui.Label(l.CompleteServer && !l.ShowsPartList ? l.Rough : l.IsBundle ? $"{l.ListedParts.Count} Teile" : Catalog.Describe(l.Part), wrap: false));
         box.AddChild(Ui.Bar(l.StatedCondition / 100.0, l.StatedCondition < 60 ? Ui.Red : Ui.Green, 200));
         var tags = new List<string>();
         if (l.Untested) tags.Add("ungetestet");
@@ -435,10 +435,15 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         var now = game.Clock.TotalDays;
         var box = new VBoxContainer();
         box.AddChild(Ui.Title(l.Title, 26));
-        foreach (var part in l.Parts) box.AddChild(Ui.Label($"{Catalog.KindOf(part)} · {part.Name} · {Catalog.Describe(part)}"));
+        // Komplettserver (Regel 13): ab 4 Sternen alle Teile mit Zustand, sonst nur die grobe Angabe.
+        if (l.CompleteServer && !l.ShowsPartList)
+            box.AddChild(Ui.Label($"„{l.Rough}“. Was genau drinsteckt, siehst du erst beim Aufschrauben."));
+        else foreach (var part in l.ListedParts)
+            box.AddChild(Ui.Label($"{Catalog.KindOf(part)} · {part.Name} · {Catalog.Describe(part)}{(l.CompleteServer ? $" · {part.ConditionPercent} %" : "")}"));
+        if (l.CompleteServer) box.AddChild(Ui.Label("Kommt fertig montiert im großen Karton, ohne System. Läuft nach install-os, oder an der Werkbank ausschlachten.", Ui.Muted));
         box.AddChild(Ui.Label($"Zustand laut Verkäufer: {l.StatedCondition} %{(l.Untested ? " · UNGETESTET, für Bastler" : "")}"));
         box.AddChild(Ui.Label($"Verkäufer: {l.Seller} {Stars(l.Stars)} · {(l.PickupOnly ? "nur Abholung" : l.ExpressOffered ? "Versand: Spar, Standard, Express" : "Versand: Spar, Standard")}", Ui.Muted));
-        if (Makers.FirstOrDefault(m => m.Prefixes.Any(p => l.Part.Name.StartsWith(p))) is { Site: not null } maker)
+        if (!l.CompleteServer && Makers.FirstOrDefault(m => m.Prefixes.Any(p => l.Part.Name.StartsWith(p))) is { Site: not null } maker)
             box.AddChild(Link($"Datenblatt bei {maker.Name}", maker.Site));
         box.AddChild(Ui.Label($"{l.Seller}: „{l.Text}“", Ui.Muted));
         var price = Ui.Title(Ui.Euro(game.ShownPrice(l, now)), 28);
@@ -736,7 +741,8 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         head.AddChild(title);
         head.AddChild(Ui.Title(Ui.Euro(p.ItemsEuro + p.ShippingEuro), 20));
         box.AddChild(head);
-        if (p.Parts.Count > 1) box.AddChild(Ui.Label(string.Join(", ", p.Parts.Select(x => x.Name)), Ui.Muted));
+        if (p.CompleteServer) box.AddChild(Ui.Label("Großer Karton: ein ganzer Server", Ui.Muted));
+        else if (p.Parts.Count > 1) box.AddChild(Ui.Label(string.Join(", ", p.Parts.Select(x => x.Name)), Ui.Muted));
 
         if (p.Cancelled)
         {
@@ -1029,7 +1035,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         var entries = Catalog.All.Concat(NetworkCatalog.Entries).Where(e => maker.Prefixes.Any(p => e.Name.StartsWith(p))).ToList();
         foreach (var e in entries)
             body.AddChild(Ui.Card(Colors.White, Ui.Label($"{e.Name} · {e.Kind} · {Catalog.Describe(e.Create(100))} · " +
-                (e.Create(100) is NetworkDevice n ? $"Stufe {n.Model.Stage} · UVP {Ui.Euro(n.Model.ListPriceEuro)}" : $"Generation {e.Tier} · UVP {Ui.Euro(e.BasePriceEuro)}"))));
+                $"Stufe {(e.Create(100) is NetworkDevice n ? n.Model.Stage : Catalog.StageOf(e.Tier))} · UVP {Ui.Euro(Catalog.ListPrice(e))}")));
         if (entries.Count == 0) body.AddChild(Ui.Label("Unsere Produkte gibt es erst in größeren Hallen. Komm wieder, wenn du groß bist.", Ui.Muted));
         return body.GetParent().GetParent<Control>();
     }

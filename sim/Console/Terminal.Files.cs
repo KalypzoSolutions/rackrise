@@ -40,6 +40,7 @@ public sealed partial class Terminal
         else if (!target.OsInstalled)
         {
             files["/root/LIESMICH.txt"] = "Das ist das Rettungssystem. Hier ist nichts zu holen.\nTipp: install-os";
+            if (target.OldData is { } old) files["/mnt/altplatte/FUND.txt"] = $"Noch vom Vorbesitzer: {old}\nTipp: wipe";
         }
         else
         {

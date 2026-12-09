@@ -20,6 +20,7 @@ public sealed partial class Terminal(Game game)
         ("ssh <server>", "Mit einem Server verbinden."),
         ("exit", "Verbindung zum Server trennen."),
         ("install-os [--raid1]", "System auf dem Server installieren. --raid1 spiegelt die Platten (halber Platz, eine darf ausfallen)."),
+        ("wipe", "Alte Daten vom Vorbesitzer löschen (gebrauchter Server, dauert ein paar Minuten)."),
         ("apt install <paket>", "Dienst installieren und starten: " + string.Join(", ", KnownPackages) + "."),
         ("systemctl <status|start|stop|restart> <dienst>", "Dienste steuern."),
         ("top", "Auslastung und Kunden auf diesem Server."),
@@ -97,6 +98,7 @@ public sealed partial class Terminal(Game game)
         "ssh" => Ssh(args),
         "exit" or "logout" => Exit(),
         "install-os" => RequireSession(target, s => InstallOs(s, args, factor)),
+        "wipe" => RequireSession(target, s => Wipe(s, factor)),
         "apt" or "apt-get" => RequireSession(target, s => Apt(s, args, factor)),
         "systemctl" => RequireSession(target, s => Systemctl(s, args)),
         "top" or "htop" => RequireSession(target, Top),
@@ -164,6 +166,15 @@ public sealed partial class Terminal(Game game)
 
     private static string RequireSession(Server? target, Func<Server, string> action) =>
         target is null ? "Du bist nicht mit einem Server verbunden. Erst: ssh <server>" : action(target);
+
+    private string Wipe(Server server, double factor)
+    {
+        if (server.OldData is null) return "wipe: nothing to wipe. Die Platten sind schon sauber.";
+        var seconds = Tuning.WipeGameMinutes / (24 * 60) * Tuning.RealSecondsPerDay * factor;
+        var started = game.StartJob(server, JobKind.Wipe, null, seconds);
+        if (!started.Ok) return LockMessage(started);
+        return $"Wiping old data on {server.Name} ... ca. {seconds.ToString("0", En)} s";
+    }
 
     private string InstallOs(Server server, List<string> args, double factor)
     {

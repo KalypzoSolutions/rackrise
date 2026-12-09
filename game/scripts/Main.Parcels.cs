@@ -31,8 +31,15 @@ public partial class Main
         var body = new StaticBody3D { Name = $"Paket {parcel.Id}", Position = SlotPosition(slot), RotationDegrees = new Vector3(0, (parcel.Id * 37) % 20 - 10, 0) };
         body.SetMeta("interact", $"paket:{parcel.Id}");
         body.SetMeta("slot", slot);
-        body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(0.4f, 0.3f, 0.3f) }, Position = new Vector3(0, 0.15f, 0) });
-        body.AddChild(Models.Spawn("props/parcel_box.glb"));
+        // Komplettserver: großer Karton (Modell 30 in doppelter Größe, Gebrauchtmarkt Regel 13)
+        var scale = parcel.CompleteServer ? 2f : 1f;
+        body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(0.4f, 0.3f, 0.3f) * scale }, Position = new Vector3(0, 0.15f * scale, 0) });
+        // shortcut: der große Karton nutzt denselben Platz wie kleine und kann Nachbarn berühren; eigener Platz, falls es stört.
+        if (Models.Spawn("props/parcel_box.glb") is { } box)
+        {
+            box.Scale = Vector3.One * scale;
+            body.AddChild(box);
+        }
         AddChild(body);
         _parcelBoxes.Add((parcel.Id, body));
     }
@@ -49,6 +56,7 @@ public partial class Main
         Sfx.Play("whoosh", -8);
         _player.PlayArms("grab");
         _hud.Notify(parcel is null ? "Karton aufgerissen. Leer? Komisch." :
+            parcel.CompleteServer ? "Großer Karton auf. Der Server steht schon da, riecht nach Keller. Seitenteil ab oder ab auf die Werkbank." :
             parcel.Parts.Any(p => p.IsBroken) ? $"Karton auf: {parcel.Title}. Eins davon ist tot. Ab ins Lager, oder zu Schrotti."
             : $"Karton auf: {parcel.Title} liegt jetzt im Lager. Die Luftpolsterfolie behältst du.", 4);
     }

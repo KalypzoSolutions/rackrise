@@ -244,14 +244,16 @@ Reihenfolge so, dass nach jedem Schritt etwas Sichtbares im Spiel ist. Modelle a
 - [ ] Bildrate messen: offenes Tor bei Nacht mit 20 Servern, Ziel 60 fps auf „Mittel“; Budgets in der Notiz nachziehen
 
 ### Phase 23: Listenpreise und Komplettserver ([Hardware-Katalog](features/hardware-catalog/design.md) Abschnitt 7 Regel 5, [Gebrauchtmarkt](features/used-market/design.md) Regel 13, D-027)
-- [ ] Sim: Listenpreis = Marktwert × Listenfaktor der Stufe, gerundet auf 5 €, Mindestpreis je Kategorie (Tests: Q4 mit Marktwert 30 € kostet neu 150 €; eine CPU mit Marktwert 10 € kostet neu 80 €)
-- [ ] Blechbude und Bausätze zum Listenpreis; Hersteller-Datenblatt zeigt „UVP“; Bitbasar und Verkaufen bleiben beim Marktwert
-- [ ] Sim: Komplettserver-Inserate (~8 %) mit Teileliste, Zustand je Teil, fehlendem Teil / Bonus, Preis mit Ausschlacht-Faktor; ungetestet mit 20 % Defekt je Teil; E1-Leasing-Server darüber abbilden
-- [ ] Sim: Kauf liefert einen fertigen Server (ohne System für Kunden), zerlegbar an der Werkbank; Spielstand-Version erhöhen
-- [ ] Inserat: volle Teileliste ab 4 Sternen, sonst grobe Angabe; Teile werden beim Aufschrauben aufgedeckt
-- [ ] Großer Lieferkarton (Modell 30, doppelte Größe)
-- [ ] Gag-Funde auf nicht gelöschten Platten mit `wipe` in der Konsole
-- [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter
+- [x] Sim: Listenpreis = Marktwert × Listenfaktor der Stufe, gerundet auf 5 €, Mindestpreis je Kategorie (Tests: Q4 mit Marktwert 30 € kostet neu 150 €; eine CPU mit Marktwert 10 € kostet neu 80 €) *(CompleteServerTests)*
+- [x] Blechbude und Bausätze zum Listenpreis; Hersteller-Datenblatt zeigt „UVP“; Bitbasar und Verkaufen bleiben beim Marktwert
+- [x] Sim: Komplettserver-Inserate (~8 %) mit Teileliste, Zustand je Teil, fehlendem Teil / Bonus, Preis mit Ausschlacht-Faktor; ungetestet mit 20 % Defekt je Teil
+- [ ] E1-Leasing-Server als Komplettserver: wartet auf die Stufen E1/E2 im Katalog (gibt es im Code noch nicht)
+- [x] Sim: Kauf liefert einen fertigen Server (ohne System für Kunden), zerlegbar an der Werkbank; Spielstand Version 12
+- [x] Inserat: volle Teileliste ab 4 Sternen, sonst grobe Angabe; Teile werden beim Aufschrauben aufgedeckt
+- [x] Großer Lieferkarton (Modell 30, doppelte Größe)
+- [x] Gag-Funde auf nicht gelöschten Platten mit `wipe` in der Konsole
+- [x] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter
+- [ ] Im Spiel prüfen: Komplettserver kaufen, großer Karton, Server aufschrauben, `wipe`
 
 ### Phase 24: Netzwerkgeräte und Stapeln ([Hardware-Katalog](features/hardware-catalog/design.md) Abschnitt 10, [Zusammenbau](features/server-assembly/design.md) Regel 15, D-029)
 **Netzwerkgeräte (Sim, mit Tests)** *(`sim/Parts/NetworkDevice.cs`, `Game.Network.cs`; Tests `NetworkDeviceTests`)*

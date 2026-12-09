@@ -88,7 +88,7 @@ public class MarketTests
         static (double NeuShare, double NeuPriceRatio) Stats(int reputation)
         {
             var all = new List<Listing>();
-            for (ulong seed = 0; seed < 8; seed++)
+            for (ulong seed = 0; seed < 16; seed++)
             {
                 var game = Game.NewGame(seed);
                 game.Reputation.Change(reputation - game.Reputation.Value);
@@ -276,8 +276,8 @@ public class MarketTests
     {
         var game = Game.NewGame(8);
         game.Wallet.Earn(5000, "Test");
-        var bySeller = game.Listings.Where(l => Buyable(l)).GroupBy(l => l.Seller).Where(g => g.Count() >= 2).First().Take(2).ToList();
-        var other = game.Listings.First(l => Buyable(l) && l.Seller != bySeller[0].Seller);
+        var bySeller = game.Listings.Where(l => Buyable(l) && !l.CompleteServer).GroupBy(l => l.Seller).Where(g => g.Count() >= 2).First().Take(2).ToList();
+        var other = game.Listings.First(l => Buyable(l) && !l.CompleteServer && l.Seller != bySeller[0].Seller);
         foreach (var l in bySeller.Append(other)) Assert.True(game.AddToCart(l).Ok);
         Assert.Equal(3, game.BitbasarCart.Count);
         Assert.Equal(2 * Tuning.BitbasarStandardEuro, game.BitbasarCartShippingEuro(Shipping.Standard));
@@ -339,7 +339,7 @@ public class MarketTests
         var game = Game.NewGame(10);
         game.Wallet.Earn(5000, "Test");
         game.Reputation.Change(30 - game.Reputation.Value);
-        var cheap = Catalog.Find("Rechenknecht Q4")!; // 42 €
+        var cheap = Catalog.Find("Rechenknecht Q4")!; // Listenpreis 150 €
         Assert.Equal(Tuning.BlechbudeStandardEuro, game.BlechbudeShippingEuro(Shipping.Standard, 42m));
         Assert.Equal(0m, game.BlechbudeShippingEuro(Shipping.Standard, 150m));
 
@@ -349,7 +349,7 @@ public class MarketTests
         game.AddToCart(cheap);
         var cash = game.Wallet.Balance;
         Assert.True(game.CheckoutBlechbude(Shipping.Courier).Ok);
-        Assert.Equal(cash - 42m - Tuning.CourierEuro, game.Wallet.Balance);
+        Assert.Equal(cash - 150m - Tuning.CourierEuro, game.Wallet.Balance);
         var parcel = game.Parcels.Single();
         Assert.Equal(game.Clock.TotalDays + 2.0 / 24, parcel.ArriveAt, 6);
         game.Update(Days(2.1 / 24));
@@ -551,7 +551,7 @@ public class MarketTests
     }
 
     [Fact]
-    public void Dealer_opens_at_reputation_thirty_and_sells_new_parts_at_plus_forty_percent()
+    public void Dealer_opens_at_reputation_thirty_and_sells_new_parts_at_list_price()
     {
         var game = Game.NewGame(8);
         var entry = Catalog.Find("Rechenknecht Q4")!;
@@ -566,7 +566,7 @@ public class MarketTests
         var cash = game.Wallet.Balance;
         Assert.True(game.AddToCart(entry).Ok);
         Assert.True(game.CheckoutBlechbude(Shipping.Courier).Ok);
-        Assert.Equal(cash - 42m - Tuning.CourierEuro, game.Wallet.Balance); // 30 € × 1,4
+        Assert.Equal(cash - 150m - Tuning.CourierEuro, game.Wallet.Balance); // Listenpreis: 30 € × 5 (Stufe 1)
         game.Update(Days(0.1));
         var bought = game.Inventory.Last();
         Assert.Equal("Rechenknecht Q4", bought.Name);

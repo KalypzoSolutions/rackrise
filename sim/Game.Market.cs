@@ -57,10 +57,8 @@ public sealed partial class Game
         ? Catalog.AvailableAt(Reputation.Value).Concat(NetworkCatalog.Entries.Where(e => e.Create(100) is NetworkDevice { Model.Enterprise: false } && IsCommon(e.Tier))).ToList()
         : [];
 
-    /// <summary>Blechbude-Preis; Netzwerkgeräte zum Listenpreis (Abschnitt 7 Regel 5).</summary>
-    public static decimal DealerPrice(CatalogEntry entry) => entry.Create(100) is NetworkDevice n
-        ? n.Model.ListPriceEuro
-        : decimal.Round(entry.BasePriceEuro * Tuning.DealerMarkup, 0);
+    /// <summary>Blechbude-Preis = Listenpreis (Hardware-Katalog Abschnitt 7 Regel 5, D-027).</summary>
+    public static decimal DealerPrice(CatalogEntry entry) => Catalog.ListPrice(entry);
 
     /// <summary>Was ein Teil beim Verkauf bringt: 50 % × Grundpreis × Zustand.</summary>
     public static decimal SellPrice(Part part) => decimal.Round(part.PriceEuro * Tuning.SellFactor * part.ConditionPercent / 100m, 2);
@@ -171,8 +169,21 @@ public sealed partial class Game
             parts = networkBundle ? [Of(DeviceKind.Router).Create(actual), Of(DeviceKind.Switch).Create(actual)] : [Random.Pick(entries).Create(actual)];
             untested &= !networkBundle;
         }
-
+        // Komplettserver (~8 %, Gebrauchtmarkt Regel 13): fertig montiert, Zustand je Teil, Preis mit Ausschlacht-Faktor.
+        var complete = bundle is null && !network && Random.Chance(Tuning.CompleteServerPercent) ? BuildCompleteServer(tier) : null;
         var value = parts.Sum(p => p.PriceEuro) * stated / 100m;
+        List<int> defects = [];
+        if (complete is not null)
+        {
+            parts = complete.Parts;
+            var listed = parts.Where((_, i) => i != complete.BonusIndex).ToList();
+            stated = (int)Math.Round(listed.Average(p => p.ConditionPercent));
+            var salvage = (decimal)(Tuning.SalvageFactorMin + Random.NextDouble() * (Tuning.SalvageFactorMax - Tuning.SalvageFactorMin));
+            value = listed.Sum(p => p.PriceEuro * p.ConditionPercent) / 100m * salvage;
+            if (untested)
+                for (var i = 0; i < parts.Count; i++)
+                    if (Random.Chance(Tuning.CompleteDefectPercent)) defects.Add(i);
+        }
         var roll = Random.NextDouble() * 100;
         var (min, max, bargain, rip) = roll < Tuning.BargainChance ? (Tuning.BargainFactorMin, Tuning.BargainFactorMax, true, false)
             : roll < Tuning.BargainChance + Tuning.RipOffChance ? (Tuning.RipOffFactorMin, Tuning.RipOffFactorMax, false, true)
@@ -192,16 +203,26 @@ public sealed partial class Game
         }
         return new Listing(_nextListingId++, parts, auction ? Math.Max(1m, decimal.Round(value * (decimal)(Random.NextDouble() * Tuning.AuctionStartMaxFactor), 0)) : price,
             Random.Pick(MarketPool.Sellers),
-            networkBundle ? "Aus Firmenauflösung. Switch + Router im Paket, Kabel hab ich behalten." : bundle is not null ? Random.Pick(MarketPool.BundleTexts) : untested ? Random.Pick(MarketPool.UntestedTexts) : Random.Pick(MarketPool.Texts))
+            networkBundle ? "Aus Firmenauflösung. Switch + Router im Paket, Kabel hab ich behalten."
+            : complete is not null ? (untested ? "Ungetestet. Hab ihn nie angemacht, der Lüfter sah gefährlich aus." : Random.Pick(MarketPool.CompleteTexts))
+            : bundle is not null ? Random.Pick(MarketPool.BundleTexts) : untested ? Random.Pick(MarketPool.UntestedTexts) : Random.Pick(MarketPool.Texts))
         {
-            Title = networkBundle ? $"Switch + Router im Paket: {parts[0].Name}, {parts[1].Name}" : bundle is not null ? $"Server komplett: {parts.OfType<Cpu>().First().Name}, {parts.OfType<Ram>().Sum(r => r.SizeGb)} GB" : parts[0].Name,
+            Title = networkBundle ? $"Switch + Router im Paket: {parts[0].Name}, {parts[1].Name}"
+                : complete is not null ? $"Komplettserver: {Random.Pick(MarketPool.CompleteStories)}" + (complete.Missing is { } miss ? $" ({miss})" : "")
+                : bundle is not null ? $"Teile-Bausatz: {parts.OfType<Cpu>().First().Name}, {parts.OfType<Ram>().Sum(r => r.SizeGb)} GB" : parts[0].Name,
+            CompleteServer = complete is not null,
+            Missing = complete?.Missing,
+            Rough = complete is null ? "" : RoughDescription(parts.Where((_, i) => i != complete.BonusIndex).ToList()),
+            BonusIndex = complete?.BonusIndex,
+            DefectParts = defects,
+            Unwiped = complete?.Unwiped == true,
             Kind = auction ? ListingKind.Auction : ListingKind.FixedPrice,
             PostedAt = posted,
             EndsAt = ends,
             Stars = stars,
             StatedCondition = stated,
             Untested = untested,
-            BrokenOnArrival = untested && Random.Chance(Tuning.UntestedBrokenChance),
+            BrokenOnArrival = untested && complete is null && Random.Chance(Tuning.UntestedBrokenChance),
             ExpressOffered = Random.Chance(Tuning.ExpressSellerChance),
             PickupOnly = !auction && Random.Chance(Tuning.PickupOnlyChance),
             GoneAt = gone,
@@ -506,6 +527,19 @@ public sealed partial class Game
 
     private void AddBitbasarParcel(IReadOnlyList<Listing> listings, Shipping shipping, decimal items, bool auction)
     {
+        // Komplettserver kommen je in einem eigenen großen Karton (Regel 13); Versand ist schon bezahlt.
+        if (listings.Count > 1 && listings.Any(l => l.CompleteServer))
+        {
+            var first = true;
+            foreach (var group in listings.GroupBy(l => l.CompleteServer ? l.Id : 0))
+            {
+                var part = group.ToList();
+                AddBitbasarParcel(part, shipping, part.Sum(l => l.PriceEuro), auction);
+                if (!first) _parcels[^1] = WithoutShippingFee(_parcels[^1]);
+                first = false;
+            }
+            return;
+        }
         var now = Clock.TotalDays;
         var days = shipping switch
         {
@@ -517,8 +551,13 @@ public sealed partial class Game
         foreach (var l in listings.Where(l => l.BrokenOnArrival)) foreach (var p in l.Parts) p.Break();
         var dented = shipping == Shipping.Spar && Random.Chance(Tuning.DentChance);
         if (dented) foreach (var p in parts.Where(p => !p.IsBroken)) p.ConditionPercent = Math.Max(1, p.ConditionPercent - Tuning.DentPoints);
+        foreach (var l in listings) foreach (var i in l.DefectParts) l.Parts[i].Break(); // ungetestete Komplettserver: Teile einzeln defekt
+        var complete = listings.FirstOrDefault(l => l.CompleteServer);
         _parcels.Add(new Parcel(_nextParcelId++, Shop.Bitbasar, listings[0].Seller, parts, shipping)
         {
+            CompleteServer = complete is not null,
+            Unwiped = complete?.Unwiped == true,
+            Revealed = complete is null || complete.ShowsPartList,
             ItemsEuro = items,
             ShippingEuro = BitbasarShippingEuro(shipping),
             OrderedAt = now,
@@ -577,10 +616,17 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
+    private static Parcel WithoutShippingFee(Parcel p) => new(p.Id, p.Shop, p.From, p.Parts, p.Shipping)
+    {
+        CompleteServer = p.CompleteServer, Unwiped = p.Unwiped, Revealed = p.Revealed, ItemsEuro = p.ItemsEuro, ShippingEuro = 0,
+        OrderedAt = p.OrderedAt, ShipAt = p.ShipAt, ArriveAt = p.ArriveAt, FromAuction = p.FromAuction, Dented = p.Dented,
+    };
+
     private void Deliver(Parcel p)
     {
         p.Delivered = true;
-        foreach (var part in p.Parts)
+        if (p.CompleteServer) DeliverCompleteServer(p);
+        else foreach (var part in p.Parts)
         {
             // Router und Switches stehen gleich ausgesteckt neben dem Tor (wie Leisten, Regel 13).
             if (part is NetworkDevice nd) ReceiveDevice(nd);
@@ -588,7 +634,8 @@ public sealed partial class Game
             PartDelivered?.Invoke(part);
         }
         ParcelArrived?.Invoke(p);
-        var note = p.Parts.Any(x => x.IsBroken) ? " Eins davon ist tot. „Ungetestet“ halt."
+        var note = p.CompleteServer ? " Großer Karton, der Server steht schon neben dem Regal."
+            : p.Parts.Any(x => x.IsBroken) ? " Eins davon ist tot. „Ungetestet“ halt."
             : p.Dented ? " Der Karton ist eingedellt (Sparversand)." : "";
         MailArrived?.Invoke(p.Shipping == Shipping.Courier
             ? $"Ding-dong! Der Blitzbote bringt: {p.Title}.{note}"
@@ -653,12 +700,13 @@ public sealed partial class Game
     private Save.MarketData MarketToData() => new(
         _listings.Select(l => new Save.MarketListingData(l.Id, l.Parts.Select(ToData).ToList(), l.Title, l.PriceEuro, l.Seller, l.Text, l.Haggled,
             l.Kind, l.PostedAt, l.EndsAt, l.Stars, l.StatedCondition, l.Untested, l.ExpressOffered, l.PickupOnly, l.BrokenOnArrival, l.GoneAt,
-            l.NpcLimit, l.ValueEuro, l.PlayerMaxBid, l.OutbidNotified, l.EndingNotified, l.PlayerBids.ToList())).ToList(),
+            l.NpcLimit, l.ValueEuro, l.PlayerMaxBid, l.OutbidNotified, l.EndingNotified, l.PlayerBids.ToList(),
+            l.CompleteServer, l.Missing, l.Rough, l.BonusIndex, l.DefectParts.ToList(), l.Unwiped)).ToList(),
         _parcels.Where(p => !p.Delivered && !p.Cancelled)
             .Concat(_parcels.Where(p => p.Delivered || p.Cancelled).TakeLast(KeptDeliveredParcels))
             .OrderBy(p => p.Id)
             .Select(p => new Save.ParcelData(p.Id, p.Shop, p.From, p.Parts.Select(ToData).ToList(), p.Shipping, p.ItemsEuro, p.ShippingEuro,
-                p.OrderedAt, p.ShipAt, p.ArriveAt, p.FromAuction, p.Dented, p.Delivered, p.Cancelled)).ToList(),
+                p.OrderedAt, p.ShipAt, p.ArriveAt, p.FromAuction, p.Dented, p.Delivered, p.Cancelled, p.CompleteServer, p.Unwiped, p.Revealed)).ToList(),
         _bitbasarCart.ToList(), _blechbudeCart.ToList(), _savedSearches.ToList(), _nextParcelId, BidBanUntil, _spawnCarry, _marketClock);
 
     private void RestoreMarket(Save.SaveData data)
@@ -672,11 +720,14 @@ public sealed partial class Game
                 BrokenOnArrival = l.BrokenOnArrival, GoneAt = l.GoneAt, NpcLimit = l.NpcLimit, ValueEuro = l.ValueEuro,
                 PlayerMaxBid = l.PlayerMaxBid, OutbidNotified = l.OutbidNotified, EndingNotified = l.EndingNotified,
                 PlayerBids = l.PlayerBids ?? (l.PlayerMaxBid > 0 ? [new(l.PostedAt, l.PlayerMaxBid)] : []),
+                CompleteServer = l.CompleteServer, Missing = l.Missing, Rough = l.Rough, BonusIndex = l.BonusIndex,
+                DefectParts = l.DefectParts ?? [], Unwiped = l.Unwiped,
             }));
             _parcels.AddRange(m.Parcels.Select(p => new Parcel(p.Id, p.Shop, p.From, p.Parts.Select(FromData).ToList(), p.Shipping)
             {
                 ItemsEuro = p.ItemsEuro, ShippingEuro = p.ShippingEuro, OrderedAt = p.OrderedAt, ShipAt = p.ShipAt, ArriveAt = p.ArriveAt,
                 FromAuction = p.FromAuction, Dented = p.Dented, Delivered = p.Delivered, Cancelled = p.Cancelled,
+                CompleteServer = p.CompleteServer, Unwiped = p.Unwiped, Revealed = p.Revealed,
             }));
             _bitbasarCart.AddRange(m.BitbasarCart);
             _blechbudeCart.AddRange(m.BlechbudeCart);

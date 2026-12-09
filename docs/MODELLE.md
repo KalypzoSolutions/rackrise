@@ -470,7 +470,7 @@ Details und Zahlen: [Grafik & Umgebung](features/graphics/design.md).
 
 #### 30 · `parcel_box` – Lieferkarton
 - **Aussehen:** Brauner Karton mit Klebeband in `klebeband` und einem Bitbasar-Aufkleber (erfunden). Leicht eingedellt.
-- **Maße/Pivot:** 0,40 × 0,30 × 0,30 m, Pivot Mitte unten. Budget 1 500. *Stand: gebaut (`tools/blender/models/parcel_box.py`, ca. 450 Dreiecke).*
+- **Maße/Pivot:** 0,40 × 0,30 × 0,30 m, Pivot Mitte unten. Budget 1 500. *Stand: gebaut (`tools/blender/models/parcel_box.py`, ca. 450 Dreiecke).* Der große Karton für Komplettserver ist dasselbe Modell, im Spiel doppelt so groß skaliert.
 
 #### 31 · Kabel-Bauteile für verlegte Kabel (D-019)
 - `props/cable_plug_power.glb` (Kaltgerätestecker und Schuko-Stecker), `props/cable_plug_lan.glb` (RJ45 mit Knickschutz), `props/cable_clip.glb` (Wandclip), `props/cable_tie.glb` (Kabelbinder). Je ≤ 1 500 Dreiecke. Pivots: Stecker an der Steckfläche, Stecker zeigt nach −Z, Kabel kommt bei +Z heraus; `cable_plug_power` hat die Zustände `state_kaltgeraet` (Server-Ende) und `state_schuko` (Leiste/Wand). Clip: Rückseite auf der Wand, +Z von der Wand weg, Kabel entlang X bei z = 0,0075. Kabelbinder: Ringmitte, Ring um die X-Achse. Das Kabel selbst baut das Spiel als Rohr entlang einer Kurve; Materialien `mat_plastik_schwarz` (Strom) und `mat_kabel_blau` (LAN, neue Palettenfarbe `#3E7CCF` `[ANNAHME]`).

@@ -46,7 +46,7 @@ public sealed record SaveData(
     // ab Version 9 (D-028: eigene Dokumente auf dem Admin-PC)
     Dictionary<string, string>? Documents = null)
 {
-    public const int CurrentVersion = 11;
+    public const int CurrentVersion = 12;
 
     /// <summary>Ältere Versionen, die beim Laden umgewandelt werden.</summary>
     public const int OldestSupportedVersion = 1;
@@ -95,10 +95,14 @@ public sealed record MarketListingData(int Id, List<PartData> Parts, string Titl
     RackRise.Sim.Market.ListingKind Kind, double PostedAt, double EndsAt, int Stars, int StatedCondition, bool Untested, bool ExpressOffered,
     bool PickupOnly, bool BrokenOnArrival, double? GoneAt, decimal NpcLimit, decimal ValueEuro, decimal PlayerMaxBid, bool OutbidNotified, bool EndingNotified,
     // ab Version 10: Gebotsverlauf des Spielers
-    List<RackRise.Sim.Market.PlayerBid>? PlayerBids = null);
+    List<RackRise.Sim.Market.PlayerBid>? PlayerBids = null,
+    // ab Version 12: Komplettserver (D-027)
+    bool CompleteServer = false, string? Missing = null, string Rough = "", int? BonusIndex = null, List<int>? DefectParts = null, bool Unwiped = false);
 
 public sealed record ParcelData(int Id, RackRise.Sim.Market.Shop Shop, string From, List<PartData> Parts, RackRise.Sim.Market.Shipping Shipping,
-    decimal ItemsEuro, decimal ShippingEuro, double OrderedAt, double ShipAt, double ArriveAt, bool FromAuction, bool Dented, bool Delivered, bool Cancelled);
+    decimal ItemsEuro, decimal ShippingEuro, double OrderedAt, double ShipAt, double ArriveAt, bool FromAuction, bool Dented, bool Delivered, bool Cancelled,
+    // ab Version 12: Komplettserver im großen Karton
+    bool CompleteServer = false, bool Unwiped = false, bool Revealed = true);
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(ChassisData), "chassis")]
@@ -153,7 +157,9 @@ public sealed record ServerData(
     // ab Version 7: Plätze und Verlauf der Kabel (D-019)
     PortRef? PowerPort = null, PortRef? NetworkPort = null, List<CablePoint>? PowerRoute = null, List<CablePoint>? NetworkRoute = null,
     // ab Version 11: worauf er steht (Stapeln, D-029)
-    string? StackedOn = null);
+    string? StackedOn = null,
+    // ab Version 12: gebrauchter Komplettserver (D-027)
+    bool PartsRevealed = true, string? OldData = null);
 
 public sealed record JobData(JobKind Kind, string? Argument, double TotalSeconds, double RemainingSeconds);
 
