@@ -199,7 +199,7 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [ ] Verdeckte Teile beim Darüberfahren durchsichtig umreißen
 - [x] Sim: Wartung am Aufstellort erlaubt (Seitenteil, Platte, RAM), Board/CPU/Netzteil/NIC nur an der Werkbank *(HandsOnAssemblyTests › Drives_ram_and_side_panel_can_be_serviced_where_the_server_stands)*
 - [x] „Aufschrauben“ an einem abgestellten Server (Regal oder frei) öffnet die Nahansicht vor Ort; Hot-Swap-Platten im Betrieb
-- [ ] Maus-Empfindlichkeit und „Y umkehren“ auch in der Nahansicht *(es gibt noch keine solchen Einstellungen; erst mit den Grafik-Einstellungen aus Phase 18)*
+- [x] Maus-Empfindlichkeit und „Y umkehren“ auch in der Nahansicht *(Einstellungen › Steuerung, gilt im Gehen und in der Nahansicht)*
 
 ### Phase 20: Steuerung intuitiv und per Maus ([GDD Direction „Steuerung“](GDD.md#direction), D-024)
 - [ ] Bestandsaufnahme: alle Tasten im Spiel auflisten (E, G, F, Tab, L, T, R, WASD in der Nahansicht …) und je einen Maus-Weg festlegen
@@ -219,8 +219,9 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [x] `Ui.Icon` in `Ui.cs`: lädt Icons nach Namen (SVG zur Laufzeit gerastert, scharf in jeder Größe); Hilfen `IconRect`, `IconLabel`, `Button(…, icon:)`
 - [x] Platzhalter-Zeichen in HUD, Garage-Dialogen, Werkbank, Desktop, Apps, Browser und Benachrichtigungen durch Icons ersetzen
 - [x] Desktop: App-Symbole, Startmenü, Fenster-Knöpfe, Tray mit Icons; Seiten-Logos in Tabs und Lesezeichen
-- [ ] Eingabe-Symbole (Maustasten, Tastenkappe) in Hinweiszeile und Tastenleiste, Umschalter Maus/Tasten (Phase 20)
-- [ ] Neue Menüs aus [UI-ICONS.md](UI-ICONS.md) Abschnitt 3, die noch keine Phase haben: Einstellungen im Spiel (Grafik, Steuerung, Ton) aus dem Pausemenü erreichbar
+- [x] Eingabe-Symbole (Maustasten, Tastenkappe) in Hinweiszeile und Tastenleiste: `Ui.Key` zeigt für „LMT“, „RMT“, „MMT“, „Rad“, „Doppelklick“, „Ziehen“, „M4/M5“ das Maus-Icon, sonst die Tastenkappe
+- [ ] Umschalter Maus/Tasten in Einstellungen › Steuerung *(mit Phase 20: erst wenn es zu jeder Taste einen Maus-Weg gibt)*
+- [x] Neue Menüs aus [UI-ICONS.md](UI-ICONS.md) Abschnitt 3, die noch keine Phase haben: Einstellungen im Spiel (Grafik, Steuerung, Ton) aus dem Pausemenü erreichbar *(Reiter mit Icons, Esc geht zurück zur Pause; Maus-Empfindlichkeit 0,25–3×, „Y umkehren“, Lautstärke 0–100 %; in `user://settings.cfg`)*
 - [x] Prüfen: jedes Icon in 16 px auf hellem und dunklem Grund erkennbar; keine Platzhalter-Zeichen mehr im Code (`grep` nach den Zeichen aus der Liste) *(übrig nur Pfeile in Tooltips wie „Alt+←“, der Link „← alle Artikel“ und der Aufkleber-Witz „Ich ❤ RAID“)*
 
 ### Phase 22: Nachbarschaft, eigenes Haus und Licht ([Notiz](features/graphics/design.md) Regeln 7–12, D-026)

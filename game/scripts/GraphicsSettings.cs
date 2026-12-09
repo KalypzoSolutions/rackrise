@@ -4,7 +4,8 @@ namespace RackRise.Client;
 
 /// <summary>
 /// Grafik-Einstellungen (docs/features/graphics/design.md, Regeln 1, 4 und Edge case „schwacher Rechner“):
-/// Kantenglättung, Schattenqualität, Vollbild. Liegen in user://settings.cfg, nicht im Spielstand (gehören zum Rechner).
+/// Kantenglättung, Schattenqualität, Vollbild; dazu Steuerung (Maus-Empfindlichkeit, Y umkehren) und Lautstärke.
+/// Liegen in user://settings.cfg, nicht im Spielstand (gehören zum Rechner).
 /// </summary>
 public static class GraphicsSettings
 {
@@ -20,6 +21,15 @@ public static class GraphicsSettings
     /// <summary>Grafik-Stufe (Regel 12): 0 ohne Server-Licht und Spiegelungen, 1 Probes und kleines Licht-Budget, 2 dazu SSR.</summary>
     public static int Quality { get; set; } = 1;
 
+    /// <summary>Faktor auf die Mausbewegung beim Umschauen, im Gehen und in der Nahansicht (0,25–3).</summary>
+    public static float MouseSensitivity { get; set; } = 1f;
+    public static bool InvertY { get; set; }
+    /// <summary>Gesamtlautstärke 0–100 %.</summary>
+    public static int Volume { get; set; } = 100;
+
+    /// <summary>Vorzeichen für die senkrechte Mausbewegung (−1 bei „Y umkehren“).</summary>
+    public static float YSign => InvertY ? -1f : 1f;
+
     public static void Load()
     {
         var cfg = new ConfigFile();
@@ -29,6 +39,9 @@ public static class GraphicsSettings
         Shadows = Mathf.Clamp((int)cfg.GetValue("grafik", "schatten", Shadows), 0, 1);
         Fullscreen = (bool)cfg.GetValue("grafik", "vollbild", Fullscreen);
         Quality = Mathf.Clamp((int)cfg.GetValue("grafik", "stufe", Quality), 0, 2);
+        MouseSensitivity = Mathf.Clamp((float)cfg.GetValue("steuerung", "maus", MouseSensitivity), 0.25f, 3f);
+        InvertY = (bool)cfg.GetValue("steuerung", "y_umkehren", InvertY);
+        Volume = Mathf.Clamp((int)cfg.GetValue("ton", "lautstaerke", Volume), 0, 100);
     }
 
     public static void Save()
@@ -39,6 +52,9 @@ public static class GraphicsSettings
         cfg.SetValue("grafik", "schatten", Shadows);
         cfg.SetValue("grafik", "vollbild", Fullscreen);
         cfg.SetValue("grafik", "stufe", Quality);
+        cfg.SetValue("steuerung", "maus", MouseSensitivity);
+        cfg.SetValue("steuerung", "y_umkehren", InvertY);
+        cfg.SetValue("ton", "lautstaerke", Volume);
         cfg.Save(Path);
     }
 
@@ -51,6 +67,8 @@ public static class GraphicsSettings
         Shadows = 0;
     }
 
+    public static void ApplyVolume() => AudioServer.SetBusVolumeDb(0, Volume == 0 ? -80 : Mathf.LinearToDb(Volume / 100f));
+
     public static void Apply(Viewport viewport)
     {
         viewport.Msaa3D = (Viewport.Msaa)Msaa;
@@ -61,6 +79,7 @@ public static class GraphicsSettings
         var quality = high ? RenderingServer.ShadowQuality.SoftHigh : RenderingServer.ShadowQuality.SoftLow;
         RenderingServer.DirectionalSoftShadowFilterSetQuality(quality);
         RenderingServer.PositionalSoftShadowFilterSetQuality(quality);
+        ApplyVolume();
         // Nur umschalten, wenn nötig: ein maximiertes Fenster bleibt maximiert.
         var isFull = DisplayServer.WindowGetMode() is DisplayServer.WindowMode.Fullscreen or DisplayServer.WindowMode.ExclusiveFullscreen;
         if (Fullscreen != isFull)

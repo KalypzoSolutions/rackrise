@@ -8,7 +8,7 @@ namespace RackRise.Client;
 
 /// <summary>
 /// Die Garage mit den 3D-Modellen aus docs/MODELLE.md (Greybox, falls Modelle fehlen). Die Szene wird komplett per Code aufgebaut (siehe CLAUDE.md).
-/// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|regal|sicherung|kaffee|schlafen|laptop|pause] [--app=surfbrett|wachhund|…]
+/// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|regal|sicherung|kaffee|schlafen|laptop|pause|einstellungen] [--app=surfbrett|wachhund|…]
 /// [--url=bitbasar.gx] [--look=werkbank|regal|tor|nah] [--licht=aus] [--tor=auf] [--uhr=21] [--demo] [--demo-bau] [--demo-wachhund] [--demo-hitze] [--demo-schlaf] [--demo-einkauf].
 /// Mit --screenshot wird kein Spielstand gelesen oder geschrieben.
 /// </summary>
@@ -215,7 +215,7 @@ public partial class Main : Node3D
 
         if (key.Keycode == Key.Escape)
         {
-            if (_pauseMenu is not null) ClosePauseMenu();
+            if (_pauseMenu is not null) { if (!_pauseMenu.Back()) ClosePauseMenu(); }
             else if (_openPanel is not null) ClosePanel();
             else OpenPauseMenu();
         }
@@ -309,7 +309,7 @@ public partial class Main : Node3D
     {
         if (_hand is not null) return HandPrompt(interactable);
         var carriedName = _game.CarriedServer?.Name ?? _game.CarriedDevice?.Name;
-        var carrying = carriedName is not null ? $";G|{carriedName} abstellen (Mausrad dreht)" : "";
+        var carrying = carriedName is not null ? $";G|{carriedName} abstellen;Rad|drehen" : "";
         var text = interactable switch
         {
             "werkbank" => _game.CarriedServer is not null ? "E|Server auf die Werkbank legen" : "E|Werkbank: Server zusammenbauen",
@@ -339,6 +339,7 @@ public partial class Main : Node3D
         switch (target)
         {
             case "pause": OpenPauseMenu(); return;
+            case "einstellungen": OpenPauseMenu(); _pauseMenu?.ShowPage(settings: true); return;
             case "licht_tor": SetLamp(!_lampOn); return;
             case "licht_werkbank": SetWorkLamp(!_workLampOn); return;
             case "haustuer": _hud.Notify("Kalle: Da wohnt jetzt Pingel. Lass den Mann in Ruhe.", 4); return;

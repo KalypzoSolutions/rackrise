@@ -139,8 +139,9 @@ public partial class Player : CharacterBody3D
         if (!ControlsEnabled) return;
         if (@event is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
         {
-            RotateY(-motion.Relative.X * MouseSensitivity);
-            var pitch = Mathf.Clamp(_camera.Rotation.X - motion.Relative.Y * MouseSensitivity, -1.4f, 1.4f);
+            var sensitivity = MouseSensitivity * GraphicsSettings.MouseSensitivity;
+            RotateY(-motion.Relative.X * sensitivity);
+            var pitch = Mathf.Clamp(_camera.Rotation.X - motion.Relative.Y * sensitivity * GraphicsSettings.YSign, -1.4f, 1.4f);
             _camera.Rotation = new Vector3(pitch, 0, 0);
         }
         else if (@event is InputEventMouseButton { Pressed: true } && Input.MouseMode != Input.MouseModeEnum.Captured)

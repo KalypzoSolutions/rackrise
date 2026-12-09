@@ -85,6 +85,6 @@ Die erste Straße (Phase 18) ist eine Bühne aus Klötzen: fünf gleiche Häuser
 
 ## History
 - 2026-12-09: designed (D-022).
-- 2026-12-09: umgesetzt (Phase 18). Schattenfigur als Gelenk-Hierarchie ohne Armature; Sonne von Osten über Süden nach Westen, Tag 5:30–20:30 mit Übergang; Laternen und Fenster ab Dämmerung. Grafik-Einstellungen im Pausemenü, gespeichert in `user://settings.cfg`. Zum Vorgarten hin kann man bis zum Bürgersteig gehen.
+- 2026-12-09: umgesetzt (Phase 18). Schattenfigur als Gelenk-Hierarchie ohne Armature; Sonne von Osten über Süden nach Westen, Tag 5:30–20:30 mit Übergang; Laternen und Fenster ab Dämmerung. Grafik-Einstellungen im Pausemenü, gespeichert in `user://settings.cfg`. Seit Phase 21 im Pausemenü unter „Einstellungen“ mit den Reitern Grafik, Steuerung (Maus-Empfindlichkeit 0,25–3×, „Y umkehren“) und Ton (Lautstärke 0–100 %) `[ASSUMPTION]`. Zum Vorgarten hin kann man bis zum Bürgersteig gehen.
 - 2026-12-09: Überarbeitung designed (D-026): eigenes Haus an der Garage, Nachbarschaft mit fünf Haustypen und mehr Details, detailliertere Garage, Spiegelungen (gemalter Glanz, Probes, SSR) und Lichter (Server, Monitor, Außenlampen); drei Grafik-Stufen.
 - 2026-12-09: Überarbeitung gebaut (Phase 22): Garage ca. 28 800, eigenes Haus ca. 20 600, Straße ca. 142 000 Dreiecke; Server-, Monitor- und Außenlichter, Probes, SSR auf Hoch, Stufe „Licht & Spiegelungen“. Licht-Budget nimmt die nächsten Server statt Gruppen je Regal. Noch nicht in Godot angesehen.
