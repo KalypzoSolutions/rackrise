@@ -246,6 +246,34 @@ public class HandsOnAssemblyTests
     }
 
     [Fact]
+    public void Drives_ram_and_side_panel_can_be_serviced_where_the_server_stands()
+    {
+        // Regel 14 (D-023): Wartung am Aufstellort, Board/CPU/Netzteil/NIC nur an der Werkbank.
+        var game = Game.NewGame(seed: 1);
+        var server = LooseServer(game);
+        AssembleAll(game, server);
+        Close(game, server);
+        Assert.True(game.PickUp(server).Ok);
+        Assert.True(game.PutDown(server, new Placement(2, 0, 0, 0)).Ok);
+        var chassis = server.Chassis!;
+        var drive = server.Drives[0];
+
+        Assert.True(game.ToggleStep(server, chassis, Assembly.PanelScrew + 1, undo: true).Ok);
+        Assert.True(game.ToggleStep(server, chassis, Assembly.PanelScrew + 2, undo: true).Ok);
+        Assert.True(game.ToggleStep(server, chassis, Assembly.Panel, undo: true).Ok);
+        Assert.True(game.ToggleStep(server, drive, Assembly.Screw + 1, undo: true).Ok);
+        Assert.False(game.ToggleStep(server, server.Board!, Assembly.Screw + 1, undo: true).Ok);
+        Assert.False(game.ToggleStep(server, server.Psu!, Assembly.Screw + 1, undo: true).Ok);
+        Assert.False(game.RemovePart(server, server.Cpus[0], handsOn: true).Ok);
+
+        // Läuft er, ist auch am Aufstellort Schluss (kein Hot-Swap-Gehäuse).
+        Assert.True(game.ToggleStep(server, drive, Assembly.Screw + 1).Ok);
+        Assert.True(game.ConnectPower(server).Ok);
+        Assert.True(game.PowerOn(server).Ok);
+        Assert.False(game.ToggleStep(server, drive, Assembly.Screw + 1, undo: true).Ok);
+    }
+
+    [Fact]
     public void Server_must_be_closed_to_carry_and_connected_to_start()
     {
         var game = Game.NewGame(seed: 1);

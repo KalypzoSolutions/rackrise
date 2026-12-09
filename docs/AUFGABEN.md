@@ -164,15 +164,16 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [ ] Bildrate auf einem schwächeren Rechner messen (Ziel 60 fps)
 
 ### Phase 19: Zusammenbauen und Warten verbessern ([Zusammenbau](features/server-assembly/design.md) Regel 14, D-023)
-- [ ] Orbit-Kamera in der Nahansicht: rechte Maustaste umschauen, Grenzen oben/unten, keine Kollision mit Tisch
-- [ ] Mausrad-Zoom zum Punkt unter dem Mauszeiger, Doppelklick rahmt ein Bauteil ein, Doppelklick ins Leere zurück
-- [ ] Verschieben mit mittlerer Maustaste oder Leertaste + Maus
-- [ ] Server drehen: A/D 90° um senkrechte Achse, W/S kippen, Q/E stufenlos; animiert mit Nachfedern; R zurücksetzen
-- [ ] Tab springt zum nächsten Bauschritt und richtet Kamera und Server aus
-- [ ] Verdeckte Teile beim Darüberfahren durchsichtig umreißen; Tastenleiste unten (ausblendbar)
-- [ ] Sim: Wartung am Aufstellort erlaubt (Platte, RAM, Entstauben), Board/Netzteil nur an der Werkbank (Tests)
-- [ ] E an einem ausgeschalteten Server öffnet die Nahansicht vor Ort; Hot-Swap im Betrieb
-- [ ] Maus-Empfindlichkeit und „Y umkehren“ auch in der Nahansicht
+- [x] Orbit-Kamera in der Nahansicht: rechte Maustaste umschauen, Grenzen oben/unten, nie unter die Tischplatte
+- [x] Mausrad-Zoom zum Punkt unter dem Mauszeiger, Doppelklick rahmt ein Bauteil ein, Doppelklick ins Leere zurück
+- [x] Verschieben mit mittlerer Maustaste oder Leertaste + Maus
+- [x] Server drehen: A/D 90° um senkrechte Achse, W/S kippen, Q/E stufenlos; animiert mit Nachfedern; R zurücksetzen (Lösen/Festmachen jetzt auf L)
+- [x] Tab springt zum nächsten Bauschritt und richtet Kamera und Server aus
+- [x] Tastenleiste unten (H blendet aus)
+- [ ] Verdeckte Teile beim Darüberfahren durchsichtig umreißen
+- [x] Sim: Wartung am Aufstellort erlaubt (Seitenteil, Platte, RAM), Board/CPU/Netzteil/NIC nur an der Werkbank *(HandsOnAssemblyTests › Drives_ram_and_side_panel_can_be_serviced_where_the_server_stands)*
+- [x] „Aufschrauben“ an einem abgestellten Server (Regal oder frei) öffnet die Nahansicht vor Ort; Hot-Swap-Platten im Betrieb
+- [ ] Maus-Empfindlichkeit und „Y umkehren“ auch in der Nahansicht *(es gibt noch keine solchen Einstellungen; erst mit den Grafik-Einstellungen aus Phase 18)*
 
 ### Phase 20: Steuerung intuitiv und per Maus ([GDD Direction „Steuerung“](GDD.md#direction), D-024)
 - [ ] Bestandsaufnahme: alle Tasten im Spiel auflisten (E, G, F, Tab, L, T, R, WASD in der Nahansicht …) und je einen Maus-Weg festlegen
@@ -184,6 +185,17 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [ ] HUD-Hinweise und Tastenleiste zeigen wahlweise Maus- oder Tastensymbole (Einstellung)
 - [ ] Optional: Doppelklick auf Boden/Gerät = hinlaufen (Klick-zum-Laufen)
 - [ ] Prüfen: ein Durchlauf bis zum ersten bezahlten Server nur mit Maus (außer Konsoleneingabe, die einen Klick-Weg hat, D-002)
+
+### Phase 21: Icons und Menüs ([UI-ICONS.md](UI-ICONS.md), D-017, D-024)
+- [ ] Stil-Muster: 5 Probe-Icons (Geld, Konsole, Strom stecken, Schraube, Linksklick) in 16/32/64 px; Linienstärke und Palette festlegen, dann Rest
+- [ ] Icon-Skript `tools/icons/` erzeugt alle SVGs aus [UI-ICONS.md](UI-ICONS.md) Abschnitt 2 nach `game/assets/ui/icons/`, dazu eine Vorschau-Seite (nicht im Repo)
+- [ ] Zuerst die ca. 45 Icons, die heute ein Platzhalter-Zeichen haben (Spalte „heute“); dann Teile, Zustände, Alarme, Seiten-Logos
+- [ ] `Icons.cs` neben `Models.cs`: lädt Icons nach Namen, fällt bei fehlender Datei auf das alte Zeichen zurück; Hilfen in `Ui.cs` für Knopf und Label mit Icon
+- [ ] Platzhalter-Zeichen in HUD, Garage-Dialogen, Werkbank, Desktop, Apps, Browser und Benachrichtigungen durch Icons ersetzen
+- [ ] Desktop: App-Symbole, Startmenü, Fenster-Knöpfe, Tray mit Icons; Seiten-Logos in Tabs und Lesezeichen
+- [ ] Eingabe-Symbole (Maustasten, Tastenkappe) in Hinweiszeile und Tastenleiste, Umschalter Maus/Tasten (Phase 20)
+- [ ] Neue Menüs aus [UI-ICONS.md](UI-ICONS.md) Abschnitt 3, die noch keine Phase haben: Einstellungen im Spiel (Grafik, Steuerung, Ton) aus dem Pausemenü erreichbar
+- [ ] Prüfen: jedes Icon in 16 px auf hellem und dunklem Grund erkennbar; keine Platzhalter-Zeichen mehr im Code (`grep` nach den Zeichen aus der Liste)
 
 ## Später: Playtests (nach dem Merge von M2)
 - [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade). *Stand 2026-12-09: Bot-Durchlauf `sim.Tests/PlaythroughTests.cs` (3 Seeds) kommt mit 800 € in 13–14 Spieltagen auf 5 laufende Server mit Plattenausfall, Tiefststand 310–340 €. Ersetzt nicht das eigene Durchspielen.*

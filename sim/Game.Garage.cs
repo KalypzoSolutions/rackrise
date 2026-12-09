@@ -122,8 +122,7 @@ public sealed partial class Game
     /// <summary>Teil an der Werkbank festmachen oder lösen (Schraube, Hebel, Kabel). Liefert true, wenn eine Schraube runtergefallen ist.</summary>
     public ActionResult<bool> ToggleStep(Server server, Part part, string step, bool undo = false)
     {
-        if (server.Location != ServerLocation.Workbench && !(part is Drive && server.Chassis?.HotSwap == true))
-            return ActionResult<bool>.Fail("Das geht nur an der Werkbank.");
+        if (CanWorkOn(server, part) is { Ok: false } where) return ActionResult<bool>.Fail(where.Reason!);
         var wasClosed = server.IsClosed;
         var result = server.ToggleStep(part, step, undo);
         if (!result.Ok) return ActionResult<bool>.Fail(result.Reason!);
@@ -131,6 +130,20 @@ public sealed partial class Game
         // Ohne Magnet-Bit fällt ab und zu eine Schraube runter (Regel 11). Kein Schaden, nur Suchen.
         var dropped = Assembly.IsScrew(step) && !undo && !OwnsMagneticBit && Random.Chance(Tuning.ScrewDropChance);
         return ActionResult<bool>.Success(dropped);
+    }
+
+    /// <summary>
+    /// Wo an einem Teil geschraubt werden darf (Regel 14, D-023): an der Werkbank alles; am Aufstellort (Regal oder frei)
+    /// Seitenteil, Platten und RAM bei ausgeschaltetem Server; Platten in Hot-Swap-Schächten auch im Betrieb.
+    /// </summary>
+    public static ActionResult CanWorkOn(Server server, Part part)
+    {
+        if (server.Location == ServerLocation.Workbench) return ActionResult.Success;
+        if (part is Drive && server.Chassis?.HotSwap == true) return ActionResult.Success;
+        if (!server.IsPlaced) return ActionResult.Fail("Erst abstellen.");
+        if (part is not (Drive or Ram or Chassis)) return ActionResult.Fail($"{Catalog.KindOf(part)} tauschen geht nur an der Werkbank.");
+        if (server.IsPoweredOn) return ActionResult.Fail("Erst ausschalten. Am laufenden Server schraubt man nicht.");
+        return ActionResult.Success;
     }
 
     /// <summary>Sichtprüfung (Taste F): alle offenen Stecker und fehlenden Schrauben.</summary>
