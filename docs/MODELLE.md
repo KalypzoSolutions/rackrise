@@ -57,6 +57,7 @@ Alles mit `[ANNAHME]` war eine erfundene Zahl oder Festlegung. **Am 2026-12-08 v
 - Normalen sauber halten: alle nach außen (beim Raum nach innen), keine umgedrehten oder doppelten Flächen, keine Flächen ohne Fläche (zero-area). „Shade Auto Smooth“ mit 30°: Kisten wirken hart, runde Dinge weich. Geschlossene Körper möglichst wasserdicht, das hilft dem Umriss-Shader.
 - LEDs: eigene Mesh-Objekte mit eigenem Material (`mat_led_power`, `mat_led_disk`, `mat_led_error`) in der **Aus-Farbe**, Emission 0. Das Spiel schaltet Emission an. Dazu je ein Leucht-Mesh `<led>_glow` (gleiche Form, 1,15-fach, Material `mat_glow_<farbe>` mit Emission 1), standardmäßig mit Skalierung 0. Das Spiel oder eine Blink-Animation setzt es auf 1.
 - Bildschirme: eigenes Mesh `screen`, Material `mat_screen`, UV füllt exakt 0–1, flach. Godot legt dort eine Viewport-Textur auf.
+- **[NEU, D-026] Glanz-Ausnahmen:** Nur diese Materialien dürfen von Roughness 1 abweichen: `mat_glas` (Roughness 0,1), `mat_lack_*` (Autos, 0,3), `mat_chrom` (0,25, ab jetzt glänzend), `mat_pfuetze` (0,05). Godot setzt für sie Toon-Glanz und Spiegelung je nach Grafik-Stufe ([Grafik](features/graphics/design.md) Regel 10). Dazu auf jeder Glasfläche zwei schräge Glanzstreifen als eigene Meshes `<name>_shine` mit `mat_glanz` (weiß, unbeleuchtet, 30 % deckend, ohne Umriss).
 
 ### 2.5 Farbpalette (gemeinsam für alle Modelle) `[ANNAHME]`
 | Palettenname | Hex | Verwendung |
@@ -95,6 +96,13 @@ Alles mit `[ANNAHME]` war eine erfundene Zahl oder Festlegung. **Am 2026-12-08 v
 | `led_rot_aus` / `glow_rot` | `#5A1A1A` / `#FF3B3B` | Fehler-LED |
 | `screen` | `#24313B` | Bildschirm aus (Platzhalter) |
 | `flamme` | `#FFB627` | Kerzenflamme (Emission 1) |
+| `glas` | `#8FB8D8` | [NEU, D-026] Fensterglas, Autoscheiben (glänzt, siehe 2.4) |
+| `glanz` | `#FFFFFF` | [NEU] gemalte Glanzstreifen auf Glas |
+| `pfuetze` | `#4A5560` | [NEU] Pfütze, nasser Ölfleck (glänzt) |
+| `lack_blau` / `lack_gelb` | `#3B6FB6` / `#E8C547` | [NEU] Autolack (glänzt); `auto_rot` bleibt |
+| `gardine` | `#F1E6CF` | [NEU] Gardinen, Rollos |
+| `ziegel` | `#B5553C` | [NEU] Klinker-Sockel, Schornstein |
+| `glow_tv` | `#8FB4FF` | [NEU] Fernseher-Flackern im Fenster (Emission vom Spiel) |
 | `dampf` | `#FFFFFF` | Dampf- und Rauchwölkchen |
 
 ### 2.6 Maßstab und Proportionen
@@ -309,6 +317,8 @@ Positionen aus `game/scripts/Main.cs`: Werkbank-Mitte (−1,5 / 0 / −2,5), Reg
 | `door_close` | 2,0 s | nein | umgekehrt, schlägt am Ende mit Squash 0,95 auf den Boden |
 | `lamp_flicker` | 1,2 s | nein | `lamp_glow` flackert beim Einschalten 3× (Skalierung 0/1), dann an |
 
+- **[NEU, D-026] Überarbeitung:** Details aus [Grafik](features/graphics/design.md) Regel 9: innen Torrahmen mit Laibung, Führungsschienen, Federn und Seilzug; Stromzähler `power_meter` neben `fuse_box`; Wandbrett über der Werkbank mit Kartons und Farbdosen; Feuerlöscher `extinguisher` (Aufkleber „Für Netzteile“); Fußleisten, Lüftungsgitter, Spinnweben, Reifenspuren. Verbindungstür `house_door` in der linken Wand (Rahmen, Klinke `house_door_handle`, Zettel `house_door_note`, Lichtspalt `house_door_gap_glow` unter `lights_night`). Außen: Putzsockel in `ziegel`, Regenrinne mit Fallrohr, Außenlampe `outdoor_lamp` mit `_glow` und `anchor_outdoor_light`, Hausnummer „42a“, Tor außen mit Schloss und Lüftungsschlitzen, Einfahrt mit Pflasterfugen und Pfütze in `pfuetze`. Glanzstreifen `window_shine` am Fenster. Neue Anker: `anchor_door_light` (Mitte Toröffnung innen, für das Licht auf die Einfahrt). Budget 40 000.
+
 #### 9 · `workbench` – Werkbank (M1)
 - **Aussehen:** Dicke Holzplatte in `holz_hell` mit Brandfleck, Kaffeeringen (flache dunkle Ringe aus `kaffee`) und abgerundeten Kanten. Vier Beine in `holz_dunkel`, eins kürzer und mit einem Buch-Stapel unterlegt. Ein großer Schraubstock in `rot` an der linken Ecke. Unter der Platte ein Zwischenbrett für den Admin-PC-Tower. Wirkt solide und gemütlich, leicht durchhängend in der Mitte (2 cm).
 - **Maße/Pivot:** 1,8 × 0,9 × 0,7 m (wie `Main.cs`). Pivot Mitte unten. Oberkante 0,9 m = Hüfthöhe bei 1,7 m Auge. Die Abstellfläche bleibt an den Anker-Stellen waagerecht.
@@ -439,6 +449,14 @@ Details und Zahlen: [Grafik & Umgebung](features/graphics/design.md).
 - **Anschlusspunkte:** `anchor_parcel` (vor dem Tor, für Lieferkarton), `anchor_sun` (Richtung der Sonne mittags), `bound_walk` (Empty mit Ausdehnung des begehbaren Bereichs).
 - **Animationen:** `trees_sway_loop` (4,0 s, ja, Kronen wiegen leicht). *(noch nicht gebaut)*
 - **Stand (Phase 18):** gebaut mit `tools/blender/models/street_scene.py`, ca. 51 000 Dreiecke, 5 Häuser. Abweichung: Alles, was nachts leuchtet (Fensterscheiben `house_<n>_lit_<k>`, Laternen `lamp_post_<n>_glow`), hängt unter dem Empty `lights_night`; das Spiel blendet den Knoten ein. Dazu `anchor_lamp_light_<n>` für das Laternenlicht. Der Rasen liegt 6 cm unter der Einfahrt, sonst flackern beide.
+
+- **[NEU, D-026] Überarbeitung:** siehe [Grafik](features/graphics/design.md) Regel 8. Fünf Haustypen statt einem: `house_bungalow`, `house_tall`, `house_kalle`, `house_neat` (Haus 4 rechts, durchs Garagenfenster sichtbar), `house_semi`. Jedes Haus mit Tür (Rahmen, Füllungen, Klinke, Briefschlitz, Klingel, Hausnummer, Stufe, Vordach/Lampe), Fenstern mit Rahmen, Sprossen, Fensterbank, Gardine/Rollo (gewürfelt, fester Seed), Glas in `glas` mit `_shine`, Regenrinne, Fallrohr, Schornstein, Mülltonnen-Box. Straße: Gullys, Schachtdeckel, abgesenkte Bordsteine an Einfahrten, Gehwegfugen, Schilder („Platinenweg“, Tempo 30), Bank, Verteilerkasten („Glasfaser kommt bald!“), Hydrant, Bushaltestelle, zwei Autos (Lack + Glas glänzend, eins mit Dachbox), Fahrrad, Roller, Laub, Blumenbeete, Bäume rund und spitz. Straßenende: Kurve links, Kreuzung rechts; Landmarken Funkmast und Kirchturm als Silhouette. Nachts unter `lights_night`: beleuchtete Fenster, Lichtflecken unter den Fenstern (flache Meshes), Lichtkegel der Laternen `lamp_post_<n>_cone`, Kalles Kellerfenster-LEDs `kalle_leds_<n>`, Fernseher-Fläche `tv_flicker` (`glow_tv`). Neue Anker: `anchor_porch_light_<n>` je Haustür. **Detailstufen:** Kleinteile jedes Hauses unter einem Empty `house_<n>_details`, das Spiel blendet es ab 25 m aus (`VisibilityRange`). Budget 180 000.
+
+#### 32 · `player_house` – eigenes Haus an der Garage (D-026)
+- **Aussehen:** Zweistöckiges Wohnhaus, links an die Garage gebaut (teilt die Wand bei x = −3,0), Front zur Straße (+Z), 1 m hinter der Torflucht. Putz in `haus_weiss` mit Sockel in `ziegel`, Satteldach in `dach_rot` mit einer Gaube, Schornstein. Haustür mit Vordach, zwei Stufen, Fußmatte („Kein Zutritt für Bugs“), Klingel mit zwei Schildern („Pingel“, „Garage: Chef“), Hausnummer 42, Wandbriefkasten, Außenlampe `porch_lamp` mit `_glow`. Fenster mit Fensterbänken, Gardinen, ein Blumenkasten, Rollo im Obergeschoss halb unten; Kellerfenster und Kellertür an der Seite (für einen späteren Ausbau). Regenrinne, Fallrohr, Zählerkasten. Vorgarten mit Weg, Beet und Gartenzwerg mit LAN-Kabel. Leicht schief (D-008).
+- **Maße/Pivot:** ca. 9 × 8,5 × 8 m; Pivot = Mitte Garagen-Fußboden wie `garage_room` (passt ohne Verschieben). Budget 25 000.
+- **Nachts:** unter `lights_night`: zwei beleuchtete Fenster, `tv_flicker` in Pingels Wohnzimmerfenster (Spiel lässt die Emission flackern), `porch_lamp_glow`. Anker `anchor_porch_light`, `anchor_tv_light` (Spiel setzt ein flackerndes Licht).
+- **Abnahme extra:** Keine Lücke und kein Z-Fighting an der gemeinsamen Wand mit `garage_room`; die Garagen-Verbindungstür sitzt an derselben Stelle wie eine (geschlossene) Tür im Flur dahinter — es reicht eine schwarze Fläche hinter dem Lichtspalt.
 
 #### 29 · `player_body` – Ganzkörperfigur für den Schatten
 - **Aussehen:** Dieselbe Figur wie `fp_arms`: Hoodie in `hoodie`, Jeans, dicke Turnschuhe, großer Kopf mit wuscheligen Haaren (Comic-Proportionen, D-008). Wird nur als Schatten gesehen, Silhouette ist daher wichtiger als Details.

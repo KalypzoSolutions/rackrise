@@ -220,6 +220,21 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [ ] Neue Menüs aus [UI-ICONS.md](UI-ICONS.md) Abschnitt 3, die noch keine Phase haben: Einstellungen im Spiel (Grafik, Steuerung, Ton) aus dem Pausemenü erreichbar
 - [x] Prüfen: jedes Icon in 16 px auf hellem und dunklem Grund erkennbar; keine Platzhalter-Zeichen mehr im Code (`grep` nach den Zeichen aus der Liste) *(übrig nur Pfeile in Tooltips wie „Alt+←“, der Link „← alle Artikel“ und der Aufkleber-Witz „Ich ❤ RAID“)*
 
+### Phase 22: Nachbarschaft, eigenes Haus und Licht ([Notiz](features/graphics/design.md) Regeln 7–12, D-026)
+Reihenfolge so, dass nach jedem Schritt etwas Sichtbares im Spiel ist. Modelle als eigenständige Blender-Skripte, die parallel gebaut werden können (je Skript eine Vorschau unter `docs/model-previews/`).
+- [ ] Offene Frage klären: Wer wohnt im Haus (Pingel oder leer)?
+- [ ] Gemeinsame Bausteine in `tools/blender/common.py` bzw. neues `tools/blender/town.py`: Tür, Fenster (mit Sprossen, Bank, Gardine/Rollo, Glas + `_shine`), Regenrinne/Fallrohr, Satteldach mit Gaube, Klingel/Hausnummer, Briefkasten, Zaun, Baum rund/spitz
+- [ ] Neue Palettenfarben und Glanz-Ausnahmen (MODELLE.md 2.4/2.5); `Models.ApplyLook` setzt für `mat_glas`, `mat_lack_*`, `mat_chrom`, `mat_pfuetze` Toon-Glanz und niedrige Roughness, `mat_glanz` unbeleuchtet ohne Umriss
+- [ ] Server-Licht: kleines Licht je laufendem Server/Switch/Router, Farbe nach LED-Zustand (Betrieb, Platte, Fehler), Licht-Budget mit Gruppierung je Regal; Stromausfall schaltet alles aus
+- [ ] Monitor-Licht auf Tastatur und Stuhl
+- [ ] `garage_room` überarbeiten (Modell 8, Regel 9): Innen- und Außendetails, Verbindungstür mit Zettel und Lichtspalt, Außenlampe mit Bewegungsmelder, Pfütze
+- [ ] `player_house` bauen (Modell 32) und einsetzen; Klick auf die Verbindungstür mit Spruch; Pingels Fernseher-Flackern nachts
+- [ ] `street_scene` überarbeiten (Modell 28): fünf Haustypen, Straßenmöbel, Autos mit Glanz, Kurve/Kreuzung, Landmarken; Details je Haus unter `house_<n>_details` mit Sichtweite
+- [ ] Nachtlicht draußen: Laternen-Kegel, Lichtflecken unter Fenstern, Haustürlampen, Kalles Kellerfenster-LEDs, Licht aus dem offenen Tor auf die Einfahrt
+- [ ] Reflection Probes (Garage, Einfahrt) mit Neu-Rendern bei Tag/Nacht und Lichtschalter; SSR auf „Hoch“
+- [ ] Grafik-Stufen Niedrig / Mittel / Hoch statt „Grafik niedrig“; Umschalten ohne Neustart
+- [ ] Bildrate messen: offenes Tor bei Nacht mit 20 Servern, Ziel 60 fps auf „Mittel“; Budgets in der Notiz nachziehen
+
 ## Später: Playtests (nach dem Merge von M2)
 - [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade). *Stand 2026-12-09: Bot-Durchlauf `sim.Tests/PlaythroughTests.cs` (3 Seeds) kommt mit 800 € in 13–14 Spieltagen auf 5 laufende Server mit Plattenausfall, Tiefststand 310–340 €. Ersetzt nicht das eigene Durchspielen.*
 - [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen *(braucht echte Menschen)*
