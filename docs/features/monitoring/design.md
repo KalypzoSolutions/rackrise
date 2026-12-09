@@ -15,6 +15,7 @@ Ohne Monitoring erfährst du von Problemen erst, wenn sich Kunden beschweren. Mi
    - SLA eines Kunden in dieser Woche in Gefahr (Verfügbarkeit fällt unter SLA + 1 %)
 4. **Ohne Monitoring** gibt es keine Alarme. Ausfälle merkst du am roten LED im Regal oder an der Beschwerdemail des Kunden ([Kunden](../customers/design.md) Regel 13).
 5. Alarme lassen sich quittieren; quittierte Alarme bleiben in einer Liste („Alarmhistorie“).
+6. **Netzwerk** (D-030, [Netzwerk-Verwaltung](../network-admin/design.md)): Wachhund warnt zusätzlich bei Standard-Passwort an Router/Switch, offenen Ports ohne Dienst, „DNS antwortet nicht“ und „Schaltzentrale nicht erreichbar“. Handeln geht in der Schaltzentrale, nicht im Wachhund.
 
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |
@@ -32,3 +33,4 @@ Ohne Monitoring erfährst du von Problemen erst, wenn sich Kunden beschweren. Mi
 ## History
 - 2026-12-08: designed.
 - 2026-12-09: Phase 7 gebaut, Status in progress (Temperatur- und Strom-Alarm, Verlauf und Ton fehlen noch).
+- 2026-12-09: Netzwerk-Warnungen ergänzt (Regel 6, D-030).
