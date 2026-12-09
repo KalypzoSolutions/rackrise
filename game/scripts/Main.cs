@@ -34,11 +34,13 @@ public partial class Main : Node3D
     private StandardMaterial3D _ghostMaterial = null!;
     private Placement? _ghostSpot;
     private float _placeYawDegrees;
-    private readonly Dictionary<Part, Node3D> _benchParts = [];
+    // Offenes Gehäuse mit Teilen: auf der Werkbank und beim Warten am Aufstellort (Regel 14, D-023)
+    private readonly OpenModel _bench = new();
+    private readonly OpenModel _site = new();
+    private Server? _siteServer;
+    private Node3D? _siteAnchor;
     private Node3D? _workbench;
     private Node3D? _shelf;
-    private Node3D? _workbenchServer;
-    private string? _workbenchSignature;
     private Player _player = null!;
     private Hud _hud = null!;
     private Sfx _sfx = null!;
@@ -353,9 +355,9 @@ public partial class Main : Node3D
         ClosePanel();
         Control panel = target switch
         {
-            { } t when t.StartsWith("server:") && _game.FindServer(t[7..]) is { } placed => new ServerPanel(_game, placed, _player.PlayArms),
+            { } t when t.StartsWith("server:") && _game.FindServer(t[7..]) is { } placed => new ServerPanel(_game, placed, _player.PlayArms, OpenSite),
             "werkbank" => OpenWorkbench(),
-            "regal" => new RackPanel(_game, _player.PlayArms),
+            "regal" => new RackPanel(_game, _player.PlayArms, OpenSite),
             "sicherung" => new FusePanel(_game),
             "kaffee" => new CoffeePanel(_game),
             "schlafplatz" => new SleepPanel(_game, Sleep),
@@ -370,12 +372,27 @@ public partial class Main : Node3D
     {
         if (_game.CarriedServer is { } carried && _game.WorkbenchServer is null) _game.PutOnWorkbench(carried);
         UpdateWorkbenchModel();
-        if (_workbench is not null && Models.Find(_workbench, "cam_closeup") is { } cam)
-            _player.MoveCameraTo(cam.GlobalTransform, 0.6f);
-        else if (_workbench is not null)
-            _player.MoveCameraTo(new Transform3D(Basis.LookingAt(new Vector3(0, -0.9f, -0.6f)), _workbench.GlobalPosition + new Vector3(0.55f, 1.6f, 0.6f)), 0.6f);
         _hud.ShowHud(false);
-        return new WorkbenchView(_game, _workbench ?? this, _player.Camera, () => _benchParts, () => _workbenchServer, (t, s) => _hud.Notify(t, s), _player.PlayArms);
+        var anchor = (_workbench is not null ? Models.Find(_workbench, "anchor_server") : null) ?? _workbench ?? this;
+        return new WorkbenchView(_game, () => _game.WorkbenchServer, anchor, _player.Camera, () => _bench.Parts, () => _bench.Node,
+            (t, s) => _hud.Notify(t, s), _player.PlayArms, t => _player.MoveCameraTo(t, 0.6f), "Werkbank");
+    }
+
+    /// <summary>Server dort aufschrauben, wo er steht (Regel 14): offenes Gehäuse an seiner Stelle, geschlossenes Modell ausgeblendet.</summary>
+    private void OpenSite(Server server)
+    {
+        if (!_rackServers.TryGetValue(server, out var visual)) return;
+        ClosePanel();
+        _siteServer = server;
+        _siteAnchor = new Node3D { Name = "Wartung" };
+        AddChild(_siteAnchor);
+        _siteAnchor.GlobalTransform = visual.Node.GlobalTransform;
+        UpdateOpenModel(_site, server, _siteAnchor);
+        _hud.ShowHud(false);
+        var view = new WorkbenchView(_game, () => _siteServer, _siteAnchor, _player.Camera, () => _site.Parts, () => _site.Node,
+            (t, s) => _hud.Notify(t, s), _player.PlayArms, t => _player.MoveCameraTo(t, 0.6f), $"{server.Name} warten");
+        _ui.AddChild(view);
+        Activate(view);
     }
 
     private void Activate(Control panel)
@@ -391,6 +408,13 @@ public partial class Main : Node3D
         {
             _player.RestoreCamera();
             _hud.ShowHud(true);
+        }
+        if (_siteAnchor is not null)
+        {
+            _siteAnchor.QueueFree();
+            _siteAnchor = null;
+            _siteServer = null;
+            _site.Clear();
         }
         _openPanel?.QueueFree();
         _openPanel = null;
@@ -809,6 +833,7 @@ public partial class Main : Node3D
                 _rackServers[server] = visual;
             }
             if (server.Location == ServerLocation.Floor && server.Position is null) defaultSpot++;
+            visual.Node.Visible = server != _siteServer;
 
             var state = !server.IsPoweredOn ? RackState.Off
                 : server.IsBooting || !server.OsInstalled || !server.NetworkConnected ? RackState.Busy
@@ -1066,36 +1091,53 @@ public partial class Main : Node3D
     /// </summary>
     private void UpdateWorkbenchModel()
     {
-        if (_workbench is null) return;
-        var server = _game.WorkbenchServer;
-        var signature = server is null ? "" : server.Name + ":" + string.Join(",", server.Parts.Select(p => p.Name)) + ":" + server.SidePanelOn;
-        if (signature == _workbenchSignature) return;
-        _workbenchSignature = signature;
+        if (_workbench is not null) UpdateOpenModel(_bench, _game.WorkbenchServer, Models.Find(_workbench, "anchor_server") ?? _workbench);
+        if (_siteAnchor is not null) UpdateOpenModel(_site, _siteServer, _siteAnchor);
+    }
 
-        _workbenchServer?.QueueFree();
-        _workbenchServer = null;
-        _benchParts.Clear();
+    /// <summary>Offenes Gehäuse mit allen eingebauten Teilen in ihren Slots; neu gebaut, wenn sich Teile oder Seitenteil ändern.</summary>
+    private static void UpdateOpenModel(OpenModel open, Server? server, Node3D anchor)
+    {
+        var signature = server is null ? "" : server.Name + ":" + string.Join(",", server.Parts.Select(p => p.Name)) + ":" + server.SidePanelOn;
+        if (signature == open.Signature) return;
+        open.Clear();
+        open.Signature = signature;
         if (server?.Chassis is null) return;
 
         var chassis = Models.SpawnPart(server.Chassis);
         if (chassis is null) return;
-        Models.Attach(_workbench, "anchor_server", chassis);
-        chassis.RotationDegrees = new Vector3(0, 90, 0); // offene Seite (−X) zum Spieler
+        anchor.AddChild(chassis);
+        chassis.RotationDegrees = new Vector3(0, 90, 0); // offene Seite (−X) nach vorn; die Nahansicht dreht es danach selbst
         if (Models.Find(chassis, "side_panel") is { } side) side.Visible = server.SidePanelOn;
-        _workbenchServer = chassis;
-        _benchParts[server.Chassis] = chassis;
+        open.Node = chassis;
+        open.Parts[server.Chassis] = chassis;
 
         void Put(Node3D parent, string slot, Part part)
         {
-            if (Models.Attach(parent, slot, Models.SpawnPart(part)) is { } model) _benchParts[part] = model;
+            if (Models.Attach(parent, slot, Models.SpawnPart(part)) is { } model) open.Parts[part] = model;
         }
         if (server.Board is not null) Put(chassis, "slot_board", server.Board);
         if (server.Psu is not null) Put(chassis, "slot_psu", server.Psu);
         for (var i = 0; i < server.Drives.Count; i++) Put(chassis, $"bay_{i}", server.Drives[i]);
-        if (server.Board is null || !_benchParts.TryGetValue(server.Board, out var board)) return;
+        if (server.Board is null || !open.Parts.TryGetValue(server.Board, out var board)) return;
         for (var i = 0; i < server.Cpus.Count; i++) Put(board, $"slot_cpu_{i}", server.Cpus[i]);
         for (var i = 0; i < server.RamModules.Count; i++) Put(board, $"slot_ram_{i}", server.RamModules[i]);
         if (server.Nic is not null) Put(board, "slot_nic", server.Nic);
+    }
+
+    private sealed class OpenModel
+    {
+        public Node3D? Node { get; set; }
+        public string? Signature { get; set; }
+        public Dictionary<Part, Node3D> Parts { get; } = [];
+
+        public void Clear()
+        {
+            Node?.QueueFree();
+            Node = null;
+            Signature = null;
+            Parts.Clear();
+        }
     }
 
     // ---------- Kommandozeile (Screenshots für Tests) ----------

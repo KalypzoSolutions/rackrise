@@ -5,7 +5,9 @@ using RackRise.Sim.Servers;
 namespace RackRise.Client;
 
 /// <summary>
-/// Werkbank-Nahansicht (D-004, docs/features/server-assembly/design.md Regeln 9–11): Die Kamera schaut von oben auf das offene Gehäuse.
+/// Nahansicht an der Werkbank und beim Warten am Aufstellort (D-004, D-023, docs/features/server-assembly/design.md Regeln 9–11, 14).
+/// Kamera kreist mit rechter Maustaste um den Server, Mausrad zoomt zum Mauszeiger, mittlere Maustaste/Leertaste verschiebt;
+/// A/D dreht den Server, W/S kippt ihn, Q/E dreht stufenlos, R setzt zurück, Tab springt zum nächsten Schritt.
 /// Teile aus dem Lager auf leuchtende Steckplätze ziehen; mögliche Schritte (Schrauben, Hebel, Paste, Kühler, Kabel, Seitenteil) leuchten
 /// als Punkte am Teil und lassen sich anklicken; F = Sichtprüfung. Jede Handlung dauert so lange wie in der Feature-Notiz.
 /// </summary>
@@ -14,10 +16,29 @@ public partial class WorkbenchView : Control
     private readonly Sim.Game _game;
     private readonly Func<IReadOnlyDictionary<Part, Node3D>> _models;
     private readonly Func<Node3D?> _benchServer;
-    private readonly Node3D _workbench;
+    private readonly Func<Server?> _server;
+    private readonly Node3D _anchor;
     private readonly Camera3D _camera;
     private readonly Action<string, double> _notify;
     private readonly Action<string> _arms;
+    private readonly Action<Transform3D> _moveCamera;
+    private readonly string _title;
+    private PanelContainer _keyBar = null!;
+
+    // Kamera (Regel 14, Zahlen in docs/features/server-assembly/design.md): Kugel um _target
+    private const float MinDistance = 0.08f, MaxDistance = 1.2f, DefaultDistance = 0.5f;
+    private static readonly float MinPitch = Mathf.DegToRad(-10), MaxPitch = Mathf.DegToRad(85), DefaultPitch = Mathf.Atan2(0.30f, 0.40f);
+    private const float OrbitSpeed = 0.006f, FlyToSeconds = 0.4f;
+    private Vector3 _target;
+    private float _distance = DefaultDistance, _yaw, _pitch = DefaultPitch;
+    private double _controlIn = 0.65; // erst nach der Kamerafahrt von Main übernehmen
+    private bool _orbiting, _panning;
+    private Tween? _fly;
+
+    // Server drehen: A/D 90°, W/S kippen, Q/E 120°/s; animiert 0,3 s mit Nachfedern
+    private const float ServerHeight = 0.5f, ServerWidth = 0.22f, TurnSeconds = 0.3f, SpinDegreesPerSecond = 120f;
+    private float _serverYaw, _serverTilt, _shownYaw, _shownTilt;
+    private Tween? _turn;
     private VBoxContainer _inventory = null!;
     private VBoxContainer _steps = null!;
     private Label _stats = null!;
@@ -31,19 +52,31 @@ public partial class WorkbenchView : Control
     private double _busyLeft, _busyTotal;
     private Part? _dragging;
 
-    public WorkbenchView(Sim.Game game, Node3D workbench, Camera3D camera, Func<IReadOnlyDictionary<Part, Node3D>> models, Func<Node3D?> benchServer,
-        Action<string, double> notify, Action<string> arms)
+    public WorkbenchView(Sim.Game game, Func<Server?> server, Node3D anchor, Camera3D camera, Func<IReadOnlyDictionary<Part, Node3D>> models,
+        Func<Node3D?> benchServer, Action<string, double> notify, Action<string> arms, Action<Transform3D> moveCamera, string title)
     {
         _game = game;
-        _workbench = workbench;
+        _server = server;
+        _anchor = anchor;
         _camera = camera;
         _models = models;
         _benchServer = benchServer;
         _notify = notify;
         _arms = arms;
+        _moveCamera = moveCamera;
+        _title = title;
     }
 
-    private Server? Server => _game.WorkbenchServer;
+    private Server? Server => _server();
+
+    /// <summary>Schritte, die hier gehen: an der Werkbank alle, vor Ort nur Seitenteil, Platten, RAM (Regel 14).</summary>
+    private IEnumerable<AssemblyIssue> Steps(Server s) =>
+        s.AvailableSteps(_undo.ButtonPressed).Where(i => AtWorkbench || Sim.Game.CanWorkOn(s, i.Part).Ok);
+
+    /// <summary>Im Regal ist kein Platz zum Drehen und Kippen.</summary>
+    private bool CanTurn => AtWorkbench || Server?.Location != ServerLocation.Rack;
+    private bool AtWorkbench => _title == "Werkbank";
+    private Vector3 Center => _anchor.GlobalPosition + _anchor.GlobalBasis.Y * (ServerHeight / 2);
 
     public override void _Ready()
     {
@@ -69,7 +102,7 @@ public partial class WorkbenchView : Control
         var rightBox = new VBoxContainer();
         right.AddChild(rightBox);
         var header = new HBoxContainer();
-        header.AddChild(Ui.Title("Werkbank", 22));
+        header.AddChild(Ui.Title(_title, 22));
         header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         header.AddChild(Ui.KeyHint("Esc", "aufstehen"));
         rightBox.AddChild(header);
@@ -89,12 +122,122 @@ public partial class WorkbenchView : Control
         rightBox.AddChild(_progress);
         _message = Ui.Label("");
         rightBox.AddChild(_message);
-        var hints = new HBoxContainer();
-        hints.AddChild(Ui.KeyHint("F", "Sichtprüfung"));
-        hints.AddChild(Ui.KeyHint("R", "lösen/festmachen"));
-        rightBox.AddChild(hints);
+        // Tastenleiste unten (H blendet sie aus)
+        _keyBar = new PanelContainer();
+        _keyBar.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom);
+        _keyBar.GrowHorizontal = GrowDirection.Both;
+        _keyBar.GrowVertical = GrowDirection.Begin;
+        _keyBar.OffsetBottom = -12;
+        var keys = new HFlowContainer { CustomMinimumSize = new Vector2(400, 0) }; // passt zwischen Lager und Schritte
+        foreach (var (key, text) in new[]
+        {
+            ("RMT", "schauen"), ("Rad", "zoom"), ("MMT", "schieben"), ("A/D", "drehen"), ("W/S", "kippen"), ("Q/E", "frei"),
+            ("R", "zurück"), ("Tab", "weiter"), ("L", "lösen"), ("F", "prüfen"), ("H", "aus"),
+        })
+            keys.AddChild(Ui.KeyHint(key, text));
+        _keyBar.AddChild(keys);
+        AddChild(_keyBar);
 
+        ResetView(fly: false);
+        _moveCamera(OrbitTransform());
         Rebuild(force: true);
+    }
+
+    // ---------- Kamera und Drehen (Regel 14) ----------
+
+    private float AnchorYaw()
+    {
+        var z = _anchor.GlobalBasis.Z;
+        return Mathf.Atan2(z.X, z.Z);
+    }
+
+    private Transform3D OrbitTransform()
+    {
+        var offset = new Vector3(Mathf.Cos(_pitch) * Mathf.Sin(_yaw), Mathf.Sin(_pitch), Mathf.Cos(_pitch) * Mathf.Cos(_yaw)) * _distance;
+        var eye = _target + offset;
+        eye.Y = Mathf.Max(eye.Y, _anchor.GlobalPosition.Y + 0.03f); // nie durch die Tischplatte oder den Boden
+        return new Transform3D(Basis.Identity, eye).LookingAt(_target, Vector3.Up);
+    }
+
+    private void ResetView(bool fly = true)
+    {
+        Turn(0, 0);
+        FlyTo(Center, DefaultDistance, AnchorYaw(), DefaultPitch, fly);
+    }
+
+    private void FlyTo(Vector3 target, float distance, float? yaw = null, float? pitch = null, bool fly = true)
+    {
+        _fly?.Kill();
+        var (t0, d0, y0, p0) = (_target, _distance, _yaw, _pitch);
+        var (t1, d1, y1, p1) = (target, Mathf.Clamp(distance, MinDistance, MaxDistance), yaw ?? _yaw, pitch ?? _pitch);
+        y1 = y0 + Mathf.Wrap(y1 - y0, -Mathf.Pi, Mathf.Pi); // kürzester Weg
+        void Set(float k) => (_target, _distance, _yaw, _pitch) = (t0.Lerp(t1, k), Mathf.Lerp(d0, d1, k), Mathf.Lerp(y0, y1, k), Mathf.Lerp(p0, p1, k));
+        if (!fly) { Set(1); return; }
+        _fly = CreateTween().SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _fly.TweenMethod(Callable.From<float>(Set), 0f, 1f, FlyToSeconds);
+    }
+
+    private void Turn(float yaw, float tilt)
+    {
+        _serverYaw = yaw;
+        _serverTilt = tilt;
+        _turn?.Kill();
+        var (y0, t0) = (_shownYaw, _shownTilt);
+        _turn = CreateTween().SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        _turn.TweenMethod(Callable.From<float>(k => (_shownYaw, _shownTilt) = (Mathf.Lerp(y0, yaw, k), Mathf.Lerp(t0, tilt, k))), 0f, 1f, TurnSeconds);
+        _turn.TweenCallback(Callable.From(() => RebuildHotspots()));
+    }
+
+    /// <summary>Server um seine Mitte drehen; gekippt liegt er auf der Seite, offene Seite nach oben.</summary>
+    private void ApplyServerTurn()
+    {
+        if (_benchServer() is not { } node || !IsInstanceValid(node)) return;
+        var lying = Mathf.Clamp(_shownTilt / 90f, 0f, 1.2f);
+        var centerHeight = Mathf.Lerp(ServerHeight / 2, ServerWidth / 2, lying);
+        var basis = new Basis(Vector3.Up, Mathf.DegToRad(90 + _shownYaw)) * new Basis(Vector3.Back, Mathf.DegToRad(-_shownTilt));
+        node.Transform = new Transform3D(Basis.Identity, new Vector3(0, centerHeight, 0)) * new Transform3D(basis, Vector3.Zero) * new Transform3D(Basis.Identity, new Vector3(0, -ServerHeight / 2, 0));
+    }
+
+    /// <summary>Teil unter dem Mauszeiger (am nächsten auf dem Bildschirm, höchstens 60 px).</summary>
+    private Part? PartNear(Vector2 screen)
+    {
+        Part? best = null;
+        var bestDistance = 60f;
+        foreach (var (part, node) in _models())
+        {
+            if (!IsInstanceValid(node) || part is Chassis || _camera.IsPositionBehind(node.GlobalPosition)) continue;
+            var d = _camera.UnprojectPosition(node.GlobalPosition).DistanceTo(screen);
+            if (d < bestDistance) (best, bestDistance) = (part, d);
+        }
+        return best;
+    }
+
+    private void Frame(Part part)
+    {
+        if (_models().TryGetValue(part, out var node) && IsInstanceValid(node)) FlyTo(node.GlobalPosition, 0.22f);
+    }
+
+    private void NextStep()
+    {
+        if (Server is not { } s) return;
+        var next = Steps(s).FirstOrDefault();
+        if (next is null)
+        {
+            Say("Hier gibt es gerade nichts zu tun.", true);
+            return;
+        }
+        Turn(0, 0);
+        Frame(next.Part);
+        Say($"Als Nächstes: {next}", true);
+    }
+
+    /// <summary>Punkt auf der Ebene durch das Ziel, senkrecht zur Blickrichtung, unter dem Mauszeiger.</summary>
+    private Vector3 CursorOnFocusPlane(Vector2 screen)
+    {
+        var origin = _camera.ProjectRayOrigin(screen);
+        var normal = _camera.ProjectRayNormal(screen);
+        var plane = new Plane(-_camera.GlobalBasis.Z, _target);
+        return plane.IntersectsRay(origin, normal) ?? _target;
     }
 
     public override void _ExitTree() => ClearHotspots();
@@ -151,7 +294,7 @@ public partial class WorkbenchView : Control
             (s.Psu is not null && !s.PsuSufficient ? "\n⚠ Netzteil zu schwach!" : "");
 
         var undo = _undo.ButtonPressed;
-        var steps = s.AvailableSteps(undo).ToList();
+        var steps = Steps(s).ToList();
         foreach (var group in steps.GroupBy(i => i.Part))
         {
             _steps.AddChild(Ui.Label($"{Catalog.KindOf(group.Key)} · {group.Key.Name}", Ui.Blue, wrap: false));
@@ -168,7 +311,7 @@ public partial class WorkbenchView : Control
         if (steps.Count == 0) _steps.AddChild(Ui.Label(undo ? "Nichts zu lösen." : "Nichts mehr zu tun. Fertig? Dann aufheben und ins Regal!", Ui.Muted));
 
         _steps.AddChild(new HSeparator());
-        var removable = s.Parts.Where(p => s.DoneSteps(p).Count == 0 && (p is not Chassis || s.Parts.Count() == 1)).ToList();
+        var removable = s.Parts.Where(p => s.DoneSteps(p).Count == 0 && (p is not Chassis || s.Parts.Count() == 1) && (AtWorkbench || Sim.Game.CanWorkOn(s, p).Ok)).ToList();
         if (removable.Count > 0)
         {
             _steps.AddChild(Ui.Label("Ausbauen (alles gelöst):", Ui.Muted));
@@ -182,12 +325,13 @@ public partial class WorkbenchView : Control
         }
         var actions = new HFlowContainer();
         actions.AddChild(Ui.Button($"Entstauben ({_game.DustSprays})", () => Do(_game.Dust(s), "Pffft! Staubwolke."), _game.DustSprays > 0));
-        actions.AddChild(Ui.Button("Aufheben", () =>
-        {
-            var r = _game.PickUp(s);
-            Do(r, $"{s.Name} ist in deinen Armen. Ab ins Regal (E am Regal).");
-            if (r.Ok) _arms("grab");
-        }, s.IsClosed && s.IsComplete));
+        if (AtWorkbench) // vor Ort bleibt der Server stehen; Aufheben geht im Fenster des Servers
+            actions.AddChild(Ui.Button("Aufheben", () =>
+            {
+                var r = _game.PickUp(s);
+                Do(r, $"{s.Name} ist in deinen Armen. Ab ins Regal (E am Regal).");
+                if (r.Ok) _arms("grab");
+            }, s.IsClosed && s.IsComplete));
         _steps.AddChild(actions);
         if (_game.LeftoverScrews > 0) _steps.AddChild(Ui.Label($"Übrige Schrauben: {_game.LeftoverScrews}. Das ist normal. Glaube ich.", Ui.Muted));
     }
@@ -217,11 +361,11 @@ public partial class WorkbenchView : Control
         var s = Server;
         if (s is null) return;
         var models = _models();
-        var center = _benchServer()?.GlobalPosition ?? _workbench.GlobalPosition + new Vector3(0, 0.95f, 0);
+        var center = _benchServer() is { } open && IsInstanceValid(open) ? open.GlobalPosition : Center;
 
         // Schritte als leuchtende Punkte am Teil
         var undo = _undo.ButtonPressed;
-        foreach (var group in s.AvailableSteps(undo).GroupBy(i => i.Part))
+        foreach (var group in Steps(s).GroupBy(i => i.Part))
         {
             var basePos = models.TryGetValue(group.Key, out var node) ? node.GlobalPosition : center;
             var list = group.ToList();
@@ -279,7 +423,9 @@ public partial class WorkbenchView : Control
                 NoDepthTest = true, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
             },
         });
-        _workbench.GetParent().AddChild(area);
+        // Am offenen Gehäuse, damit die Punkte beim Drehen mitwandern.
+        Node parent = _benchServer() is { } open && IsInstanceValid(open) ? open : GetTree().CurrentScene;
+        parent.AddChild(area);
         area.GlobalPosition = position;
         _hotspots.Add(area);
         var tween = area.CreateTween().SetLoops();
@@ -300,6 +446,45 @@ public partial class WorkbenchView : Control
 
     public override void _GuiInput(InputEvent e)
     {
+        switch (e)
+        {
+            case InputEventMouseButton { ButtonIndex: MouseButton.Right } right:
+                _orbiting = right.Pressed;
+                AcceptEvent();
+                return;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Middle } middle:
+                _panning = middle.Pressed;
+                AcceptEvent();
+                return;
+            case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown, Pressed: true } wheel:
+            {
+                _fly?.Kill();
+                var closer = wheel.ButtonIndex == MouseButton.WheelUp;
+                var before = _distance;
+                _distance = Mathf.Clamp(_distance * (closer ? 0.85f : 1.18f), MinDistance, MaxDistance);
+                // Zum Mauszeiger hin zoomen: Ziel rutscht anteilig zum Punkt unter der Maus.
+                if (closer && _distance < before) _target = _target.Lerp(CursorOnFocusPlane(wheel.Position), 1 - _distance / before);
+                AcceptEvent();
+                return;
+            }
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, DoubleClick: true } dbl:
+                if (PartNear(dbl.Position) is { } near) Frame(near);
+                else ResetView();
+                AcceptEvent();
+                return;
+            case InputEventMouseMotion motion when _orbiting:
+                _fly?.Kill();
+                _yaw -= motion.Relative.X * OrbitSpeed;
+                _pitch = Mathf.Clamp(_pitch + motion.Relative.Y * OrbitSpeed, MinPitch, MaxPitch);
+                AcceptEvent();
+                return;
+            case InputEventMouseMotion motion when _panning || Input.IsKeyPressed(Key.Space):
+                _fly?.Kill();
+                var basis = _camera.GlobalBasis;
+                _target += (-basis.X * motion.Relative.X + basis.Y * motion.Relative.Y) * _distance * 0.0015f;
+                AcceptEvent();
+                return;
+        }
         if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb && Pick(mb.Position) is { } area && area.GetMeta("kind").AsString() == "step")
         {
             var data = area.GetMeta("data").AsString().Split('|');
@@ -346,6 +531,7 @@ public partial class WorkbenchView : Control
         if (_busyLeft > 0) return;
         if (Server is null)
         {
+            if (!AtWorkbench) return;
             var r = _game.StartServerOnWorkbench();
             if (!r.Ok)
             {
@@ -425,14 +611,55 @@ public partial class WorkbenchView : Control
             }
         }
         Rebuild();
+
+        // Q/E dreht stufenlos, solange gedrückt
+        var spin = _controlIn > 0 || !CanTurn ? 0 : (Input.IsKeyPressed(Key.E) ? 1 : 0) - (Input.IsKeyPressed(Key.Q) ? 1 : 0); // E vom Öffnen nicht als Drehen werten
+        if (spin != 0)
+        {
+            _turn?.Kill();
+            _serverYaw = _shownYaw += spin * SpinDegreesPerSecond * (float)delta;
+            _spun = true;
+        }
+        else if (_spun)
+        {
+            _spun = false;
+            RebuildHotspots();
+        }
+        // Main baut das offene Gehäuse neu, wenn sich Teile ändern; die Punkte hängen daran und müssen mit.
+        var open = _benchServer();
+        if (open != _shownOpen)
+        {
+            _shownOpen = open;
+            RebuildHotspots();
+        }
+        ApplyServerTurn();
+
+        if (_controlIn > 0) _controlIn -= delta;
+        else _camera.GlobalTransform = OrbitTransform();
     }
 
-    public override void _UnhandledKeyInput(InputEvent e)
+    private bool _spun;
+    private Node3D? _shownOpen;
+
+    // Tasten in _Input, damit fokussierte Knöpfe Leertaste und Tab nicht schlucken.
+    public override void _Input(InputEvent e)
     {
         if (e is not InputEventKey { Pressed: true, Echo: false } key) return;
-        if (key.Keycode == Key.F) Inspect();
-        else if (key.Keycode == Key.R) _undo.ButtonPressed = !_undo.ButtonPressed;
-        else return;
+        switch (key.Keycode)
+        {
+            case Key.F: Inspect(); break;
+            case Key.L: _undo.ButtonPressed = !_undo.ButtonPressed; break;
+            case Key.A when CanTurn: Turn(_serverYaw + 90, _serverTilt); break;
+            case Key.D when CanTurn: Turn(_serverYaw - 90, _serverTilt); break;
+            case Key.W when CanTurn: Turn(_serverYaw, 90); break;
+            case Key.S when CanTurn: Turn(_serverYaw, 0); break;
+            case Key.A or Key.D or Key.W or Key.S: Say("Im Regal ist kein Platz zum Drehen. Zum Drehen frei hinstellen.", false); break;
+            case Key.R: ResetView(); break;
+            case Key.Tab: NextStep(); break;
+            case Key.H: _keyBar.Visible = !_keyBar.Visible; break;
+            case Key.Space or Key.Q or Key.E: break; // gehalten: in _GuiInput/_Process
+            default: return;
+        }
         GetViewport().SetInputAsHandled();
     }
 

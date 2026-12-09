@@ -164,15 +164,16 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [ ] Bildrate auf einem schwächeren Rechner messen (Ziel 60 fps)
 
 ### Phase 19: Zusammenbauen und Warten verbessern ([Zusammenbau](features/server-assembly/design.md) Regel 14, D-023)
-- [ ] Orbit-Kamera in der Nahansicht: rechte Maustaste umschauen, Grenzen oben/unten, keine Kollision mit Tisch
-- [ ] Mausrad-Zoom zum Punkt unter dem Mauszeiger, Doppelklick rahmt ein Bauteil ein, Doppelklick ins Leere zurück
-- [ ] Verschieben mit mittlerer Maustaste oder Leertaste + Maus
-- [ ] Server drehen: A/D 90° um senkrechte Achse, W/S kippen, Q/E stufenlos; animiert mit Nachfedern; R zurücksetzen
-- [ ] Tab springt zum nächsten Bauschritt und richtet Kamera und Server aus
-- [ ] Verdeckte Teile beim Darüberfahren durchsichtig umreißen; Tastenleiste unten (ausblendbar)
-- [ ] Sim: Wartung am Aufstellort erlaubt (Platte, RAM, Entstauben), Board/Netzteil nur an der Werkbank (Tests)
-- [ ] E an einem ausgeschalteten Server öffnet die Nahansicht vor Ort; Hot-Swap im Betrieb
-- [ ] Maus-Empfindlichkeit und „Y umkehren“ auch in der Nahansicht
+- [x] Orbit-Kamera in der Nahansicht: rechte Maustaste umschauen, Grenzen oben/unten, nie unter die Tischplatte
+- [x] Mausrad-Zoom zum Punkt unter dem Mauszeiger, Doppelklick rahmt ein Bauteil ein, Doppelklick ins Leere zurück
+- [x] Verschieben mit mittlerer Maustaste oder Leertaste + Maus
+- [x] Server drehen: A/D 90° um senkrechte Achse, W/S kippen, Q/E stufenlos; animiert mit Nachfedern; R zurücksetzen (Lösen/Festmachen jetzt auf L)
+- [x] Tab springt zum nächsten Bauschritt und richtet Kamera und Server aus
+- [x] Tastenleiste unten (H blendet aus)
+- [ ] Verdeckte Teile beim Darüberfahren durchsichtig umreißen
+- [x] Sim: Wartung am Aufstellort erlaubt (Seitenteil, Platte, RAM), Board/CPU/Netzteil/NIC nur an der Werkbank *(HandsOnAssemblyTests › Drives_ram_and_side_panel_can_be_serviced_where_the_server_stands)*
+- [x] „Aufschrauben“ an einem abgestellten Server (Regal oder frei) öffnet die Nahansicht vor Ort; Hot-Swap-Platten im Betrieb
+- [ ] Maus-Empfindlichkeit und „Y umkehren“ auch in der Nahansicht *(es gibt noch keine solchen Einstellungen; erst mit den Grafik-Einstellungen aus Phase 18)*
 
 ### Phase 20: Steuerung intuitiv und per Maus ([GDD Direction „Steuerung“](GDD.md#direction), D-024)
 - [ ] Bestandsaufnahme: alle Tasten im Spiel auflisten (E, G, F, Tab, L, T, R, WASD in der Nahansicht …) und je einen Maus-Weg festlegen

@@ -105,8 +105,7 @@ public sealed partial class Game
     public ActionResult InstallPart(Server server, Part part, bool handsOn = false)
     {
         if (!Inventory.Contains(part)) return ActionResult.Fail("Das Teil liegt nicht im Inventar.");
-        if (handsOn && server.Location is not ServerLocation.Workbench && !(part is Drive && server.Chassis?.HotSwap == true))
-            return ActionResult.Fail("Schrauben geht nur an der Werkbank.");
+        if (handsOn && CanWorkOn(server, part) is { Ok: false } where) return where;
         var result = server.TryInstall(part, handsOn);
         if (result.Ok) Inventory.Remove(part);
         return result;
@@ -115,6 +114,7 @@ public sealed partial class Game
     /// <summary>Teil aus dem Server ausbauen und ins Inventar legen.</summary>
     public ActionResult RemovePart(Server server, Part part, bool handsOn = false)
     {
+        if (handsOn && CanWorkOn(server, part) is { Ok: false } where) return where;
         var result = server.TryRemove(part, handsOn);
         if (result.Ok)
         {

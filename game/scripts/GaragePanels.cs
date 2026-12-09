@@ -56,7 +56,7 @@ public abstract partial class GarageDialog(string title, float width = 520) : Co
 /// Regal von hinten (docs/features/server-assembly/design.md, Regeln 12–13): 12 Plätze, getragenen Server einschieben,
 /// Strom- und Netzkabel stecken, Einschaltknopf, Server herausnehmen. Dazu Steckdosenleiste und Router mit ihren Plätzen.
 /// </summary>
-public partial class RackPanel(Sim.Game game, Action<string> arms) : GarageDialog("Regal (Rückseite)", 780)
+public partial class RackPanel(Sim.Game game, Action<string> arms, Action<Server> service) : GarageDialog("Regal (Rückseite)", 780)
 {
     protected override void Build()
     {
@@ -95,7 +95,7 @@ public partial class RackPanel(Sim.Game game, Action<string> arms) : GarageDialo
             else box.AddChild(Ui.Label("frei", Ui.Muted, wrap: false));
             return Ui.Card(Ui.Cream, box);
         }
-        box.AddChild(ServerControls.Build(game, server, arms, Say));
+        box.AddChild(ServerControls.Build(game, server, arms, Say, service));
         return Ui.Card(Ui.Paper, box);
     }
 }
@@ -103,7 +103,7 @@ public partial class RackPanel(Sim.Game game, Action<string> arms) : GarageDialo
 /// <summary>Kabel, Einschalten und Aufheben für einen abgestellten Server, im Regal oder frei im Raum (Regeln 12–13).</summary>
 public static class ServerControls
 {
-    public static Control Build(Sim.Game game, Server s, Action<string> arms, Action<ActionResult, string> say)
+    public static Control Build(Sim.Game game, Server s, Action<string> arms, Action<ActionResult, string> say, Action<Server> service)
     {
         var box = new VBoxContainer();
         var state = !s.IsPoweredOn ? "aus" : s.IsBooting ? "startet" : !s.OsInstalled ? "kein System" : !s.NetworkConnected ? "kein Netz" : "läuft";
@@ -134,6 +134,7 @@ public static class ServerControls
                 say(r, $"{s.Name} ist in deinen Armen. Zur Werkbank (E) oder abstellen (G).");
             }));
         }
+        actions.AddChild(Ui.Button("🔧 Aufschrauben", () => service(s)));
         box.AddChild(actions);
         if (Sim.Game.HasAltar(s)) box.AddChild(Ui.Label($"✦ Uptime {s.UptimeDays:0} Tage. Ein Altar ist erschienen.", Ui.Orange));
         return box;
@@ -141,7 +142,7 @@ public static class ServerControls
 }
 
 /// <summary>Ein frei im Raum abgestellter Server von hinten (D-018): Kabel stecken, einschalten, aufheben.</summary>
-public partial class ServerPanel(Sim.Game game, Server server, Action<string> arms) : GarageDialog($"{server.Name} (Rückseite)", 460)
+public partial class ServerPanel(Sim.Game game, Server server, Action<string> arms, Action<Server> service) : GarageDialog($"{server.Name} (Rückseite)", 460)
 {
     protected override void Build()
     {
@@ -151,7 +152,7 @@ public partial class ServerPanel(Sim.Game game, Server server, Action<string> ar
             Content.AddChild(Ui.Label($"{server.Name} ist in deinen Armen. G stellt ihn wieder ab.", Ui.Blue));
             return;
         }
-        Content.AddChild(Ui.Card(Ui.Paper, ServerControls.Build(game, server, arms, Say)));
+        Content.AddChild(Ui.Card(Ui.Paper, ServerControls.Build(game, server, arms, Say, service)));
     }
 }
 
