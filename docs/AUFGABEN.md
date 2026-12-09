@@ -135,14 +135,33 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [ ] Hochheben eines verkabelten Servers zieht die Kabel ab; Kabel verlieren nicht beim Laden
 - [ ] Modelle 31 (Stecker, Clip, Kabelbinder, Switch, Router) aus [MODELLE.md](MODELLE.md)
 
-### Phase 16: Einkauf vereinfachen ([Gebrauchtmarkt](features/used-market/design.md) Regel 10, D-020)
-- [ ] Sim: gemeinsamer Warenkorb für Bitbasar und Blechbude, eine Kasse; Kompatibilitäts-Prüfung im Warenkorb (Tests)
-- [ ] Sim: Bausätze „Komplett-Server“ aus dem Tagesangebot, immer kompatibel (Tests)
-- [ ] „In den Warenkorb“ direkt in der Ergebnisliste; Warenkorb oben rechts im Browser
+### Phase 16: Einkauf wie im echten Netz ([Gebrauchtmarkt](features/used-market/design.md) Regeln 10–12, D-020, D-025)
+**Marktplatz (Sim, mit Tests)**
+- [ ] Dauerhafter Markt statt Tagesangebot: ca. 150 Inserate mit Laufzeit 1–7 Tage, Nachschub über den Tag (tags mehr als nachts), Ablauf; Zeitraffer beim Schlafen läuft mit
+- [ ] Alle Hardware-Stufen ab Start, gewichtet (45/30/12/10/3 %); „Neuheit“ × 1,5 bis zur Ruf-Schwelle, danach marktüblich und doppelt so häufig
+- [ ] Preisstreuung: normal 0,8–1,3, Schnäppchen 0,35–0,6, Wucher 1,6–2,5; andere Käufer schnappen Schnäppchen weg („Kevin“)
+- [ ] „Ungetestet/für Bastler“ (× 0,5, 30 % defekt) und Verkäufer-Sterne mit geschöntem Zustand bei 1–2 Sternen
+- [ ] Auktionen (30 %): Startpreis, Ende zur festen Zeit, Bietagent mit Höchstgebot, NPC-Bieter mit Limit 0,6–1,1 × Wert, Gebote vor allem in der letzten Stunde, Zuschlag zum zweithöchsten Gebot + 1 €; unbezahlt = 1 Tag Biet-Sperre
+- [ ] Bausätze „Komplett-Server“ als Bitbasar-Inserate (~5 %) und feste Blechbude-Angebote, immer kompatibel
+- [ ] Spielstand Version 7: Inserate, Gebote, Beobachtungsliste, gespeicherte Suchen, Warenkörbe, Pakete; Umstellung alter Stände
+
+**Warenkörbe und Versand (Sim, mit Tests)**
+- [ ] Eigener Warenkorb je Shop (Bitbasar, Blechbude), eigene Kasse; „Passt zu“-Prüfung im Warenkorb (rot mit Grund, blockiert nicht)
+- [ ] Bitbasar-Versand je Verkäufer: Spar 1,99 € (2–4 Tage, 10 % eingedellt), Standard 4,99 € (2 Tage), Express 12,99 € (1 Tag, nur ca. 50 % der Verkäufer); „Nur Abholung“-Inserate
+- [ ] Blechbude-Versand je Bestellung: Standard 5,99 € (ab 150 € frei, nächster Tag), Express 9,99 € (heute 18:00 bis 14:00 bestellt), Kurier 24,99 € (2 Spielstunden)
+- [ ] Pakete mit Status bestellt → verschickt → unterwegs → zugestellt; Stornieren bis zum Verschicken (nicht bei Auktionen)
+
+**Oberfläche**
+- [ ] Bitbasar: Suche, Filter, Sortierung („endet bald“, „neu“, „Preis“), 20 Treffer pro Seite, Restlaufzeit und Gebote in jeder Zeile
+- [ ] „In den Warenkorb“ / „Bieten“ direkt in der Ergebnisliste; Warenkorb-Zähler oben rechts auf jeder Shop-Seite
+- [ ] Inseratseite: Auktionsbox mit Höchstgebot, Gebotsverlauf, „Ähnliche Artikel“ mit Preisen (Gespür), Verkäufer-Sterne
+- [ ] Kasse je Shop mit Versandauswahl, Lieferdatum und Summe; „Meine Käufe“ mit Paketstatus
+- [ ] Beobachten und gespeicherte Suchen mit Benachrichtigungen (Auktion endet in 1 Std, überboten, neuer Treffer)
 - [ ] Filter „Passt zu: <Server/Werkbank>“ oben in der Liste
 - [ ] „Ersatz suchen“ in Serverliste und Wachhund bei defekten Teilen
-- [ ] Lieferkarton um 08:00 vor dem Tor (Modell 30), reintragen optional
+- [ ] Lieferkarton zur Lieferzeit vor dem Tor (Modell 30, mehrere als Stapel), Kurier klingelt; reintragen optional
 - [ ] Desktop-Verknüpfung „Einkaufen“
+- [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter; Startgeld und Preise ggf. nachziehen
 
 ### Phase 17: Desktop überarbeiten ([Admin-PC-Desktop](features/admin-desktop/design.md) Regel 7, D-021)
 - [ ] Beim eigenen Durchspielen notieren, was am jetzigen Desktop stört; Liste in der Feature-Notiz ergänzen

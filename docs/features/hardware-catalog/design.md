@@ -45,6 +45,7 @@ Bestehende Teile ordnen sich so ein: Blechkiste 2000 und Schnellwechsler HS4 →
 | E2 | Rechenzentrum | S2, 1–2 Sockel | DDR5 ECC-Reg | Ruf ≥ 70 **und** Standort Gewerbehalle | Großhandel „Kabelbinder & Co.“ (neu); später auch Bitbasar |
 
 - Stufe 1–3 ersetzt die bisherigen Stufen Alt/Mittel/Neu aus dem [Gebrauchtmarkt](../used-market/design.md) (Regel 6); Sockel, RAM und Ruf-Schwellen bleiben gleich.
+- **Seit D-025 sperrt die Freischaltung nichts mehr auf Bitbasar:** Alle Stufen tauchen dort von Anfang an auf, nur seltener und teurer („Neuheit“, Gebrauchtmarkt Regel 11). Die Ruf-Schwelle macht eine Stufe „marktüblich“ (häufiger, normaler Preis) und schaltet Neuware bei Blechbude und Großhandel frei. Standort-Bedingungen gelten nur für den Großhandel.
 - **Der Kniff im Mid-Game:** E1 kommt *vor* Stufe 3. Ausgemusterte Firmenserver haben viele Kerne und kosten fast nichts, sind aber laut, heiß und stromhungrig. Stufe 3 ist das Gegenteil: wenige, schnelle, sparsame Kerne. Beides hat seinen Platz.
 - Rack-Hardware (Schrankwand, Server-Boards) braucht einen Rack-Platz und den gibt es erst im Keller (Feature „Standorte & Ausbau“). Die Garage bleibt Consumer-Land.
 
@@ -68,9 +69,9 @@ Neuer Wert je CPU: **Kernleistung**, bezogen auf einen Kern der Stufe 1 (Rechenk
 | Wirkungsgrad (nur Netzteile) | Strom aus der Steckdose = Last ÷ Wirkungsgrad. Saftladen 75 %, Gleichrichter 90–92 %, Zwillingsstrom 94 %. Der Verlust zählt für Sicherung, Wärme und Stromrechnung ([Strom & Wärme](../power-heat/design.md)). |
 
 ### 7. Markt
-1. Bitbasar-Inserate kommen aus allen freigeschalteten Stufen: 50 % aus der neuesten freigeschalteten Stufe, der Rest gleich verteilt auf die älteren.
+1. ~~Bitbasar-Inserate kommen aus allen freigeschalteten Stufen.~~ Ersetzt durch [Gebrauchtmarkt](../used-market/design.md) Regel 11: alle Stufen, gewichtet nach Häufigkeit.
 2. **Leasing-Rückläufer (E1):** Preis = Grundpreis × 0,2 × Zustand ÷ 100 × Zufall 0,7–1,3. Jeder dritte E1-Eintrag ist ein Komplettserver von Schrankwand (Abschnitt 9). Beschreibung zum Beispiel „Aus Firmenauflösung. Läuft. Laut.“
-3. **Wertverfall:** Wird eine neue Consumer-Stufe freigeschaltet, sinkt der Grundpreis der Stufe davor um 25 % (Verkaufswert ebenfalls).
+3. **Wertverfall:** Wird eine neue Consumer-Stufe marktüblich (Ruf-Schwelle), sinkt der Grundpreis der Stufe davor um 25 % (Verkaufswert ebenfalls).
 4. **Blechbude** führt Neuware der Stufen 1–3 (Regel 8 im Gebrauchtmarkt). **Großhandel „Kabelbinder & Co.“** (Gewerbehalle, Ruf ≥ 60) führt Neuware E1 und E2, Lieferung 2 Spieltage, dafür Mengenrabatt 10 % ab 5 gleichen Teilen.
 
 ### 8. Enterprise-Eigenschaften
