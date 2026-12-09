@@ -195,7 +195,7 @@ public partial class WorkbenchView : Control
     private static string Icon(string step) =>
         Assembly.IsScrew(step) ? "⊕" : Assembly.IsCable(step) ? "⌁" : step switch
         {
-            Assembly.Panel => "▯",
+            Assembly.Panel => "□",
             Assembly.Lever => "↓",
             Assembly.Paste => "●",
             Assembly.Cooler => "❄",
