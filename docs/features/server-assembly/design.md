@@ -76,9 +76,14 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
     - **Warten am Aufstellort** (Regel 14) geht auch im Stapel: Seitenteil, Platten und RAM sind von der Seite erreichbar. Fürs Zerlegen an der Werkbank muss er oben liegen.
     - Funktion bleibt ortsunabhängig (Regel 12, Pillar 4): Ein Gerät im Stapel läuft wie jedes andere.
     - Im Regal gilt das auch: Auf einem Regalplatz kann ein flaches Gerät (Switch, Router, 19″) auf einem Server liegen.
+16. **Lagerregal** (Lager-Update): In der Ecke rechts vorn steht ein zweites, verzinktes Regal (Modell `storage_shelf`). E öffnet das Lager: eingelagerte Server und alle Teile nach Kisten, mit Zustand, Schrotti-Wert und „Verkaufen“.
+    - **Server einlagern:** E mit einem getragenen Server stellt ihn auf einen der 6 Plätze der unteren Böden, auch offen oder unfertig. Dort ist er aus und ohne Kabel; „Herausnehmen“ gibt ihn wieder in die Arme. Server mit laufenden Kunden lassen sich nicht einlagern; eingelagerte Server melden im Wachhund keinen Ausfall.
+    - **Teile:** liegen nach Art in Kisten: Gehäuse, Mainboards und Netzteile in Umzugskartons (oberster Boden), CPU, RAM, Platten und Netzwerkkarten in Kleinteilekisten. Jede Kiste zeigt Art und Anzahl. Startteile und Lieferungen landen hier; der Karton vor dem Tor bleibt Optik.
+17. **Ausschlachten mit einem Klick** (Lager-Update): Im Werkbank-Fenster steht jedes ausbaubare Teil mit Schrotti-Wert. Ein Klick löst Seitenteil, Stecker und Schrauben und baut das Teil aus, samt allem, was vorher raus muss (Board: CPU, RAM, Netzwerkkarte). „Alles ausbauen“ zerlegt den ganzen Server. Es dauert so lange wie die Einzelschritte zusammen. Am Aufstellort geht das nur mit Teilen aus Regel 14. Ist der Server fertig oder „Lösen“ an, steht der Ausbau oben im Fenster.
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |
 |---|---|---|---|
+| Plätze für Server im Lagerregal | 6 [ASSUMPTION] | Server | Reicht das? |
 | Einbauzeit pro Teil | 1,5 [ASSUMPTION] | s | wirkt es befriedigend oder zäh? |
 | Ausbauzeit pro Teil | 1,0 [ASSUMPTION] | s | |
 | Startbudget | 800 [ASSUMPTION] | € | reicht es für genau 2 schwache Server? |

@@ -261,4 +261,9 @@ public static class Tuning
 
     // docs/features/terminal/design.md (Laptop, D-005)
     public const decimal LaptopEuro = 150m;
+
+    // docs/features/server-assembly/design.md Regel 16 (Lagerregal) und docs/features/used-market/design.md Regel 14 (Packpferd)
+    public const int StorageServerSlots = 6;
+    public const decimal PackpferdStandardEuro = 3.99m, PackpferdFreeFromEuro = 39m, PackpferdGallopEuro = 6.99m;
+    public const int PackpferdStandardDays = 2, PackpferdGallopDays = 1;
 }

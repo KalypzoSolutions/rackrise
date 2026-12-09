@@ -84,7 +84,7 @@ public enum HaggleOutcome { Accepted, Countered, Rejected, NotAllowed }
 /// <summary>Ergebnis eines Gebots.</summary>
 public sealed record HaggleResult(HaggleOutcome Outcome, string Message);
 
-public enum Shop { Bitbasar, Blechbude }
+public enum Shop { Bitbasar, Blechbude, Packpferd }
 
 /// <summary>Versandarten (Regel 12). Spar und Express Bitbasar, Kurier nur Blechbude.</summary>
 public enum Shipping { Spar, Standard, Express, Courier }

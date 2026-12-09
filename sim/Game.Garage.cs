@@ -97,8 +97,8 @@ public sealed partial class Game
         new(Equipment.CordlessScrewdriver, "Akkuschrauber „Drehmoment-Dieter“", "Schraubt dreimal so schnell wie von Hand.", Tuning.CordlessScrewdriverEuro, "blechbude"),
         new(Equipment.MagneticBit, "Magnet-Bit", "Schrauben fallen nicht mehr runter. Fast schon langweilig.", Tuning.MagneticBitEuro, "blechbude"),
         new(Equipment.Laptop, "Laptop „Klappkiste“ (gebraucht)", "Konsole überall in der Garage, per Taste L. Aufkleber inklusive.", Tuning.LaptopEuro, "blechbude"),
-        new(Equipment.Sofa, "Klappsofa „Durchhalter“", $"+{Tuning.EnergyPerHourSofa:0} Energie pro Stunde Schlaf. Riecht neu.", Tuning.SofaEuro, "blechbude"),
-        new(Equipment.Cot, "Feldbett, kaum benutzt", $"+{Tuning.EnergyPerHourCot:0} Energie pro Stunde Schlaf. Quietscht nur ein bisschen.", Tuning.CotEuro, "bitbasar"),
+        new(Equipment.Sofa, "Matratzen-Topper „Durchhalter“", $"+{Tuning.EnergyPerHourSofa:0} Energie pro Stunde Schlaf. Riecht neu.", Tuning.SofaEuro, "blechbude"),
+        new(Equipment.Cot, "Matratze, kaum benutzt", $"+{Tuning.EnergyPerHourCot:0} Energie pro Stunde Schlaf. Riecht nur ein bisschen.", Tuning.CotEuro, "bitbasar"),
         new(Equipment.CoffeeMachine, "Kaffeemaschine „Brühbert“", "Ersatz für die alte. Brüht wie neu, weil neu.", Tuning.CoffeeMachineEuro, "bitbasar"),
         new(Equipment.DustSpray, "Druckluftspray", "Zum Entstauben (+20 Zustand für Lüfter und Netzteil).", Tuning.DustSprayEuro, "bitbasar"),
     ];

@@ -17,7 +17,7 @@ public partial class Main : Node3D
     private static readonly Vector3 GarageSize = new(6f, 2.6f, 6f);
     private static readonly Vector3 WorkbenchPos = new(-1.5f, 0f, -2.5f);
     private static readonly Vector3 RackPos = new(1.8f, 0f, -2.6f);
-    private static readonly Vector3 MatPos = new(-2.3f, 0f, 1.6f);
+    private static readonly Vector3 BedPos = new(-2.5f, 0f, 1.53f); // Ecke links vorn, Kopfende zur Hauswand-Tür (−Z)
     private Vector3 _adminPcPos = new(-1.5f, 1.2f, -2.75f);
 
     private const double AutosaveSeconds = 30;
@@ -164,6 +164,7 @@ public partial class Main : Node3D
         _game.Tick(delta);
         UpdateWalkToPc();
         UpdateRack();
+        UpdateStorage();
         UpdateServerLights();
         UpdateDevices();
         UpdateCarried();
@@ -289,6 +290,7 @@ public partial class Main : Node3D
             "kaffee" => _game.CoffeeMachineBroken ? "@benutzen|Kaffeemaschine reparieren" : "@benutzen|Kaffee kochen",
             "ente" => "@benutzen|Quietscheente fragen",
             "schlafplatz" => "@benutzen|Hinlegen",
+            "lager" => _game.CarriedServer is not null ? "@benutzen|Server einlagern" : "@benutzen|Lager: Teile und Server",
             "flyer" => "@benutzen|Flyer ansehen",
             { } s when s.StartsWith("paket:") => "@benutzen|Karton aufreißen",
             { } s when s.StartsWith("device:") && FindDevice(s) is { } d => $"@benutzen|{d.Name}: Kabel, Aufheben",
@@ -327,6 +329,9 @@ public partial class Main : Node3D
             case { } p when p.StartsWith("paket:"):
                 OpenParcel(p);
                 return;
+            case "lager" when _game.CarriedServer is { } carried:
+                StoreCarried(carried);
+                return;
             case "flyer":
                 _hud.Notify(_game.FlyerJobsDone > 0
                     ? $"Schon {_game.FlyerJobsDone}× Flyer verteilt. „{_game.CompanyName} – Hosting aus der Garage“."
@@ -343,6 +348,7 @@ public partial class Main : Node3D
             "sicherung" => new FusePanel(_game),
             "kaffee" => new CoffeePanel(_game),
             "schlafplatz" => new SleepPanel(_game, Sleep),
+            "lager" => new StoragePanel(_game, TakeOutOfStorage),
             "laptop" => new LaptopPanel(_game),
             _ => new FusePanel(_game),
         };
@@ -646,14 +652,20 @@ public partial class Main : Node3D
         }
         AddSolid("Regal", new Vector3(1.0f, 1.8f, 0.5f), RackPos + new Vector3(0, 0.9f, 0), new Color(0.3f, 0.3f, 0.32f), "regal", visible: _shelf is null);
 
-        // Schlafplatz: Isomatte (Greybox, ein Modell gibt es noch nicht)
-        AddSolid("Schlafplatz", new Vector3(0.7f, 0.08f, 1.9f), MatPos + new Vector3(0, 0.04f, 0), new Color(0.25f, 0.55f, 0.75f), "schlafplatz");
-        var pillow = AddBox("Kissen", new Vector3(0.5f, 0.1f, 0.3f), MatPos + new Vector3(0, 0.12f, -0.75f), new Color(0.95f, 0.93f, 0.85f));
-        pillow.MaterialOverlay = null;
+        // Schlafplatz: richtiges Einzelbett in der Ecke (Schlafen Regel 1)
+        var bed = Models.Spawn("furniture/bed.glb");
+        if (bed is not null)
+        {
+            bed.Position = BedPos;
+            AddChild(bed);
+        }
+        AddSolid("Schlafplatz", new Vector3(0.95f, 0.5f, 2.05f), BedPos + new Vector3(0, 0.25f, 0), new Color(0.25f, 0.55f, 0.75f), "schlafplatz", visible: bed is null);
+
+        BuildStorage();
 
         // Flyer-Stapel neben dem Tor
         _flyers = Models.Spawn("props/flyer_stack.glb");
-        var flyerPos = new Vector3(-2.5f, 0.0f, 2.4f);
+        var flyerPos = new Vector3(-2.5f, 0.0f, 2.72f); // vor dem Fußende des Betts
         if (_flyers is not null)
         {
             _flyers.Position = flyerPos;
@@ -1234,6 +1246,7 @@ public partial class Main : Node3D
             else if (arg == "--demo") Demo();
             else if (arg == "--demo-bau") DemoHalfBuilt();
             else if (arg == "--demo-offen") DemoOpenOnFloor();
+            else if (arg == "--demo-lager") DemoStorage();
             else if (arg == "--demo-wachhund") DemoWatchdog();
             else if (arg == "--demo-kabel") DemoCables();
             else if (arg == "--demo-stapel") DemoStack();
@@ -1261,7 +1274,8 @@ public partial class Main : Node3D
                 "werkbank" => WorkbenchPos + new Vector3(0, 0.9f, 0),
                 "regal" => RackPos + new Vector3(0, 0.6f, 0),
                 "tor" => new Vector3(0, 1.2f, 3f),
-                "schlafplatz" => MatPos,
+                "schlafplatz" => BedPos,
+                "lager" => StoragePos + new Vector3(0, 1.0f, 0),
                 _ => _adminPcPos,
             });
         // Desktop-Apps erst nach dem Hinsetzen öffnen
@@ -1285,6 +1299,20 @@ public partial class Main : Node3D
         _game.InstallPart(server, chassis, handsOn: true);
         foreach (var step in new[] { Assembly.PanelScrew + 1, Assembly.PanelScrew + 2, Assembly.Panel }) _game.ToggleStep(server, chassis, step, undo: true);
         foreach (var part in _game.Inventory.Where(p => p is not Drive).OrderBy(p => p is Motherboard ? 0 : 1).ToList()) _game.InstallPart(server, part, handsOn: true);
+    }
+
+    /// <summary>Lagerregal: ein fertiger und ein halb gebauter Server eingelagert, Startteile in den Kisten.</summary>
+    private void DemoStorage()
+    {
+        var full = _game.AddServer("alt1");
+        foreach (var part in _game.Inventory.Where(p => p is not Chassis).Take(4).ToList()) _game.InstallPart(full, part);
+        foreach (var server in new[] { full })
+        {
+            _game.PickUp(server);
+            _game.StoreServer(server);
+        }
+        _player.Position = StoragePos + new Vector3(-2.2f, 0.05f, 0);
+        _player.LookAtPoint(StoragePos + new Vector3(0, 1.0f, 0));
     }
 
     /// <summary>UX-Update: halb gebauter Server von der Werkbank geholt und offen auf den Boden gestellt.</summary>

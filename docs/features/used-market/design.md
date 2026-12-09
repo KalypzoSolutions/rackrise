@@ -80,6 +80,7 @@
     - **Lieferung:** Ein großer Karton vor dem Tor (Modell 30, doppelte Größe). Reingetragen ist es ein ganzer Server zum Tragen wie ein selbst gebauter (Zusammenbau Regel 12). Er hat noch kein System für deine Kunden: Einsatz nach Neuinstallation über die Konsole, wie ein frisch gebauter Server.
     - **Ausschlachten:** An der Werkbank lassen sich alle Teile ausbauen, sie landen im Lager und können eingebaut oder verkauft (Regel 7) werden. Das leere Gehäuse bleibt als Teil erhalten.
     - **Gag-Funde (Pillar 5):** Ab und zu sind die Platten nicht gelöscht. Beim ersten Einschalten erscheinen Kalle-Sprüche oder Konsolen-Funde („/home/opa/urlaub_mallorca_2009/ — 3 400 Fotos“, „buchhaltung_FINAL_final2.xls“). Auswahl: Daten behalten oder `wipe` (kostet 10 Spielminuten). Behalten bringt nichts außer schlechtem Gewissen und einem Kalle-Spruch über Datenschutz.
+14. **Packpferd** (Lager-Update): Versandhandel für Neuware, `packpferd.gx`, ab Spielstart offen, ohne Ruf-Grenze. Hat alles aus dem Katalog (auch Netzwerkgeräte) zum Listenpreis. Kein Warenkorb: „Jetzt kaufen mit 1-Klick“ macht je Kauf ein Paket. Standard kommt übermorgen um 08:00 (gratis ab 39 €, sonst 3,99 €), „Galopp“ morgen um 08:00 für 6,99 €. Einordnung: Bitbasar ist billiger, die Blechbude schneller (Express, Kurier) und hat Bausätze und Werkzeug.
 
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |
@@ -121,6 +122,9 @@
 | Komplettserver: Platten nicht gelöscht | 25 [ASSUMPTION] | % | |
 | Komplettserver: mit Netzwerkkarte | 30 [ASSUMPTION] | % | |
 | `wipe` | 10 [ASSUMPTION] | Spielminuten | |
+
+| Packpferd Versand | 3,99 (gratis ab 39), Galopp 6,99 [ASSUMPTION] | € | Wird die Blechbude noch genutzt? |
+| Packpferd Lieferzeit | übermorgen / morgen 08:00 [ASSUMPTION] | | |
 
 ## Edge cases
 - Inserat ist am nächsten Tag weg, während der Spieler noch feilscht: Kauf schlägt fehl mit „Schon verkauft. An einen Typen namens Kevin.“

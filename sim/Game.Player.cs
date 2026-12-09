@@ -63,9 +63,9 @@ public sealed partial class Game
 
     public static string BedName(Bed bed) => bed switch
     {
-        Bed.Cot => "Feldbett",
-        Bed.Sofa => "Klappsofa",
-        _ => "Isomatte mit Schlafsack",
+        Bed.Cot => "Einzelbett mit besserer Matratze",
+        Bed.Sofa => "Einzelbett mit Topper",
+        _ => "Altes Einzelbett (quietscht)",
     };
 
     /// <summary>Bei kritischem Alarm wecken (Schalter im Wachhund, Standard an).</summary>

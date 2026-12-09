@@ -333,17 +333,31 @@ public partial class WorkbenchView : Control
         if (steps.Count == 0) _steps.AddChild(Ui.Label(undo ? "Nichts zu lösen." : "Nichts mehr zu tun. Fertig? Dann aufheben und ins Regal!", Ui.Muted));
 
         _steps.AddChild(new HSeparator());
-        var removable = s.Parts.Where(p => s.DoneSteps(p).Count == 0 && (p is not Chassis || s.Parts.Count() == 1) && (AtWorkbench || Sim.Game.CanWorkOn(s, p).Ok)).ToList();
+        // Ausschlachten (Server-Bau Regel 17): jedes Teil mit Wert; ein Klick löst Stecker und Schrauben und baut es samt Abhängigen aus.
+        var removable = s.Parts.Where(p => (AtWorkbench || Sim.Game.CanWorkOn(s, p).Ok) && (p is not Chassis || AtWorkbench)).ToList();
         if (removable.Count > 0)
         {
-            _steps.AddChild(Ui.Label("Ausbauen (alles gelöst):", Ui.Muted));
+            var header = Ui.Label($"Ausbauen · Teilewert bei Schrotti {Ui.Euro(Sim.Game.StripValue(s))}", Ui.Muted);
+            _steps.AddChild(header);
             var flow = new HFlowContainer();
-            foreach (var part in removable)
+            foreach (var part in removable.Where(p => p is not Chassis))
             {
                 var p = part;
-                flow.AddChild(Ui.Button(p.Name, () => Busy(_game.InstallSeconds, () => Do(_game.RemovePart(s, p, handsOn: true), $"{p.Name} ist raus.")), true, "bench/remove"));
+                var with = Sim.Game.StripOrder(s, p).Count - 1;
+                flow.AddChild(Ui.Button($"{p.Name} ({Ui.Euro(Sim.Game.SellPrice(p))}){(with > 0 ? $" +{with}" : "")}", () => Strip(s, p), true, "bench/remove"));
             }
+            if (s.Chassis is { } chassis && removable.Contains(chassis))
+                flow.AddChild(Ui.Button($"Alles ausbauen ({s.Parts.Count()} Teile, {_game.StripSeconds(s, chassis):0} s)", () => Strip(s, chassis), true, "bench/remove"));
             _steps.AddChild(flow);
+            // Fertig gebaut oder „Lösen“ an: Ausschlachten ist gerade das Thema, also nach oben
+            if (undo || s.IsComplete)
+            {
+                _steps.MoveChild(header, 0);
+                _steps.MoveChild(flow, 1);
+                var line = new HSeparator();
+                _steps.AddChild(line);
+                _steps.MoveChild(line, 2);
+            }
         }
         var actions = new HFlowContainer();
         actions.AddChild(Ui.Button($"Entstauben ({_game.DustSprays})", () => Do(_game.Dust(s), "Pffft! Staubwolke."), _game.DustSprays > 0, "bench/dust"));
@@ -648,6 +662,21 @@ public partial class WorkbenchView : Control
                 return;
             }
             Say($"{(undo ? "Gelöst" : "Erledigt")}: {Assembly.Describe(step)}", true);
+        });
+    }
+
+    /// <summary>Teil samt allem, was davor raus muss, ausbauen; dauert so lange wie die Einzelschritte.</summary>
+    private void Strip(Server s, Part part)
+    {
+        if (_busyLeft > 0) return;
+        _arms("pull");
+        Sfx.Play("screw", -10);
+        Busy(_game.StripSeconds(s, part), () =>
+        {
+            var r = _game.StripPart(s, part);
+            Say(r.Reason ?? "", r.Ok);
+            if (r.Ok) Sfx.Play("click", -8);
+            Rebuild(force: true);
         });
     }
 

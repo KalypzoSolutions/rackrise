@@ -370,6 +370,7 @@ public partial class ServerListApp(Sim.Game game, GaragixDesktop desktop) : List
                 ServerLocation.Rack => $"Regal{(s.RackSlot is { } slot ? $" Platz {slot + 1}" : "")}",
                 ServerLocation.Workbench => "Werkbank",
                 ServerLocation.Carried => "in deinen Armen",
+                ServerLocation.Storage => "im Lager",
                 _ => "frei im Raum",
             };
             if (!s.IsComplete) state += " · unfertig";

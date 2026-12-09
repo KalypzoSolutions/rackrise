@@ -331,6 +331,15 @@ Reihenfolge so, dass nach jedem Schritt etwas Sichtbares im Spiel ist. Modelle a
 - [x] Kreismenü am Server: Anschließen, Einschalten/Herunterfahren, Ersatz suchen; „Anschließen“ auch im Server-Fenster
 - [ ] Handtest im Spiel: T zum PC, F1–F4, Umbenennen, Einrichten, Bester Server, halbfertigen Server tragen und wieder auf die Werkbank
 
+### Lager-Update: Lagerregal, Bett, Packpferd, Ausschlachten
+- [x] Modelle `storage_shelf`, `moving_box`, `parts_bin`, `bed` ([MODELLE.md](MODELLE.md) 4.8)
+- [x] Sim: Server einlagern (`StoreServer`, 6 Plätze, Spielstand speichert den Platz), Ausbauen mit einem Klick (`StripPart`, `StripOrder`, `StripSeconds`), Packpferd (`BuyPackpferd`) (Tests in `StorageTests`)
+- [x] Lagerregal in der Ecke rechts vorn: Server auf den unteren Böden, Kisten und Umzugskartons mit Anzahl, Lager-Fenster mit Herausnehmen und Verkaufen
+- [x] Werkbank: Ausbauen je Teil mit Wert, „Alles ausbauen“
+- [x] Bett in der Ecke links vorn; Ausbaustufen heißen jetzt Matratze und Topper
+- [x] `packpferd.gx` mit 1-Klick und Galopp
+- [ ] Handtest im Spiel: Server einlagern und herausnehmen, Ausbauen an der Werkbank, Packpferd-Lieferung kommt an
+
 ## M-Koop: Mehrspieler ([Notiz](features/multiplayer/design.md), D-032)
 Reihenfolge ist Pflicht: Phase 29 zuerst, und zwar möglichst früh, weil jedes neue Feature weitere direkte Aufrufe aus `game/` in die Simulation bringt. Phase 29 ändert am Einzelspieler nichts Sichtbares.
 
