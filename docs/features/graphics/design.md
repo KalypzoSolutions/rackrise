@@ -81,7 +81,7 @@ Die erste Straße (Phase 18) ist eine Bühne aus Klötzen: fünf gleiche Häuser
 ## Open questions
 - Wer wohnt im eigenen Haus? Vorschlag Untermieter Pingel (Regel 7); Alternative: leer und verrammelt, „Renovierung ab Umsatz 10 000 €“. Entscheiden Ludo/Philipp.
 - Soll das Haus später ein Standort-Ausbau werden (Keller als Serverraum, siehe GDD „Standorte & Ausbau“)? Dann jetzt schon Kellerfenster und Kellertür außen vorsehen (ist in Regel 7 drin).
-- Soll man später die Straße betreten können (Nebenjobs „Flyer verteilen“ draußen statt als Minispiel)? Erst nach M3.
+- ~~Soll man später die Straße betreten können?~~ Ja, aber nur während eines Draußen-Minijobs, bis Kurve und Kreuzung ([Nebenjobs](../side-jobs/design.md) Regel 8, D-033).
 
 ## History
 - 2026-12-09: designed (D-022).

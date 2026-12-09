@@ -1,6 +1,6 @@
 # RackRise — Game Design Document
 
-**Version:** 0.20 · **Updated:** 2026-12-09 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log) · [Architecture](ARCHITECTURE.md)
+**Version:** 0.21 · **Updated:** 2026-12-09 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log) · [Architecture](ARCHITECTURE.md)
 
 ## Summary
 Du startest mit 800 € und einer leeren Garage. Auf dem Gebrauchtmarkt kaufst du billige Altteile, schraubst daraus deine ersten Server zusammen, richtest sie über eine vereinfachte Linux-Konsole ein und vermietest sie an die ersten Kunden. Mit dem Geld kommen bessere Hardware, mehr Kunden, eine eigene Spezialisierung (Root-Server, Webhosting, Game-Server, Backup …) und irgendwann der Umzug aus der Garage ins echte Rechenzentrum. Defekte Platten, Hitze und Stromlimits halten dich auf Trab, Monitoring hilft dir, Probleme vor den Kunden zu sehen. Es gibt kein festes Ende: Ziel ist das eigene Rechenzentrum mit Ruf und Gewinn.
@@ -59,7 +59,7 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 | Personal | idea | later | Techniker einstellen, die Wartung und Bereitstellung übernehmen | — |
 | Schlafen | in progress | MVP | Schlafplatz in der Garage; Nacht im Zeitraffer überspringen, Server laufen weiter, kritische Alarme wecken (D-012) | [design](features/sleep/design.md) |
 | Kaffee & Energie | in progress | MVP | Spieler hat Energie; Kaffee füllt sie auf. Ist die Kaffeemaschine kaputt, wird alles langsamer (Einbauen, Tippen-Animationen), bis man sie repariert oder eine neue kauft | [design](features/coffee/design.md) |
-| Nebenjobs | in progress | MVP | Wenn das Geld knapp wird: Flyer für die eigene Firma verteilen (wenig Geld, mehr Kundenanfragen), Nachbars PC reparieren, Omas WLAN einrichten. Kleine Minispiele, retten aus dem Dispo | [design](features/side-jobs/design.md) |
+| Nebenjobs | changed — code pending | MVP | Wenn das Geld knapp wird: Minijobs, die man selbst spielt (D-033): Zeitung und Pakete austragen, Flyer verteilen auf der Straße; Nachbars PC und Omas WLAN in der Garage. Retten aus dem Dispo | [design](features/side-jobs/design.md) |
 | Eastereggs & Witze | in progress | MVP | ITler-Witze in Kundenmails, Konsole und Ereignissen; versteckte Befehle; nach langer Zeit drinnen hält sich die Spielfigur draußen geblendet die Hand vor die Augen | [design](features/easter-eggs/design.md) |
 | Ereignisse | idea | later | Hitzewelle, Stromausfall, DDoS, Großkunde, Nachbar beschwert sich über Lärm | — |
 
@@ -130,6 +130,7 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 | D-030 | 2026-12-09 | Netzwerk-Verwaltung: feste Adressen im 192.168.178.0/24, Weboberfläche und Geräte-Konsole für Router und gemanagte Switches, Firewall/Portfreigaben, VLANs, DNS auf Server (bind9) oder Router mit DNS-Eintrag je Server, Kunden-Domains; zentraler Verwaltungsdienst „Schaltzentrale“ für alle Geräte | Netzwerk nur über Kabel und Wachhund; Verwaltung erst mit „Automatisierung“ (M3+) | Wunsch von Philipp; echte Admin-Arbeit am Netz (Pillar 2), Konsole und Web gleichwertig (D-002), die Zentrale ist das spürbare Upgrade bei vielen Servern | [Netzwerk-Verwaltung](features/network-admin/design.md), [Konsole](features/terminal/design.md), [Hardware-Katalog](features/hardware-catalog/design.md) |
 | D-031 | 2026-12-09 | Geld kommt täglich: Abrechnung jeden Spieltag um Mitternacht (Kunden, Strom, Raten), SLA und Ruf weiter wöchentlich mit Wochenbericht; Auftragsübersicht als App mit Einnahmen pro Tag/Woche; Umziehen und Kündigen von Aufträgen; Bank gibt Kredite nach Ruf | wöchentliche Abrechnung lassen; Kredite weglassen | Wunsch von Philipp; eine Spielwoche dauert 28 Minuten, so lange auf Geld zu warten ist zäh; Überblick über Aufträge fehlt; Kredite erlauben schnelleres Wachsen mit Risiko (Pillar 1) | [Kunden & Aufträge](features/customers/design.md), [Bank](features/bank/design.md), [Strom & Wärme](features/power-heat/design.md), [Admin-PC-Desktop](features/admin-desktop/design.md) |
 | D-032 | 2026-12-09 | Mehrspieler als Koop (2–4, eine gemeinsame Firma), Host mit Spielstand; technisch Lockstep: alle rechnen die Simulation, Änderungen nur als Befehle zum vom Host vorgegebenen Zeitpunkt, Prüfsumme mit Abgleich über das Spielstand-Format; Figuren direkt mit 20 Hz | Host rechnet allein und schickt laufend den Zustand (Clients müssten Objekte ständig neu bauen, viel Bandbreite); jeder rechnet ohne Uhr-Vorgabe (läuft auseinander); Versus zuerst | Wunsch nach Mehrspieler; Koop passt zur Arbeitsteilung in der Garage (Pillar 2, 5). Die Simulation ist schon engine-frei, gesät und speicherbar (D-001), das macht Lockstep billig; Messung: Stand 24 KB komprimiert, Laden 8 ms | [Mehrspieler](features/multiplayer/design.md), alle Features mit Aktionen, [ARCHITECTURE](ARCHITECTURE.md) |
+| D-033 | 2026-12-09 | Nebenjobs werden Minijobs zum Selbermachen (1–3 min): Zeitung, Pakete, Flyer auf der Straße (dafür wird sie im Job begehbar), PC und WLAN mit Werkbank und Router-Weboberfläche; Spielzeit läuft im Job langsamer | Text-Szene mit Antwort-Knöpfen (bisher) | Wunsch von Ludo: „richtige Minijobs, wo man was machen muss“; nutzt vorhandene Mechanik (Tragen, Werkbank, Weboberfläche) | [Nebenjobs](features/side-jobs/design.md), [Grafik](features/graphics/design.md) |
 | D-011 | 2026-12-08 | M2-Reihenfolge: zuerst mehr Kunden (Anfragen-Generator, Ruf-Stufen), dann Markt, Verschleiß/Monitoring, Strom & Wärme, Desktop, Humor-Features; 3D-Modelle als paralleler Strang | Desktop zuerst; Modelle abwarten | Playtest-Feedback: „nur eine Kundin, ist schnell gespielt“ – ohne Kundenstrom fehlt der Grund für alles andere; Modelle haben noch keinen Termin | [Kunden & Aufträge](features/customers/design.md), alle M2-Features |
 
 ## Open questions
@@ -144,6 +145,8 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
   - *Kabel durch den Raum (D-019):* Physik-Kabel können zappeln oder durch Wände gehen. Erst als einfache Kurve über Stützpunkte bauen, Physik nur wenn nötig.
 
 ## Change log
+**0.21 (2026-12-09):** Nebenjobs neu entworfen als Minijobs zum Selbermachen (D-033). Aufgaben: Phasen 36–38.
+
 **0.20 (2026-12-09):** Mehrspieler (Koop) entworfen (D-032): 2–4 Spieler, eine Firma, Host mit Spielstand, Lockstep mit Befehlen und Prüfsumme. Neuer Meilenstein M-Koop, Aufgaben: Phasen 29–35.
 
 **0.19 (2026-12-09):** Geld und Aufträge (D-031): tägliche Abrechnung statt wöchentlich, Auftragsübersicht, Kunden umziehen und kündigen, Bank mit Krediten und Dispozinsen. Aufgaben: Phase 28.

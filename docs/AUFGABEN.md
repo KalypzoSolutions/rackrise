@@ -366,6 +366,28 @@ Reihenfolge ist Pflicht: Phase 29 zuerst, und zwar möglichst früh, weil jedes 
 - [ ] Zwei Rechner im LAN, dann über Internet (Portfreigabe), gemischt Windows und Linux; Abgleiche zählen (sollten fast nie nötig sein), Bandbreite messen
 - [ ] Koop-Playtest mit 2–3 Leuten *(braucht echte Menschen)*; Zahlen aus der Notiz nachziehen, Frage „mehr Kunden mit mehr Spielern?“ entscheiden
 
+## Minijobs zum Selbermachen ([Nebenjobs](features/side-jobs/design.md) Regeln 5–12, D-033)
+Unabhängig von M-Koop; kann parallel laufen.
+
+### Phase 36: Grundlage in der Simulation
+- [ ] Sim: Job-Zustand (Adressen, Ladung, Zustellen, Fehler, Zeit, Sterne, Lohn), Annehmen nur mit leeren Händen, Aufgeben ohne Lohn, Abbruch beim Laden (Tests)
+- [ ] Sim: Job-Tempo der Spielzeit; im Koop aus (Tests)
+- [ ] Sim: Jobbörse mit Ort, Dauer und Lohnspanne; Zeitung nur bis 10:00, Pakete bis 20:00; alte Text-Jobs Drucker, Fotos, Vereinsheim raus (Tests)
+- [ ] Oberfläche: Job-Streifen oben, Ende mit Sternen und Witz-Sprechblase
+
+### Phase 37: Draußen-Jobs
+- [ ] Grafik: 10 Adressen mit Briefkasten, Klingel und Namensschild; Lieferwagen; Zeitungs- und Paket-Modelle (Offene Frage: Häuser auf der eigenen Seite?)
+- [ ] Grenze im Job bis Kurve und Kreuzung, zurück an der Einfahrt
+- [ ] Zeitung austragen: Abo-Zettel, Einstecken und Werfen
+- [ ] Pakete austragen: Tragen nach Gewicht, Klingeln, Nachbar oder Karte, ein Paket für dich
+- [ ] Flyer verteilen: „Keine Werbung“ beachten, Anfrage-Chance je Flyer
+- [ ] Im Spiel prüfen: jede Tour einmal mit 3 Sternen und einmal mit Fehlern
+
+### Phase 38: Garagen-Jobs
+- [ ] Nachbars PC: Rechner auf die Werkbank, zufälliger Fehler (Staub, RAM, Kabel, Teil), Piepton-Hinweis
+- [ ] Omas WLAN: Router an der Werkbank, Weboberfläche am Admin-PC, eigenes Passwort = Extra-Stern (braucht Phase 25)
+- [ ] Im Spiel prüfen: beide Jobs von Annehmen bis Lohn
+
 ## Später: Playtests (nach dem Merge von M2)
 - [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade). *Stand 2026-12-09: Bot-Durchlauf `sim.Tests/PlaythroughTests.cs` (3 Seeds) kommt mit 800 € in 13–14 Spieltagen auf 5 laufende Server mit Plattenausfall, Tiefststand 310–340 €. Ersetzt nicht das eigene Durchspielen.*
 - [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen *(braucht echte Menschen)*
