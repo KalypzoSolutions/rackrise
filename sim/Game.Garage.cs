@@ -159,6 +159,8 @@ public sealed partial class Game
         if (server.IsPoweredOn) return ActionResult.Fail("Erst ausschalten. Laufende Server trägt man nicht spazieren.");
         if (server.Location == ServerLocation.Workbench && !server.IsComplete) return ActionResult.Fail("Der Server ist noch nicht fertig.");
         if (server.Location == ServerLocation.Workbench && !server.IsClosed) return ActionResult.Fail("Erst zuschrauben: Seitenteil drauf, zwei Rändelschrauben.");
+        // Vor Ort geöffnet (Regel 14): offen oder mit fehlendem Teil wird nicht herumgetragen.
+        if (server.Parts.Any() && (!server.IsComplete || !server.IsClosed)) return ActionResult.Fail("Erst wieder komplett zusammenbauen und zuschrauben.");
         server.PowerConnected = false;
         server.NetworkConnected = false;
         server.RackSlot = null;

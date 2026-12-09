@@ -68,6 +68,13 @@ public partial class WorkbenchView : Control
     }
 
     private Server? Server => _server();
+
+    /// <summary>Schritte, die hier gehen: an der Werkbank alle, vor Ort nur Seitenteil, Platten, RAM (Regel 14).</summary>
+    private IEnumerable<AssemblyIssue> Steps(Server s) =>
+        s.AvailableSteps(_undo.ButtonPressed).Where(i => AtWorkbench || Sim.Game.CanWorkOn(s, i.Part).Ok);
+
+    /// <summary>Im Regal ist kein Platz zum Drehen und Kippen.</summary>
+    private bool CanTurn => AtWorkbench || Server?.Location != ServerLocation.Rack;
     private bool AtWorkbench => _title == "Werkbank";
     private Vector3 Center => _anchor.GlobalPosition + _anchor.GlobalBasis.Y * (ServerHeight / 2);
 
@@ -213,7 +220,7 @@ public partial class WorkbenchView : Control
     private void NextStep()
     {
         if (Server is not { } s) return;
-        var next = s.AvailableSteps(_undo.ButtonPressed).FirstOrDefault();
+        var next = Steps(s).FirstOrDefault();
         if (next is null)
         {
             Say("Hier gibt es gerade nichts zu tun.", true);
@@ -287,7 +294,7 @@ public partial class WorkbenchView : Control
             (s.Psu is not null && !s.PsuSufficient ? "\n⚠ Netzteil zu schwach!" : "");
 
         var undo = _undo.ButtonPressed;
-        var steps = s.AvailableSteps(undo).ToList();
+        var steps = Steps(s).ToList();
         foreach (var group in steps.GroupBy(i => i.Part))
         {
             _steps.AddChild(Ui.Label($"{Catalog.KindOf(group.Key)} · {group.Key.Name}", Ui.Blue, wrap: false));
@@ -304,7 +311,7 @@ public partial class WorkbenchView : Control
         if (steps.Count == 0) _steps.AddChild(Ui.Label(undo ? "Nichts zu lösen." : "Nichts mehr zu tun. Fertig? Dann aufheben und ins Regal!", Ui.Muted));
 
         _steps.AddChild(new HSeparator());
-        var removable = s.Parts.Where(p => s.DoneSteps(p).Count == 0 && (p is not Chassis || s.Parts.Count() == 1)).ToList();
+        var removable = s.Parts.Where(p => s.DoneSteps(p).Count == 0 && (p is not Chassis || s.Parts.Count() == 1) && (AtWorkbench || Sim.Game.CanWorkOn(s, p).Ok)).ToList();
         if (removable.Count > 0)
         {
             _steps.AddChild(Ui.Label("Ausbauen (alles gelöst):", Ui.Muted));
@@ -318,12 +325,13 @@ public partial class WorkbenchView : Control
         }
         var actions = new HFlowContainer();
         actions.AddChild(Ui.Button($"Entstauben ({_game.DustSprays})", () => Do(_game.Dust(s), "Pffft! Staubwolke."), _game.DustSprays > 0));
-        actions.AddChild(Ui.Button("Aufheben", () =>
-        {
-            var r = _game.PickUp(s);
-            Do(r, $"{s.Name} ist in deinen Armen. Ab ins Regal (E am Regal).");
-            if (r.Ok) _arms("grab");
-        }, s.IsClosed && s.IsComplete));
+        if (AtWorkbench) // vor Ort bleibt der Server stehen; Aufheben geht im Fenster des Servers
+            actions.AddChild(Ui.Button("Aufheben", () =>
+            {
+                var r = _game.PickUp(s);
+                Do(r, $"{s.Name} ist in deinen Armen. Ab ins Regal (E am Regal).");
+                if (r.Ok) _arms("grab");
+            }, s.IsClosed && s.IsComplete));
         _steps.AddChild(actions);
         if (_game.LeftoverScrews > 0) _steps.AddChild(Ui.Label($"Übrige Schrauben: {_game.LeftoverScrews}. Das ist normal. Glaube ich.", Ui.Muted));
     }
@@ -357,7 +365,7 @@ public partial class WorkbenchView : Control
 
         // Schritte als leuchtende Punkte am Teil
         var undo = _undo.ButtonPressed;
-        foreach (var group in s.AvailableSteps(undo).GroupBy(i => i.Part))
+        foreach (var group in Steps(s).GroupBy(i => i.Part))
         {
             var basePos = models.TryGetValue(group.Key, out var node) ? node.GlobalPosition : center;
             var list = group.ToList();
@@ -605,7 +613,7 @@ public partial class WorkbenchView : Control
         Rebuild();
 
         // Q/E dreht stufenlos, solange gedrückt
-        var spin = _controlIn > 0 ? 0 : (Input.IsKeyPressed(Key.E) ? 1 : 0) - (Input.IsKeyPressed(Key.Q) ? 1 : 0); // E vom Öffnen nicht als Drehen werten
+        var spin = _controlIn > 0 || !CanTurn ? 0 : (Input.IsKeyPressed(Key.E) ? 1 : 0) - (Input.IsKeyPressed(Key.Q) ? 1 : 0); // E vom Öffnen nicht als Drehen werten
         if (spin != 0)
         {
             _turn?.Kill();
@@ -617,6 +625,13 @@ public partial class WorkbenchView : Control
             _spun = false;
             RebuildHotspots();
         }
+        // Main baut das offene Gehäuse neu, wenn sich Teile ändern; die Punkte hängen daran und müssen mit.
+        var open = _benchServer();
+        if (open != _shownOpen)
+        {
+            _shownOpen = open;
+            RebuildHotspots();
+        }
         ApplyServerTurn();
 
         if (_controlIn > 0) _controlIn -= delta;
@@ -624,6 +639,7 @@ public partial class WorkbenchView : Control
     }
 
     private bool _spun;
+    private Node3D? _shownOpen;
 
     // Tasten in _Input, damit fokussierte Knöpfe Leertaste und Tab nicht schlucken.
     public override void _Input(InputEvent e)
@@ -633,10 +649,11 @@ public partial class WorkbenchView : Control
         {
             case Key.F: Inspect(); break;
             case Key.L: _undo.ButtonPressed = !_undo.ButtonPressed; break;
-            case Key.A: Turn(_serverYaw + 90, _serverTilt); break;
-            case Key.D: Turn(_serverYaw - 90, _serverTilt); break;
-            case Key.W: Turn(_serverYaw, 90); break;
-            case Key.S: Turn(_serverYaw, 0); break;
+            case Key.A when CanTurn: Turn(_serverYaw + 90, _serverTilt); break;
+            case Key.D when CanTurn: Turn(_serverYaw - 90, _serverTilt); break;
+            case Key.W when CanTurn: Turn(_serverYaw, 90); break;
+            case Key.S when CanTurn: Turn(_serverYaw, 0); break;
+            case Key.A or Key.D or Key.W or Key.S: Say("Im Regal ist kein Platz zum Drehen. Zum Drehen frei hinstellen.", false); break;
             case Key.R: ResetView(); break;
             case Key.Tab: NextStep(); break;
             case Key.H: _keyBar.Visible = !_keyBar.Visible; break;

@@ -265,6 +265,7 @@ public class HandsOnAssemblyTests
         Assert.False(game.ToggleStep(server, server.Board!, Assembly.Screw + 1, undo: true).Ok);
         Assert.False(game.ToggleStep(server, server.Psu!, Assembly.Screw + 1, undo: true).Ok);
         Assert.False(game.RemovePart(server, server.Cpus[0], handsOn: true).Ok);
+        Assert.False(game.PickUp(server).Ok); // offen wird nicht getragen
 
         // Läuft er, ist auch am Aufstellort Schluss (kein Hot-Swap-Gehäuse).
         Assert.True(game.ToggleStep(server, drive, Assembly.Screw + 1).Ok);
