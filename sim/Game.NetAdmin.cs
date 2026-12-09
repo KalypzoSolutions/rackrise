@@ -185,7 +185,7 @@ public sealed partial class Game
 
     /// <summary>Dienst läuft und ist erreichbar (nach der Schonfrist zählt fehlende Erreichbarkeit als Ausfall, Regel 4).</summary>
     public bool IsOnline(Contract contract) =>
-        contract.IsServed && contract.UnreachableSeconds < Tuning.ReachabilityGraceGameHours / 24 * Tuning.RealSecondsPerDay;
+        contract.IsServed && !(contract.MigrationEndsAt > Clock.TotalDays) && contract.UnreachableSeconds < Tuning.ReachabilityGraceGameHours / 24 * Tuning.RealSecondsPerDay;
 
     private void SimulateReachability(Contract contract, double seconds) =>
         contract.UnreachableSeconds = contract.IsServed && !IsReachable(contract) ? contract.UnreachableSeconds + seconds : 0;

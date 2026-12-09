@@ -44,9 +44,11 @@ public sealed record SaveData(
     // ab Version 8 (D-025: Marktplatz, Warenkörbe, Pakete; ersetzt Listings/Deliveries)
     MarketData? Market = null,
     // ab Version 9 (D-028: eigene Dokumente auf dem Admin-PC)
-    Dictionary<string, string>? Documents = null)
+    Dictionary<string, string>? Documents = null,
+    // ab Version 14 (D-031): Tagesabrechnung und Bank
+    BankData? Bank = null)
 {
-    public const int CurrentVersion = 13;
+    public const int CurrentVersion = 14;
 
     /// <summary>Ältere Versionen, die beim Laden umgewandelt werden.</summary>
     public const int OldestSupportedVersion = 1;
@@ -55,7 +57,9 @@ public sealed record SaveData(
 public sealed record AlertData(int Id, int Day, string Server, string Text, bool Acknowledged, bool Critical = false);
 
 public sealed record PowerData(double RoomCelsius, bool DoorOpen, bool OwnsFan, bool FanOn, bool OwnsAirConditioner, bool AirConditionerOn,
-    bool AdminPcOn, bool FuseTripped, int FuseTrips, double HistoryTimer, double LastDoorOpenDay);
+    bool AdminPcOn, bool FuseTripped, int FuseTrips, double HistoryTimer, double LastDoorOpenDay,
+    // ab Version 14: Sicherungen einzeln, Stromzähler
+    List<RackRise.Sim.Breaker>? BreakersOff = null, double MeterKwh = 0);
 
 public sealed record HistoryData(double Day, double RoomCelsius, int Watts);
 
@@ -187,7 +191,17 @@ public sealed record ContractData(
     // ab Version 5: weitere Server des Firmen-Clusters
     List<string>? ExtraServers = null,
     // ab Version 13: eigenes Netz (VLAN), nicht erreichbar seit
-    bool OwnNetwork = false, double UnreachableSeconds = 0);
+    bool OwnNetwork = false, double UnreachableSeconds = 0,
+    // ab Version 14: Tagesabrechnung, nicht verlängern, Umzug
+    double ActiveSecondsToday = 0, bool NoRenewal = false, double? MigrationEndsAt = null);
+
+public sealed record LoanData(int Id, decimal Amount, int Weeks, decimal Interest, int TakenDay, int DaysPaid, decimal Overdue);
+
+public sealed record CustomerLineData(string Customer, decimal Amount);
+
+public sealed record DailyStatementData(int Day, List<CustomerLineData> Customers, decimal Electricity, decimal LoanRates, decimal LateFees, decimal OverdraftInterest);
+
+public sealed record BankData(decimal ElectricityToday, decimal IncomeThisWeek, List<LoanData> Loans, int MissedLoanRates, int NextLoanId, List<DailyStatementData> Statements);
 
 public sealed record InquiryData(string CustomerName, string Product, string Message, int DurationWeeks = 0, double? ExpiresAtDay = null, bool OwnNetwork = false);
 

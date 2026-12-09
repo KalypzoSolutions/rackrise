@@ -140,7 +140,7 @@ public class BuddyFunWebTests
         Assert.True(game.Buy(listing).Ok);
         Assert.Contains(game.Wallet.Transactions, t => t.Text.Contains(listing.Title) && t.Amount == -(listing.PriceEuro + Tuning.BitbasarStandardEuro));
         game.Update(Tuning.RealSecondsPerDay * 7);
-        Assert.Contains(game.Wallet.Transactions, t => t.Text.Contains("Strom Woche 1"));
+        Assert.Contains(game.Wallet.Transactions, t => t.Text.Contains("Strom Tag 1"));
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 # Bank „Sparschwein“
 
-**Status:** designed · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · D-031
+**Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · D-031
 
 Die Bank ist die Webseite `sparschwein.gx` im [Browser](../browser/design.md). Sie zeigt Kontostand, Umsätze und Tagesabrechnungen und gibt Kredite: Wer einen zweiten Server will, aber noch nicht genug verdient hat, kann sich das Geld leihen und zahlt es täglich in kleinen Raten zurück. Treibt Pillar 1 (Aufstieg verdienen): schneller wachsen gegen Zinsen und Risiko.
 
@@ -38,3 +38,4 @@ Die Bank ist die Webseite `sparschwein.gx` im [Browser](../browser/design.md). S
 
 ## History
 - 2026-12-09: designed (D-031).
+- 2026-12-09: gebaut (Phase 28, `sim/Game.Bank.cs`, `sim.Tests/BankTests.cs`). Schweinchen-Score = 1 + Ruf ÷ 25 − geplatzte Raten (1–5) [ASSUMPTION]. Die Sperre endet, sobald kein Kredit mehr offen ist. Die Rückfrage ist ein zweiter Klick auf denselben Knopf.

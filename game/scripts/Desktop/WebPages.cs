@@ -70,7 +70,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             "bitbasar.gx" => ("Bitbasar", Bitbasar(path, query)),
             "blechbude.gx" => ("Blechbude", Blechbude(path)),
             "packpferd.gx" => ("Packpferd", Packpferd(path)),
-            "sparschwein.gx" => ("Sparschwein", Bank()),
+            "sparschwein.gx" => ("Sparschwein", Bank(path, address)),
             "nebenher.gx" => ("nebenher", SideJobs(path)),
             "nerdpedia.gx" => ("Nerdpedia", Nerdpedia(path)),
             "wetter.gx" => ("Wetter", Weather()),
@@ -984,20 +984,68 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
 
     // ---------- Sparschwein ----------
 
-    private Control Bank()
+    private static readonly Color BankBlue = new("1f3a68");
+
+    /// <summary>Bank „Sparschwein“ (docs/features/bank/design.md): Konto mit Tagesabrechnungen und Umsätzen, Kredit mit Rechner.</summary>
+    private Control Bank(string path, string address)
     {
-        var body = Body(new Color("eaf1fb"), Header("Sparschwein Bank", "Seriös seit dem letzten Quartal.", new Color("1f3a68"), Ui.Paper));
+        var body = Body(new Color("eaf1fb"), Header("Sparschwein Bank", "Seriös seit dem letzten Quartal.", BankBlue, Ui.Paper));
+        var tabs = new HFlowContainer();
+        tabs.AddChild(Ui.Button("Konto", () => browser.Navigate("sparschwein.gx"), path != ""));
+        tabs.AddChild(Ui.Button("Kredit", () => browser.Navigate("sparschwein.gx/kredit"), path != "kredit"));
+        body.AddChild(tabs);
         var balance = Ui.Title($"Kontostand: {Ui.Euro(game.Wallet.Balance)}", 26);
-        balance.AddThemeColorOverride("font_color", game.Wallet.Balance < 0 ? Ui.Red : new Color("1f3a68"));
+        balance.AddThemeColorOverride("font_color", game.Wallet.Balance < 0 ? Ui.Red : BankBlue);
         body.AddChild(balance);
-        body.AddChild(Ui.Label($"Dispo bis {Ui.Euro(Tuning.OverdraftLimitEuro)}. Darunter keine Käufe mehr. Zinsen sparen wir uns (noch).", Ui.Muted));
+        body.AddChild(Ui.Label($"Dispo bis {Ui.Euro(Tuning.OverdraftLimitEuro)}, darunter keine Käufe. Im Minus kosten jede Nacht {Tuning.OverdraftInterestPerDay * 100:0.0} % Dispozinsen.", Ui.Muted));
+        if (path == "kredit") BankLoan(body, address);
+        else BankAccount(body);
+        return body.GetParent().GetParent<Control>();
+    }
+
+    private void BankAccount(VBoxContainer body)
+    {
+        if (game.Loans.Count > 0)
+        {
+            body.AddChild(Ui.Title("Laufende Kredite", 20));
+            foreach (var loan in game.Loans)
+            {
+                var l = loan;
+                var box = new VBoxContainer();
+                box.AddChild(Ui.Label($"Kredit {l.Id}: {Ui.Euro(l.Amount)} auf {l.Weeks} Woche(n), Zinsen {Ui.Euro(l.Interest)} · Tagesrate {Ui.Euro(l.DailyRate)} · noch {l.DaysLeft} Raten"
+                    + (l.Overdue > 0 ? $" · ÜBERFÄLLIG {Ui.Euro(l.Overdue)}" : ""), l.Overdue > 0 ? Ui.Red : null));
+                box.AddChild(Ui.Button($"Zurückzahlen: {Ui.Euro(l.PayoffEuro)} (Restzinsen entfallen)", () =>
+                {
+                    var r = game.RepayLoan(l);
+                    browser.Navigate("sparschwein.gx");
+                    if (!r.Ok) Sfx.Play("beep", -14);
+                }, game.Wallet.Balance - l.PayoffEuro >= Tuning.OverdraftLimitEuro));
+                body.AddChild(Ui.Card(Colors.White, box));
+            }
+        }
+
+        body.AddChild(Ui.Title("Tagesabrechnungen", 20));
+        if (game.DailyStatements.Count == 0) body.AddChild(Ui.Label("Die erste kommt heute um Mitternacht.", Ui.Muted));
+        foreach (var d in game.DailyStatements.Reverse())
+        {
+            var box = new VBoxContainer();
+            box.AddChild(Ui.Label($"Tag {d.Day}: {Ui.Euro(d.Net)}", d.Net < 0 ? Ui.Red : Ui.Green, wrap: false));
+            var lines = d.Customers.Select(c => $"{c.Customer} {Ui.Euro(c.Amount)}").ToList();
+            lines.Add($"Strom {Ui.Euro(-d.Electricity)}");
+            if (d.LoanRates > 0) lines.Add($"Raten {Ui.Euro(-d.LoanRates)}");
+            if (d.LateFees > 0) lines.Add($"Mahngebühr {Ui.Euro(-d.LateFees)}");
+            if (d.OverdraftInterest > 0) lines.Add($"Dispozinsen {Ui.Euro(-d.OverdraftInterest)}");
+            box.AddChild(Ui.Label(string.Join(" · ", lines), Ui.Muted));
+            body.AddChild(Ui.Card(Colors.White, box));
+        }
         if (game.LastStatement is { } s)
             body.AddChild(Ui.Card(Colors.White, Ui.Label(
-                $"Wochenabrechnung {s.Week}\nEinnahmen {Ui.Euro(s.Income)} · Gutschriften {Ui.Euro(-s.SlaCredits)} · Strom {Ui.Euro(-s.Electricity)}\nNetto {Ui.Euro(s.Net)} · Ruf {s.ReputationChange:+0;-0;0}")));
-        body.AddChild(Ui.Title("Umsätze", 20));
+                $"Wochenbericht {s.Week}\nEinnahmen {Ui.Euro(s.Income)} · Gutschriften {Ui.Euro(-s.SlaCredits)} · Strom {Ui.Euro(-s.Electricity)}\nNetto {Ui.Euro(s.Net)} · Ruf {s.ReputationChange:+0;-0;0}")));
+
+        body.AddChild(Ui.Title("Umsätze der letzten 7 Tage", 20));
         var grid = new GridContainer { Columns = 3 };
         grid.AddThemeConstantOverride("h_separation", 24);
-        foreach (var t in game.Wallet.Transactions.Reverse().Take(60))
+        foreach (var t in game.Wallet.Transactions.Reverse().Where(t => t.Day > game.Clock.Day - 7))
         {
             grid.AddChild(Ui.Label($"Tag {t.Day}", Ui.Muted, wrap: false));
             grid.AddChild(Ui.Label(t.Text, wrap: false));
@@ -1005,7 +1053,73 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         }
         body.AddChild(grid);
         if (game.Wallet.Transactions.Count == 0) body.AddChild(Ui.Label("Noch keine Umsätze.", Ui.Muted));
-        return body.GetParent().GetParent<Control>();
+    }
+
+    private void BankLoan(VBoxContainer body, string address)
+    {
+        var free = Math.Max(0, game.CreditLimit - game.OpenLoanAmount);
+        var amount = decimal.TryParse(Param(address, "betrag"), out var a) ? Math.Clamp(a, Tuning.LoanStepEuro, Math.Max(Tuning.LoanStepEuro, free)) : Math.Min(500, Math.Max(Tuning.LoanStepEuro, free));
+        amount = Math.Floor(amount / Tuning.LoanStepEuro) * Tuning.LoanStepEuro;
+        var weeks = int.TryParse(Param(address, "wochen"), out var w) && Tuning.LoanWeeks.Contains(w) ? w : 2;
+        string Url(decimal am, int wk) => $"sparschwein.gx/kredit?betrag={am:0}&wochen={wk}";
+
+        var score = string.Concat(Enumerable.Repeat("🐷", game.PiggyScore)) + new string('·', 5 - game.PiggyScore);
+        body.AddChild(Ui.Card(Colors.White, Ui.Label($"Ihr Schweinchen-Score: {score} ({game.PiggyScore} von 5 Ferkeln)\n" +
+            $"Kreditrahmen bei Ruf {game.Reputation.Value}: {Ui.Euro(game.CreditLimit)}, davon offen {Ui.Euro(game.OpenLoanAmount)}. Höchstens {Tuning.MaxLoans} Kredite gleichzeitig." +
+            (game.LoansBlocked ? $"\nGESPERRT: {game.MissedLoanRates} geplatzte Raten. Erst alles zurückzahlen." : ""), game.LoansBlocked ? Ui.Red : null)));
+
+        var row = new HFlowContainer();
+        row.AddChild(Ui.Label("Betrag:", wrap: false));
+        row.AddChild(Ui.Button("−50", () => browser.Navigate(Url(amount - Tuning.LoanStepEuro, weeks)), amount > Tuning.LoanStepEuro));
+        row.AddChild(Ui.Label(Ui.Euro(amount), BankBlue, wrap: false));
+        row.AddChild(Ui.Button("+50", () => browser.Navigate(Url(amount + Tuning.LoanStepEuro, weeks)), amount + Tuning.LoanStepEuro <= free));
+        row.AddChild(Ui.Label("   Laufzeit:", wrap: false));
+        foreach (var wk in Tuning.LoanWeeks)
+        {
+            var x = wk;
+            row.AddChild(Ui.Button($"{x} Woche{(x > 1 ? "n" : "")}", () => browser.Navigate(Url(amount, x)), x != weeks));
+        }
+        body.AddChild(row);
+
+        var interest = Sim.Game.LoanInterest(amount, weeks);
+        var days = weeks * Tuning.DaysPerWeek;
+        body.AddChild(Ui.Card(Colors.White, Ui.Label(
+            $"Tagesrate {Ui.Euro(decimal.Round((amount + interest) / days, 2))} ({days} Raten, jede Nacht um 00:00)\n" +
+            $"Zinsen gesamt {Ui.Euro(interest)} ({Tuning.LoanInterestPerWeek * 100:0} % pro Woche) · Rückzahlung gesamt {Ui.Euro(amount + interest)}\n" +
+            "Früher zurückzahlen geht jederzeit, die restlichen Zinsen entfallen. Platzt eine Rate, kostet das " + Ui.Euro(Tuning.LoanLateFeeEuro) + " Mahngebühr.")));
+
+        var check = game.CanTakeLoan(amount, weeks);
+        var status = Ui.Label(check.Ok ? "" : check.Reason!, check.Ok ? Ui.Muted : Ui.Red);
+        var take = Ui.Button($"Kredit aufnehmen: {Ui.Euro(amount)}", () => { }, check.Ok);
+        var confirming = false;
+        take.Pressed += () =>
+        {
+            if (!confirming)
+            {
+                confirming = true;
+                take.Text = $"Sicher? {Ui.Euro(amount + interest)} zurückzahlen. Klick zum Bestätigen";
+                return;
+            }
+            take.Disabled = true;
+            // Bonitätsprüfung (Bank Regel 8): nur Show, das Ergebnis steht schon fest
+            var steps = new[] { "Prüfe Bonität …", "Prüfe Kaffeekonsum …", "Frage das Schwein …", "Genehmigt!" };
+            for (var i = 0; i < steps.Length; i++)
+            {
+                var text = steps[i];
+                var last = i == steps.Length - 1;
+                body.GetTree().CreateTimer(0.6 * i).Timeout += () =>
+                {
+                    if (!GodotObject.IsInstanceValid(status)) return;
+                    status.Text = text;
+                    if (!last) return;
+                    var r = game.TakeLoan(amount, weeks);
+                    status.Text = r.Ok ? r.Reason ?? text : r.Reason!;
+                    browser.Navigate("sparschwein.gx");
+                };
+            }
+        };
+        body.AddChild(take);
+        body.AddChild(status);
     }
 
     // ---------- nebenher ----------

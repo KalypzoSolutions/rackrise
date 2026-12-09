@@ -104,6 +104,7 @@ public sealed partial class Game
     public ActionResult PowerOnAdminPc()
     {
         if (FuseTripped) return ActionResult.Fail("Kein Strom. Die Sicherung ist raus.");
+        if (!CircuitLive(Breaker.Desk)) return ActionResult.Fail("Kein Strom am Schreibtisch. Sicherung „Schreibtisch & Netzwerk“ ist unten.");
         AdminPcOn = true;
         CheckFuse();
         return AdminPcOn ? ActionResult.Success : ActionResult.Fail("Klack. Das war wohl zu viel für die Sicherung.");
@@ -121,6 +122,7 @@ public sealed partial class Game
     public ActionResult SetFan(bool on)
     {
         if (!OwnsFan) return ActionResult.Fail("Du hast keinen Ventilator. Gibt's in der Blechbude.");
+        if (on && !CircuitLive(Breaker.Kitchen)) return ActionResult.Fail("Kein Strom. Sicherung „Kaffee & Klima“ ist unten.");
         FanOn = on;
         if (on) CheckFuse();
         return ActionResult.Success;
@@ -129,6 +131,7 @@ public sealed partial class Game
     public ActionResult SetAirConditioner(bool on)
     {
         if (!OwnsAirConditioner) return ActionResult.Fail("Du hast kein Klimagerät. Gibt's in der Blechbude.");
+        if (on && !CircuitLive(Breaker.Kitchen)) return ActionResult.Fail("Kein Strom. Sicherung „Kaffee & Klima“ ist unten.");
         AirConditionerOn = on;
         if (on) CheckFuse();
         return ActionResult.Success;
@@ -170,7 +173,10 @@ public sealed partial class Game
     {
         CheckFuse();
         var hours = GameClock.ToGameHours(seconds);
-        _electricityThisWeek += (decimal)(TotalWatts * hours / 1000) * Tuning.ElectricityEuroPerKwh;
+        var cost = (decimal)(TotalWatts * hours / 1000) * Tuning.ElectricityEuroPerKwh;
+        _electricityThisWeek += cost;
+        _electricityToday += cost;
+        MeterKwh += TotalWatts * hours / 1000;
 
         // Halbe Strecke zum Ziel pro Spielstunde (Regel 3).
         RoomCelsius += (TargetCelsius - RoomCelsius) * (1 - Math.Pow(0.5, hours));

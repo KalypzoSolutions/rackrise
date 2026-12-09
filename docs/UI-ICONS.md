@@ -115,6 +115,7 @@ Für Inventar, Lager, Warenkorb, Serverliste, Bitbasar-Filter.
 | `app/watchdog` | Wachhund | `◉` | 9 |
 | `app/chat` | Quassel (Kalle) | `✎` | 9, 10 |
 | `app/server_list` | Serverliste | `☰` | 9 |
+| `app/contracts` | App „Aufträge“ (Klemmbrett mit Ampel-Zeilen) | `≡` | 28 |
 | `app/trash` / `app/trash_full` | Papierkorb | `♻` | 9 |
 | `app/settings` | Einstellungen | `⚙` | 9 |
 | `app/overview` | Übersicht | – | 17 |

@@ -12,11 +12,14 @@ Die Garage hängt an einer 16-A-Sicherung und hat keine Klimaanlage. Jeder Serve
 5. **Folgen:** Über 35 °C doppelter Verschleiß ([Verschleiß](../wear/design.md)). Über 45 °C drosseln die CPUs (Last zählt × 1,5 für die Überlast-Regel). Über 55 °C schalten sich Server zum Schutz ab.
 6. Strom wird täglich mit der Tagesabrechnung abgezogen (D-031, vorher wöchentlich; 0,35 €/kWh); der Admin-PC und die Kaffeemaschine zählen ab M2 mit.
 7. `top` zeigt zusätzlich die Raumtemperatur, das Monitoring zeigt Verbrauch und Temperatur als Verlauf.
+8. **Sicherungen einzeln:** Im Sicherungskasten lässt sich jeder der 7 Automaten von Hand rausmachen und wieder reinmachen: Hauptschalter (= die Sicherung aus Regel 2, von Hand zählt nicht als „geflogen“ und gibt keinen Alarm), Licht, Steckdose am Tor, Steckdose Werkbank, Steckdose Regal (alles, was an dieser Wanddose hängt, auch über Leisten, geht hart aus), Schreibtisch & Netzwerk (Admin-PC, Router, Switches; Kunden sind offline), Kaffee & Klima (Kaffeemaschine, Ventilator, Klimagerät).
+9. **Stromzähler** neben dem Sicherungskasten zählt die verbrauchten kWh wirklich mit (Zählwerk mit Zehnteln, Drehscheibe läuft mit dem Verbrauch). Startstand vom Vormieter: 4711 kWh.
 
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |
 |---|---|---|---|
 | Sicherungs-Grenze | 3000 | W | Bei wie vielen Servern fliegt sie? Ziel: ca. 8–10 |
+| Zählerstand bei Spielbeginn | 4711 | kWh | Gag, keine Spielwirkung |
 | Admin-PC | 150 [ASSUMPTION] | W | |
 | Kaffeemaschine beim Brühen | 1000 [ASSUMPTION] | W | Witzig, wenn genau sie die Sicherung auslöst |
 | Außentemperatur | 20 | °C | |
@@ -38,3 +41,4 @@ Die Garage hängt an einer 16-A-Sicherung und hat keine Klimaanlage. Jeder Serve
 ## History
 - 2026-12-08: designed.
 - 2026-12-09: gebaut (Simulation mit Tests, Godot-Client); Playtest offen.
+- 2026-12-09: Regeln 8–9: Sicherungen einzeln von Hand (`sim/Game.Breakers.cs`), Stromzähler zählt mit (`BreakerTests`).

@@ -381,6 +381,8 @@ I("app/watchdog", e(14, 30, 8, 16, BROWN) + e(50, 30, 8, 16, BROWN) + c(32, 32, 
 I("app/chat", bubble(YELLOW) + dot(20, 25, 3.5, INK) + dot(32, 25, 3.5, INK) + dot(44, 25, 3.5, INK), -3)
 I("app/server_list", r(6, 6, 52, 52, PAPER, rx=6) + "".join(r(12, y, 40, 11, STEEL, rx=2, sw=3) + c(46, y + 5.5, 2.5, col, sw=2)
   for y, col in ((12, GREEN), (27, GREEN), (42, YELLOW))))
+I("app/contracts", p("M12 6 H52 V58 H12 Z", PAPER) + r(22, 2, 20, 9, STEEL, rx=3, sw=3)
+  + "".join(dot(20, y, 3, col) + ln(f"M27 {y} H44", STEEL, 4) for y, col in ((22, GREEN), (34, GREEN), (46, YELLOW))), 3)
 I("app/trash", p("M14 18 H50 L46 58 H18 Z", STEEL) + r(10, 12, 44, 7, STEEL, rx=3) + r(26, 6, 12, 6, STEEL, rx=2, sw=3)
   + ln("M25 26 l1 24 M32 26 v24 M39 26 l-1 24", DARK, 3), 3)
 I("app/trash_full", p("M14 18 H50 L46 58 H18 Z", STEEL) + c(24, 14, 8, PAPER, sw=3) + c(38, 10, 7, CREAM, sw=3)

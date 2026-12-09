@@ -190,9 +190,12 @@ public class MarketTests
         Assert.Null(game.FindListing(auction.Id));
         var parcel = game.Parcels.Single(p => p.FromAuction);
         Assert.Equal(Math.Max(auction.PriceEuro, auction.NpcLimit + 1), parcel.ItemsEuro);
-        Assert.Equal(cash - parcel.ItemsEuro - Tuning.BitbasarStandardEuro, game.Wallet.Balance);
+        Assert.Equal(cash - parcel.ItemsEuro - Tuning.BitbasarStandardEuro + PowerBills(game), game.Wallet.Balance);
         Assert.False(game.Cancel(parcel).Ok); // Auktionen nicht stornierbar
     }
+
+    /// <summary>Strom wird täglich abgebucht (Kunden Regel 5); Summe aller Stromrechnungen bisher (negativ).</summary>
+    private static decimal PowerBills(Game game) => game.Wallet.Transactions.Where(t => t.Text.StartsWith("Stadtwerke")).Sum(t => t.Amount);
 
     [Fact]
     public void Auction_lost_to_higher_npc_bid_costs_nothing()
@@ -205,7 +208,7 @@ public class MarketTests
         game.MarketNotice += n => notice ??= n;
         game.Update(Days(auction.EndsAt - game.Clock.TotalDays + 0.01));
         Assert.Empty(game.Parcels);
-        Assert.Equal(cash, game.Wallet.Balance);
+        Assert.Equal(cash + PowerBills(game), game.Wallet.Balance);
         Assert.NotNull(notice);
     }
 

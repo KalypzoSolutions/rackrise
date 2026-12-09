@@ -724,8 +724,7 @@ def build_power_meter(root):
     for i in range(6):                                        # Zählwerk, letzte Stelle rot
         P.append(c.box("pm", (0.017, 0.026, 0.003), (-0.05 + i * 0.02, 0.08, 0.1035),
                        c.mat("rot" if i == 5 else "plastik_schwarz")))
-    P.append(c.box("pm", (0.12, 0.009, 0.003), (0, 0.03, 0.1035), chrom))          # Drehscheibe
-    P.append(c.box("pm", (0.014, 0.009, 0.004), (0.02, 0.03, 0.1035), c.mat("rot")))
+    P.append(c.box("pm", (0.12, 0.009, 0.003), (0, 0.03, 0.1035), chrom))          # Drehscheibe (rote Marke läuft im Spiel)
     P.append(t.text_mesh("pm_kwh", "kWh", 0.02, (0.04, 0.0, 0.1035), dark, None, depth=0))
     for sx in (-1, 1):
         P.append(c.cylinder("pm", 0.008, 0.006, (sx * 0.07, -0.185, 0.077), chrom, axis="z", segments=6))
@@ -925,18 +924,33 @@ def build():
     c.empty("anchor_coffee_corner", (-2.6, 0, -1.0), root, size=0.3)
     c.empty("anchor_spawn", (0, 0, 2.5), root, size=0.3)   # Identität = Blick −Z
 
-    # Tor: +90° um X = Unterkante schwingt nach innen/oben
+    # Schwingtor: Unterkante schwingt nach aussen und oben, Oberkante läuft in der Deckenschiene nach innen.
+    # Offen liegt das Blatt waagerecht unter der Decke (innen von pz − DOOR_H bis pz), wie vorher.
+    px, py, pz = DOOR_PIVOT
+
+    def sample(keys, t):
+        """Wert zur Zeit t: zwischen zwei Schlüsseln weich (smoothstep)."""
+        for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
+            if t <= t1:
+                u = (t - t0) / (t1 - t0)
+                return v0 + (v1 - v0) * u * u * (3 - 2 * u)
+        return keys[-1][1]
+
+    def door_keys(a, keys, squash=None):
+        for f in range(0, 2 * c.FPS + 1, 2):                 # dicht abtasten: Schiene und Drehung bleiben gekoppelt
+            sec = f / c.FPS
+            deg = sample(keys, sec)
+            s = sample(squash, sec) if squash else 1
+            slide = DOOR_H * (1 - math.cos(math.radians(max(0.0, min(deg, 90)))))
+            a.key(door, sec, loc=(px, py - DOOR_H * (1 - s), pz - slide), rot=(-deg, 0, 0), scale=(1, s, 1))
+
     with c.Anim("door_open", 2.0) as a:
-        for sec, deg in ((0.0, 0), (0.08, 3), (0.14, 0.5), (0.22, 4), (0.3, 1), (0.5, -1.5),
-                       (1.45, 96), (1.65, 87), (1.82, 91.5), (2.0, 90)):
-            a.key(door, sec, rot=(deg, 0, 0))
+        door_keys(a, ((0.0, 0), (0.08, 3), (0.14, 0.5), (0.22, 4), (0.3, 1), (0.5, -1.5),
+                      (1.45, 93), (1.65, 88), (1.82, 90.8), (2.0, 90)))
     with c.Anim("door_close", 2.0) as a:
-        for sec, deg in ((0.0, 90), (0.25, 94), (1.4, 0), (1.55, 5), (1.7, 0), (1.8, 1.5), (2.0, 0)):
-            a.key(door, sec, rot=(deg, 0, 0))
         # Aufschlag: Squash 0,95 zum Boden hin (Pivot liegt oben, daher absenken)
-        px, py, pz = DOOR_PIVOT
-        for sec, s in ((0.0, 1), (1.35, 1), (1.42, 0.95), (1.6, 1.03), (1.8, 0.99), (2.0, 1)):
-            a.key(door, sec, loc=(px, py - DOOR_H * (1 - s), pz), scale=(1, s, 1))
+        door_keys(a, ((0.0, 90), (0.25, 92), (1.4, 0), (1.55, -4), (1.7, 0), (1.8, -1.2), (2.0, 0)),
+                  squash=((0.0, 1), (1.35, 1), (1.42, 0.95), (1.6, 1.03), (1.8, 0.99), (2.0, 1)))
     with c.Anim("lamp_flicker", 1.2) as a:
         for sec, s in ((0.0, 0), (0.1, 1), (0.2, 0), (0.4, 1), (0.5, 0), (0.75, 1), (0.85, 0),
                      (1.0, 1), (1.2, 1)):

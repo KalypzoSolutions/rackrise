@@ -11,7 +11,7 @@ namespace RackRise.Client;
 /// </summary>
 public partial class Main
 {
-    private static readonly Vector3 StoragePos = new(2.68f, 0f, 1.55f);
+    private static readonly Vector3 StoragePos = new(2.58f, 0f, 1.55f); // Rückseite 2 cm vor der schrägen rechten Wand und dem Kabelkanal
     private const float StorageYaw = -90f; // Vorderseite zeigt in den Raum (−X)
     private static readonly string[] CartonKinds = ["Gehäuse", "Mainboard", "Netzteil"];
     private static readonly string[] BinKinds = ["CPU", "RAM", "Platte", "Netzwerkkarte"];
@@ -20,6 +20,7 @@ public partial class Main
     private Node3D? _storageShelf;
     private readonly Dictionary<Server, (Node3D Node, string Signature)> _storedServers = [];
     private readonly Dictionary<string, Label3D> _binLabels = [];
+    private readonly Dictionary<string, (Node3D Box, Node3D Contents, string Signature)> _binContents = [];
 
     private void BuildStorage()
     {
@@ -62,13 +63,70 @@ public partial class Main
         };
         box.AddChild(label);
         _binLabels[kind] = label;
+        var contents = new Node3D { Name = "Inhalt" };
+        box.AddChild(contents);
+        _binContents[kind] = (box, contents, "");
+    }
+
+    /// <summary>Was drin ist, sieht man: bis zu 3 echte Teile in der Kiste, Umzugskarton steht dann offen (Server-Bau Regel 16).</summary>
+    private void UpdateBinContents(string kind, List<Part> parts)
+    {
+        var (box, contents, shown) = _binContents[kind];
+        var items = parts.Take(3).ToList();
+        var signature = string.Join("|", items.Select(p => p.Name));
+        if (signature == shown) return;
+        _binContents[kind] = (box, contents, signature);
+        foreach (var child in contents.GetChildren()) child.QueueFree();
+
+        var carton = CartonKinds.Contains(kind);
+        foreach (var flap in new[] { "flap_left", "flap_right", "tape_top" })
+            if (Models.Find(box, flap) is { } f) f.Visible = items.Count == 0 || !carton;
+        // Karton: Teile stecken oben heraus; Kiste: liegen hintereinander drin
+        var cell = carton ? new Vector3(items.Count == 1 ? 0.32f : 0.16f, 0.3f, 0.38f) : new Vector3(0.2f, 0.13f, 0.11f);
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (Models.SpawnPart(items[i]) is not { } model) continue;
+            var holder = new Node3D
+            {
+                Position = carton ? new Vector3(items.Count == 1 ? 0 : -0.085f + 0.17f * (i % 2), 0.2f + 0.03f * (i / 2), 0) : new Vector3(0, 0.012f, 0.12f - 0.12f * i),
+                RotationDegrees = new Vector3(0, carton ? 0 : 90, i % 2 == 0 ? 0 : 4),
+            };
+            var wrapper = new Node3D();
+            wrapper.AddChild(model);
+            holder.AddChild(wrapper);
+            // Flache Teile (Mainboard) stehen im Karton aufrecht, damit sie oben herausschauen
+            var raw = LocalBounds(wrapper).Size;
+            if (carton && raw.Y < Mathf.Min(raw.X, raw.Z)) model.RotationDegrees = new Vector3(-90, 0, 0);
+            var bounds = LocalBounds(wrapper);
+            var size = carton ? bounds.Size : new Vector3(bounds.Size.Z, bounds.Size.Y, bounds.Size.X); // Kiste: um 90° gedreht
+            var scale = Mathf.Min(1, Mathf.Min(Mathf.Min(cell.X / size.X, cell.Y / size.Y), cell.Z / size.Z));
+            wrapper.Scale = Vector3.One * scale;
+            wrapper.Position = (-bounds.GetCenter() * scale) with { Y = -bounds.Position.Y * scale };
+            contents.AddChild(holder);
+        }
+    }
+
+    /// <summary>Hüllquader aller Meshes eines Modells in dessen eigenem Koordinatensystem.</summary>
+    private static Aabb LocalBounds(Node3D root)
+    {
+        Aabb? total = null;
+        foreach (var mesh in root.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        {
+            var t = Transform3D.Identity;
+            for (Node? n = mesh; n is Node3D n3 && n != root; n = n.GetParent()) t = n3.Transform * t;
+            var box = t * mesh.GetAabb();
+            total = total is { } a ? a.Merge(box) : box;
+        }
+        return total ?? new Aabb(Vector3.Zero, Vector3.One * 0.1f);
     }
 
     private void UpdateStorage()
     {
         foreach (var (kind, label) in _binLabels)
         {
-            var count = _game.Inventory.Count(p => Game.BinOf(p) == kind);
+            var parts = _game.Inventory.Where(p => Game.BinOf(p) == kind).ToList();
+            var count = parts.Count;
+            UpdateBinContents(kind, parts);
             var name = kind == "Netzwerkkarte" ? "NIC" : kind;
             label.Text = count == 0 ? $"{name} –" : $"{name} ×{count}";
         }

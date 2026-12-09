@@ -136,7 +136,7 @@ public sealed partial class Game
     {
         if (CoffeeMachineBroken) return ActionResult.Fail("Die Maschine ist kaputt. Sie raucht nur noch beleidigt. Reparieren (30 €) oder neu kaufen (60 €, Bitbasar).");
         if (CoffeeBrewing) return ActionResult.Fail("Läuft schon durch. Geduld, junger Padawan.");
-        if (FuseTripped) return ActionResult.Fail("Kein Strom. Kein Kaffee. Die dunkelste Stunde.");
+        if (!CircuitLive(Breaker.Kitchen)) return ActionResult.Fail("Kein Strom. Kein Kaffee. Die dunkelste Stunde.");
         if (!Wallet.TrySpend(Tuning.CoffeeEuro, "Kaffeebohnen")) return NoMoney();
         _coffeeLeft = Tuning.CoffeeBrewSeconds * WorkFactor;
         CheckFuse(); // 1000 W können genau der Tropfen sein

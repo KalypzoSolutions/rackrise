@@ -61,6 +61,12 @@ public sealed partial class Game
             return ActionResult.Fail($"Ein Cluster braucht {contract.Product.ServerCount} Server auf einmal.");
         if (contract.Status != ContractStatus.WaitingForProvisioning)
             return ActionResult.Fail("Dieser Auftrag wartet nicht auf Bereitstellung.");
+        return CheckServerFor(contract, server);
+    }
+
+    /// <summary>Kann der Server diesen Kunden aufnehmen (Bereitstellen und Umziehen)? Der Kunde selbst zählt dabei nicht mit.</summary>
+    private ActionResult CheckServerFor(Contract contract, Server server)
+    {
         if (!server.IsPoweredOn) return ActionResult.Fail($"{server.Name} ist aus.");
         if (!server.OsInstalled) return ActionResult.Fail($"Auf {server.Name} ist noch kein System installiert (install-os).");
         if (contract.Product.Dedicated && ContractsOn(server).Any())

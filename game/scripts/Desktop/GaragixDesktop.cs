@@ -27,6 +27,7 @@ public partial class GaragixDesktop : Control
         ("dateien", "Dateien", "app/files"),
         ("konsole", "Konsole", "app/console"),
         ("serverliste", "Serverliste", "app/server_list"),
+        ("auftraege", "Aufträge", "app/contracts"),
         ("wachhund", "Wachhund", "app/watchdog"),
         ("briefkasten", "Briefkasten", "app/mail"),
         ("quassel", "Quassel", "app/chat"),
@@ -41,7 +42,7 @@ public partial class GaragixDesktop : Control
 
     /// <summary>Symbole auf dem Desktop, gruppiert (Regel 7): System · Arbeit · Kontakt · Internet.</summary>
     private static readonly string[] DesktopIcons =
-        ["papierkorb", "dateien", "uebersicht", "konsole", "serverliste", "wachhund", "briefkasten", "quassel", "surfbrett", "einkaufen"];
+        ["papierkorb", "dateien", "uebersicht", "konsole", "serverliste", "auftraege", "wachhund", "briefkasten", "quassel", "surfbrett", "einkaufen"];
 
     /// <summary>In der Taskleiste angeheftet.</summary>
     private static readonly string[] Pinned = ["dateien", "surfbrett", "konsole", "briefkasten", "wachhund"];
@@ -732,13 +733,13 @@ public partial class GaragixDesktop : Control
         {
             var billing = d % Sim.Tuning.DaysPerWeek == 0;
             var label = Ui.Label(billing ? $"[{d}]" : $"{d}", d == _game.Clock.Day ? Ui.Orange : billing ? Ui.Blue : null, wrap: false);
-            label.TooltipText = billing ? "Abrechnungstag" : "";
+            label.TooltipText = billing ? "Wochenbericht (SLA, Ruf)" : "Abrechnung um Mitternacht";
             grid.AddChild(label);
         }
         var box = new VBoxContainer();
         box.AddChild(Ui.Title($"Woche {week}", 18));
         box.AddChild(grid);
-        box.AddChild(Ui.Label("[x] = Abrechnung um Mitternacht", Ui.Muted, wrap: false));
+        box.AddChild(Ui.Label("Geld kommt jeden Tag um Mitternacht. [x] = Wochenbericht", Ui.Muted, wrap: false));
         _calendar.AddChild(box);
         _overlay.AddChild(_calendar);
     }
@@ -1131,6 +1132,7 @@ public partial class GaragixDesktop : Control
         "wachhund" => new WatchdogApp(_game, this),
         "quassel" => new ChatApp(_game),
         "serverliste" => new ServerListApp(_game, this),
+        "auftraege" => new ContractsApp(_game, this),
         "uebersicht" => new OverviewApp(_game, this),
         "dateien" => new FilesApp(_game, this),
         "editor" => new EditorApp(_game),

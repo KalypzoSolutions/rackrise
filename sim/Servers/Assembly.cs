@@ -162,7 +162,10 @@ public sealed class GarageDevice(int id, DeviceKind kind, NetworkDevice? hardwar
     public bool IsBroken => Hardware?.IsBroken == true;
 
     /// <summary>Gerät arbeitet: nicht kaputt, nicht aufgehängt (getragen läuft es weiter, die Kabel gehen mit).</summary>
-    public bool Working => !IsBroken && !Hung;
+    public bool Working => !IsBroken && !Hung && !Unpowered;
+
+    /// <summary>Stromkreis „Schreibtisch &amp; Netzwerk“ ist aus (Router und Switches, power-heat Regel 8).</summary>
+    public bool Unpowered { get; internal set; }
 
     public int Ports => Kind == DeviceKind.PowerStrip ? Tuning.PowerStripSockets : Model!.Ports;
 
