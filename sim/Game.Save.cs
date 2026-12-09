@@ -85,7 +85,8 @@ public sealed partial class Game
         PlayerToData(),
         BuddyToData(),
         WebToData(),
-        new GarageData(OwnsCordlessScrewdriver, OwnsMagneticBit, OwnsLaptop, PowerStrips, NetworkSwitches, LeftoverScrews, _duckIndex),
+        new GarageData(OwnsCordlessScrewdriver, OwnsMagneticBit, OwnsLaptop, PowerStrips, NetworkSwitches, LeftoverScrews, _duckIndex,
+            _devices.Select(d => new DeviceData(d.Id, d.Kind, d.Position)).ToList()),
         new SideJobData(_sideJobOffers.ToList(), LastSideJobDay, FlyerJobsDone, _extraInquiriesTomorrow),
         Wallet.Transactions.Select(t => new TransactionData(t.Day, t.Text, t.Amount)).ToList(),
         _history.Select(h => new HistoryData(h.Day, h.RoomCelsius, h.Watts)).ToList());
@@ -188,8 +189,17 @@ public sealed partial class Game
             game.OwnsCordlessScrewdriver = g.CordlessScrewdriver;
             game.OwnsMagneticBit = g.MagneticBit;
             game.OwnsLaptop = g.Laptop;
-            game.PowerStrips = Math.Max(1, g.PowerStrips);
-            game.NetworkSwitches = g.Switches;
+            if (g.Devices is { Count: > 0 } devices)
+            {
+                // Getragenes Gerät landet beim Laden auf seinem Standardplatz (Position null).
+                game._devices.Clear();
+                game._devices.AddRange(devices.Select(d => new GarageDevice(d.Id, d.Kind) { Position = d.Position }));
+            }
+            else
+            {
+                for (var i = 1; i < g.PowerStrips; i++) game.AddDevice(DeviceKind.PowerStrip);
+                for (var i = 0; i < g.Switches; i++) game.AddDevice(DeviceKind.Switch);
+            }
             game.LeftoverScrews = g.LeftoverScrews;
             game._duckIndex = g.DuckIndex;
         }

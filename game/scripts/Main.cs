@@ -44,7 +44,8 @@ public partial class Main : Node3D
     private Sfx _sfx = null!;
     private CanvasLayer _ui = null!;
     private Control? _openPanel;
-    private Server? _shownCarried;
+    private object? _shownCarried;
+    private readonly Dictionary<GarageDevice, (Node3D Node, string Where)> _devices = [];
 
     // Admin-PC: Desktop lebt in einem SubViewport; stehend als Textur auf dem Monitor, sitzend im Vollbild (D-013).
     private SubViewport _desktopViewport = null!;
@@ -153,6 +154,7 @@ public partial class Main : Node3D
     {
         _game.Tick(delta);
         UpdateRack();
+        UpdateDevices();
         UpdateCarried();
         UpdateWorkbenchModel();
         UpdateProps();
@@ -194,7 +196,7 @@ public partial class Main : Node3D
     public override void _UnhandledInput(InputEvent @event)
     {
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel
-            && _game.CarriedServer is not null && _openPanel is null && _pauseMenu is null && !_seated)
+            && (_game.CarriedServer is not null || _game.CarriedDevice is not null) && _openPanel is null && _pauseMenu is null && !_seated)
         {
             _placeYawDegrees = (_placeYawDegrees + (wheel.ButtonIndex == MouseButton.WheelUp ? 15 : -15) + 360) % 360;
             return;
@@ -212,9 +214,14 @@ public partial class Main : Node3D
         else if (_openPanel is LaptopPanel && key.Keycode == Key.L && !key.CtrlPressed) ClosePanel();
         else if (_openPanel is not null || _pauseMenu is not null) return;
         else if (key.Keycode == Key.E && _player.FocusedInteractable is { } target) Open(target);
+        else if (key.Keycode == Key.G && _game.CarriedDevice is { } device)
+        {
+            if (_ghostSpot is null) _hud.Notify("Da passt sie nicht hin. Freie, ebene Fläche suchen (nicht im Laufweg).");
+            else if (_game.PutDownDevice(device, _ghostSpot).Ok) _player.PlayArms("insert");
+        }
         else if (key.Keycode == Key.G && _game.CarriedServer is { } carried)
         {
-            if (_ghostSpot is null) _hud.Notify("Da passt er nicht hin. Freie, ebene Fläche suchen.");
+            if (_ghostSpot is null) _hud.Notify("Da passt er nicht hin. Freie, ebene Fläche suchen (nicht im Laufweg).");
             else if (_game.PutDown(carried, _ghostSpot).Ok)
             {
                 _player.PlayArms("insert");
@@ -290,7 +297,8 @@ public partial class Main : Node3D
 
     private string? PromptFor(string? interactable)
     {
-        var carrying = _game.CarriedServer is { } c ? $";G|{c.Name} abstellen (Mausrad dreht)" : "";
+        var carriedName = _game.CarriedServer?.Name ?? _game.CarriedDevice?.Name;
+        var carrying = carriedName is not null ? $";G|{carriedName} abstellen (Mausrad dreht)" : "";
         var text = interactable switch
         {
             "werkbank" => _game.CarriedServer is not null ? "E|Server auf die Werkbank legen" : "E|Werkbank: Server zusammenbauen",
@@ -304,10 +312,11 @@ public partial class Main : Node3D
             "ente" => "E|Quietscheente fragen",
             "schlafplatz" => "E|Hinlegen",
             "flyer" => "E|Flyer ansehen",
+            { } s when s.StartsWith("device:") && FindDevice(s) is { } d => $"E|{d.Name} aufheben",
             { } s when s.StartsWith("server:") => $"E|{s[7..]}: Kabel, Einschalten, Aufheben",
             _ => null,
         };
-        if (text is null) return _game.CarriedServer is not null ? carrying.TrimStart(';') : null;
+        if (text is null) return carriedName is not null ? carrying.TrimStart(';') : null;
         return text + carrying;
     }
 
@@ -333,6 +342,14 @@ public partial class Main : Node3D
                     : "Ein Stapel Flyer. Verteilen kannst du sie als Nebenjob (nebenher.gx).", 5);
                 return;
         }
+        if (target.StartsWith("device:") && FindDevice(target) is { } device)
+        {
+            var r = _game.PickUpDevice(device);
+            if (r.Ok) _player.PlayArms("grab");
+            _hud.Notify(r.Ok ? $"{device.Name} in der Hand. Die Kabel kommen mit. G stellt sie ab." : r.Reason!);
+            return;
+        }
+
         ClosePanel();
         Control panel = target switch
         {
@@ -573,7 +590,6 @@ public partial class Main : Node3D
             var monitor = Models.Attach(_workbench, "anchor_monitor", Models.Spawn("furniture/admin_monitor.glb"));
             Models.Attach(_workbench, "anchor_keyboard", Models.Spawn("furniture/keyboard.glb"));
             Models.Attach(_workbench, "anchor_pc_tower", Models.Spawn("furniture/admin_pc_tower.glb"));
-            Models.Attach(_workbench, "anchor_power_strip", Models.Spawn("props/power_strip.glb"));
             _coffee = Models.Attach(_workbench, "anchor_coffee", Models.Spawn("props/coffee_machine.glb"));
             Models.Attach(_workbench, "anchor_mug", Models.Spawn("props/coffee_mug.glb"));
             _duck = Models.Attach(_workbench, "anchor_duck", Models.Spawn("props/rubber_duck.glb"));
@@ -895,32 +911,120 @@ public partial class Main : Node3D
         (server.Chassis is not null ? Models.SpawnPart(server.Chassis) : null)
         ?? new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.22f, 0.45f, 0.45f) }, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.4f, 0.42f, 0.45f) } };
 
+    private GarageDevice? FindDevice(string interact) =>
+        int.TryParse(interact["device:".Length..], out var id) ? _game.Devices.FirstOrDefault(d => d.Id == id) : null;
+
+    private static Vector3 DeviceSize(DeviceKind kind) => kind switch
+    {
+        DeviceKind.PowerStrip => new Vector3(0.36f, 0.05f, 0.07f),
+        DeviceKind.Router => new Vector3(0.25f, 0.05f, 0.15f),
+        _ => new Vector3(0.3f, 0.045f, 0.18f),
+    };
+
+    /// <summary>Leiste, Router und Switch: frei aufgestellt oder auf ihrem Standardplatz (Werkbank, Regal oben, neben dem Tor).</summary>
+    private void UpdateDevices()
+    {
+        foreach (var gone in _devices.Keys.Where(d => d.Carried || !_game.Devices.Contains(d)).ToList())
+        {
+            _devices[gone].Node.QueueFree();
+            _devices.Remove(gone);
+        }
+        var extra = 0;
+        foreach (var device in _game.Devices.Where(d => !d.Carried))
+        {
+            var where = $"{device.Position}:{extra}";
+            if (_devices.TryGetValue(device, out var shown) && shown.Where == where) { if (device.Position is null) extra++; continue; }
+            if (shown.Node is not null) shown.Node.QueueFree();
+
+            Transform3D spot;
+            if (device.Position is { } p)
+                spot = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad((float)p.YawDegrees)), new Vector3((float)p.X, (float)p.Y, (float)p.Z));
+            else if (device.Id == 1 && _workbench is not null && Models.Find(_workbench, "anchor_power_strip") is { } anchor)
+                spot = anchor.GlobalTransform;
+            else if (device.Kind == DeviceKind.Router && device.Id == 2)
+                spot = new Transform3D(Basis.Identity, RackPos + new Vector3(0, 1.82f, 0));
+            else
+                spot = new Transform3D(Basis.Identity, new Vector3(-2.4f + extra++ * 0.45f, 0, 2.2f));
+
+            var size = DeviceSize(device.Kind);
+            var body = new StaticBody3D { Name = $"Gerät {device.Id}", Transform = spot };
+            body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = new Vector3(0, size.Y / 2, 0) });
+            body.SetMeta("interact", $"device:{device.Id}");
+            body.AddChild(SpawnDeviceModel(device.Kind));
+            AddChild(body); // Main liegt im Ursprung: Transform = Weltlage
+            _devices[device] = (body, where);
+        }
+    }
+
+    private static Node3D SpawnDeviceModel(DeviceKind kind)
+    {
+        if (kind == DeviceKind.PowerStrip && Models.Spawn("props/power_strip.glb") is { } strip) return strip;
+        // shortcut: Router und Switch als Kiste mit LEDs, bis MODELLE.md Nr. 31 geliefert ist.
+        var size = DeviceSize(kind);
+        var box = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = size },
+            Position = new Vector3(0, size.Y / 2, 0),
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = kind == DeviceKind.Router ? new Color(0.92f, 0.92f, 0.88f) : new Color(0.25f, 0.3f, 0.4f) },
+        };
+        var ports = kind == DeviceKind.Router ? Tuning.RouterPorts : Tuning.SwitchPorts;
+        for (var i = 0; i < ports; i++)
+            box.AddChild(new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(0.012f, 0.012f, 0.005f) },
+                Position = new Vector3(-size.X / 2 + 0.03f + i * (size.X - 0.06f) / Math.Max(1, ports - 1), size.Y / 4, size.Z / 2 + 0.003f),
+                MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.2f, 1f, 0.3f), EmissionEnabled = true, Emission = new Color(0.2f, 1f, 0.3f) },
+            });
+        return box;
+    }
+
     private void UpdateCarried()
     {
-        var carried = _game.CarriedServer;
+        object? carried = (object?)_game.CarriedServer ?? _game.CarriedDevice;
         if (carried != _shownCarried)
         {
             _shownCarried = carried;
-            _player.Hold(carried is null ? null : SpawnServerModel(carried));
+            _player.Hold(carried switch
+            {
+                Server server => SpawnServerModel(server),
+                GarageDevice device => SpawnDeviceModel(device.Kind),
+                _ => null,
+            });
         }
-        UpdateGhost(carried is not null && _openPanel is null && !_seated);
+        var size = carried switch { GarageDevice d => DeviceSize(d.Kind), Server => ServerSize, _ => (Vector3?)null };
+        UpdateGhost(size, _openPanel is null && !_seated);
+    }
+
+    // Laufweg vom Tor zur Werkbank und zum Admin-PC; dort darf nichts auf dem Boden stehen (Regel 12).
+    private static readonly Rect2[] Walkways =
+    [
+        new(new Vector2(-0.45f, -2.0f), new Vector2(0.9f, 5.0f)),  // Mitte: Tor bis Rückwand (x, z)
+        new(new Vector2(-2.3f, -2.05f), new Vector2(1.9f, 0.75f)), // vor Werkbank und Stuhl
+    ];
+
+    private static bool InWalkway(Vector3 point, Vector3 size)
+    {
+        if (point.Y > 0.3f) return false; // auf Tischen und Regalen egal
+        var foot = new Rect2(new Vector2(point.X, point.Z) - new Vector2(size.X, size.Z) / 2, new Vector2(size.X, size.Z));
+        return Walkways.Any(w => w.Intersects(foot));
     }
 
     /// <summary>
-    /// Durchsichtiger Umriss, wo der getragene Server landet: auf einer ebenen Fläche im Blick, grün wenn frei, rot wenn
-    /// er etwas berührt. Mausrad dreht in 15°-Schritten (docs/features/server-assembly/design.md, Regel 12).
+    /// Durchsichtiger Umriss, wo das Getragene landet: auf einer ebenen Fläche im Blick, grün wenn frei, rot wenn
+    /// es etwas berührt oder im Laufweg steht. Mausrad dreht in 15°-Schritten (docs/features/server-assembly/design.md, Regel 12).
     /// </summary>
-    private void UpdateGhost(bool show)
+    private void UpdateGhost(Vector3? carriedSize, bool show)
     {
         _ghostSpot = null;
         if (_ghost is null)
         {
-            _ghostMaterial = new StandardMaterial3D { Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, NoDepthTest = false };
-            _ghost = new MeshInstance3D { Mesh = new BoxMesh { Size = ServerSize }, MaterialOverride = _ghostMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            _ghostMaterial = new StandardMaterial3D { Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+            _ghost = new MeshInstance3D { Mesh = new BoxMesh(), MaterialOverride = _ghostMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             AddChild(_ghost);
         }
         _ghost.Visible = false;
-        if (!show) return;
+        if (!show || carriedSize is not { } size) return;
+        ((BoxMesh)_ghost.Mesh).Size = size;
 
         var camera = _player.Camera;
         var from = camera.GlobalPosition;
@@ -932,10 +1036,10 @@ public partial class Main : Node3D
         var flat = hit["normal"].AsVector3().Y > 0.7f;
 
         var yaw = _player.Rotation.Y + Mathf.DegToRad(_placeYawDegrees);
-        var center = new Transform3D(new Basis(Vector3.Up, yaw), point + new Vector3(0, ServerSize.Y / 2 + 0.01f, 0));
-        var overlap = new PhysicsShapeQueryParameters3D { Shape = new BoxShape3D { Size = ServerSize - new Vector3(0.02f, 0.02f, 0.02f) }, Transform = center };
+        var center = new Transform3D(new Basis(Vector3.Up, yaw), point + new Vector3(0, size.Y / 2 + 0.01f, 0));
+        var overlap = new PhysicsShapeQueryParameters3D { Shape = new BoxShape3D { Size = size - new Vector3(0.02f, 0.02f, 0.02f) }, Transform = center };
         overlap.Exclude = [_player.GetRid()];
-        var free = flat && GetWorld3D().DirectSpaceState.IntersectShape(overlap, 1).Count == 0;
+        var free = flat && !InWalkway(point, size) && GetWorld3D().DirectSpaceState.IntersectShape(overlap, 1).Count == 0;
 
         _ghost.GlobalTransform = center;
         _ghost.Visible = true;

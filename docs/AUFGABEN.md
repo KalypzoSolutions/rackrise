@@ -123,8 +123,8 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [x] Sim: Server-Ort als freie Position + Drehung (`Placement`), Regalplätze bleiben; Spielstand v6 (alte Stände ohne Ort: Standardplatz vor dem Regal); Funktion hängt nicht vom Ort ab *(HandsOnAssemblyTests › Server_placed_anywhere_in_the_room_works_like_one_in_the_rack)*
 - [x] Tragen: durchsichtiger Umriss beim Abstellen, rot bei Kollision oder schräger Fläche, Mausrad dreht in 15°-Schritten, G stellt ab *(gebaut, noch nicht im laufenden Spiel getestet)*
 - [x] Abstellen auf Boden, Werkbank und jeder ebenen Fläche; Regal weiter über E am Regal (`shelf_slot_*`); E an einem frei stehenden Server öffnet Kabel, Einschalten, Aufheben *(gebaut, noch nicht im laufenden Spiel getestet)*
-- [ ] Sperre, damit der Weg zu Tür und Werkbank nie ganz zugestellt wird
-- [ ] Steckdosenleiste, Router und Switch ebenfalls tragbar und frei aufstellbar
+- [x] Sperre: Laufweg Tor → Rückwand und der Platz vor Werkbank und Stuhl bleiben auf dem Boden frei (Umriss rot)
+- [x] Steckdosenleiste, Router und Switch ebenfalls tragbar und frei aufstellbar (E aufheben, G abstellen; Stecker bleiben drin); Router und Switch noch als Kiste, bis Modell 31 da ist *(HandsOnAssemblyTests › Power_strip_router_and_switch_can_be_carried_and_placed_anywhere)*
 
 ### Phase 15: Kabel durch den Raum ([Zusammenbau](features/server-assembly/design.md) Regel 13, D-019)
 - [ ] Sim: Kabel als Verbindung Buchse → Gerät mit Stützpunkten; im Spielstand speichern; Abziehen eines laufenden Servers = Ausfall (Tests)

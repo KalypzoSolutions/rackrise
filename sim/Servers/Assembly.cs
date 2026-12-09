@@ -99,3 +99,22 @@ public enum ServerLocation { Rack, Workbench, Carried, Floor }
 
 /// <summary>Freier Aufstellort in Garagen-Koordinaten (Meter, Y oben) und Drehung um die senkrechte Achse in Grad.</summary>
 public sealed record Placement(double X, double Y, double Z, double YawDegrees);
+
+/// <summary>Tragbare Netz- und Stromgeräte in der Garage (D-018).</summary>
+public enum DeviceKind { PowerStrip, Router, Switch }
+
+/// <summary>Steckdosenleiste, Router oder Switch. Position null = Standardplatz des Clients; Carried = in den Armen.</summary>
+public sealed class GarageDevice(int id, DeviceKind kind)
+{
+    public int Id { get; } = id;
+    public DeviceKind Kind { get; } = kind;
+    public Placement? Position { get; internal set; }
+    public bool Carried { get; internal set; }
+
+    public string Name => Kind switch
+    {
+        DeviceKind.PowerStrip => "Steckdosenleiste",
+        DeviceKind.Router => "Router",
+        _ => "Switch",
+    };
+}

@@ -32,9 +32,15 @@ public sealed partial class Game
     /// <summary>Laptop (D-005): Konsole überall per Taste.</summary>
     public bool OwnsLaptop { get; private set; }
 
-    /// <summary>Steckdosenleisten (je 6 Plätze) und Switches (je 8 Ports) zusätzlich zum Router (4 Ports).</summary>
-    public int PowerStrips { get; private set; } = 1;
-    public int NetworkSwitches { get; private set; }
+    /// <summary>Steckdosenleisten (je 6 Plätze), Router (4 Ports) und Switches (je 8 Ports); tragbar und frei aufstellbar (D-018).</summary>
+    private readonly List<GarageDevice> _devices = [new(1, DeviceKind.PowerStrip), new(2, DeviceKind.Router)];
+
+    public IReadOnlyList<GarageDevice> Devices => _devices;
+    public int PowerStrips => _devices.Count(d => d.Kind == DeviceKind.PowerStrip);
+    public int NetworkSwitches => _devices.Count(d => d.Kind == DeviceKind.Switch);
+    public GarageDevice? CarriedDevice => _devices.FirstOrDefault(d => d.Carried);
+
+    private void AddDevice(DeviceKind kind) => _devices.Add(new GarageDevice(_devices.Max(d => d.Id) + 1, kind));
 
     /// <summary>Übrig gebliebene Schrauben (Gag, Regel 11: nach jedem Server bleibt eine übrig).</summary>
     public int LeftoverScrews { get; private set; }
@@ -99,8 +105,8 @@ public sealed partial class Game
         if (!Wallet.TrySpend(offer.PriceEuro, $"{(offer.Shop == "bitbasar" ? "Bitbasar" : "Blechbude")}: {offer.Name}")) return NoMoney();
         switch (item)
         {
-            case Equipment.PowerStrip: PowerStrips++; break;
-            case Equipment.NetworkSwitch: NetworkSwitches++; break;
+            case Equipment.PowerStrip: AddDevice(DeviceKind.PowerStrip); break;
+            case Equipment.NetworkSwitch: AddDevice(DeviceKind.Switch); break;
             case Equipment.CordlessScrewdriver: OwnsCordlessScrewdriver = true; break;
             case Equipment.MagneticBit: OwnsMagneticBit = true; break;
             case Equipment.Laptop: OwnsLaptop = true; break;
@@ -136,6 +142,7 @@ public sealed partial class Game
     public ActionResult PickUp(Server server)
     {
         if (CarriedServer is { } carried) return ActionResult.Fail($"Du trägst schon {carried.Name}. Zwei Server schafft nur Kalle. Sagt er.");
+        if (CarriedDevice is { } device) return ActionResult.Fail($"Erst die {device.Name} abstellen.");
         if (server.IsPoweredOn) return ActionResult.Fail("Erst ausschalten. Laufende Server trägt man nicht spazieren.");
         if (server.Location == ServerLocation.Workbench && !server.IsComplete) return ActionResult.Fail("Der Server ist noch nicht fertig.");
         if (server.Location == ServerLocation.Workbench && !server.IsClosed) return ActionResult.Fail("Erst zuschrauben: Seitenteil drauf, zwei Rändelschrauben.");
@@ -185,6 +192,25 @@ public sealed partial class Game
         if (server.Location != ServerLocation.Carried) return ActionResult.Fail("Den Server trägst du gerade nicht.");
         if (WorkbenchServer is { } other) return ActionResult.Fail($"Auf der Werkbank liegt schon {other.Name}.");
         server.Location = ServerLocation.Workbench;
+        return ActionResult.Success;
+    }
+
+    /// <summary>Leiste, Router oder Switch aufheben. Die Stecker bleiben drin, die Kabel gehen mit (keine Kabellängen, Regel 13).</summary>
+    public ActionResult PickUpDevice(GarageDevice device)
+    {
+        if (CarriedServer is { } server) return ActionResult.Fail($"Du trägst schon {server.Name}.");
+        if (CarriedDevice is { } other) return ActionResult.Fail($"Du trägst schon die {other.Name}.");
+        device.Carried = true;
+        device.Position = null;
+        return ActionResult.Success;
+    }
+
+    /// <summary>Getragenes Gerät frei abstellen (Taste G).</summary>
+    public ActionResult PutDownDevice(GarageDevice device, Placement at)
+    {
+        if (!device.Carried) return ActionResult.Fail($"Die {device.Name} trägst du gerade nicht.");
+        device.Carried = false;
+        device.Position = at;
         return ActionResult.Success;
     }
 

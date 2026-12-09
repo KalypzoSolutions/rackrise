@@ -64,7 +64,11 @@ public sealed record BuddyData(List<ChatData> Messages, List<string> SentTips, b
 
 public sealed record WebData(List<RackRise.Sim.Purchase> Purchases, List<RackRise.Sim.WatchItem> Watchlist, List<string> Bookmarks, string CompanyName);
 
-public sealed record GarageData(bool CordlessScrewdriver, bool MagneticBit, bool Laptop, int PowerStrips, int Switches, int LeftoverScrews, int DuckIndex);
+public sealed record GarageData(bool CordlessScrewdriver, bool MagneticBit, bool Laptop, int PowerStrips, int Switches, int LeftoverScrews, int DuckIndex,
+    // ab Version 6: Geräte mit Ort (fehlt: aus PowerStrips/Switches erzeugt, Standardplätze)
+    List<DeviceData>? Devices = null);
+
+public sealed record DeviceData(int Id, DeviceKind Kind, Placement? Position);
 
 public sealed record SideJobData(List<string> Offers, int LastDay, int FlyerJobsDone, int ExtraInquiriesTomorrow);
 
