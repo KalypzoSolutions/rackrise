@@ -46,7 +46,7 @@ public sealed record SaveData(
     // ab Version 9 (D-028: eigene Dokumente auf dem Admin-PC)
     Dictionary<string, string>? Documents = null)
 {
-    public const int CurrentVersion = 9;
+    public const int CurrentVersion = 10;
 
     /// <summary>Ältere Versionen, die beim Laden umgewandelt werden.</summary>
     public const int OldestSupportedVersion = 1;
@@ -91,7 +91,9 @@ public sealed record MarketData(List<MarketListingData> Listings, List<ParcelDat
 
 public sealed record MarketListingData(int Id, List<PartData> Parts, string Title, decimal Price, string Seller, string Text, bool Haggled,
     RackRise.Sim.Market.ListingKind Kind, double PostedAt, double EndsAt, int Stars, int StatedCondition, bool Untested, bool ExpressOffered,
-    bool PickupOnly, bool BrokenOnArrival, double? GoneAt, decimal NpcLimit, decimal ValueEuro, decimal PlayerMaxBid, bool OutbidNotified, bool EndingNotified);
+    bool PickupOnly, bool BrokenOnArrival, double? GoneAt, decimal NpcLimit, decimal ValueEuro, decimal PlayerMaxBid, bool OutbidNotified, bool EndingNotified,
+    // ab Version 10: Gebotsverlauf des Spielers
+    List<RackRise.Sim.Market.PlayerBid>? PlayerBids = null);
 
 public sealed record ParcelData(int Id, RackRise.Sim.Market.Shop Shop, string From, List<PartData> Parts, RackRise.Sim.Market.Shipping Shipping,
     decimal ItemsEuro, decimal ShippingEuro, double OrderedAt, double ShipAt, double ArriveAt, bool FromAuction, bool Dented, bool Delivered, bool Cancelled);

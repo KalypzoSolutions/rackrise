@@ -145,7 +145,7 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [x] „Ungetestet/für Bastler“ (× 0,5, 30 % defekt) und Verkäufer-Sterne mit geschöntem Zustand bei 1–2 Sternen
 - [x] Auktionen (30 %): Startpreis, Ende zur festen Zeit, Bietagent mit Höchstgebot, NPC-Bieter mit Limit 0,6–1,1 × Wert, Gebote vor allem in der letzten Stunde, Zuschlag zum zweithöchsten Gebot + 1 €; unbezahlt = 1 Tag Biet-Sperre
 - [x] Bausätze „Komplett-Server“ als Bitbasar-Inserate (~5 %), immer kompatibel
-- [ ] Feste Bausätze bei der Blechbude
+- [x] Feste Bausätze bei der Blechbude *(je Stufe „Sparfuchs“ und „Volle Hütte“ zum Summenpreis)*
 - [x] Spielstand Version 8: Inserate, Gebote, Beobachtungsliste, gespeicherte Suchen, Warenkörbe, Pakete; Umstellung alter Stände
 
 **Warenkörbe und Versand (Sim, mit Tests)**
@@ -157,13 +157,13 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 **Oberfläche**
 - [x] Bitbasar: Suche, Filter, Sortierung („endet bald“, „neu“, „Preis“), 20 Treffer pro Seite, Restlaufzeit und Gebote in jeder Zeile
 - [x] „In den Warenkorb“ direkt in der Ergebnisliste; Warenkorb-Zähler in der Shop-Navigation
-- [ ] „Bieten“ direkt in der Ergebnisliste
+- [x] „Bieten“ direkt in der Ergebnisliste
 - [x] Inseratseite: Auktionsbox mit Höchstgebot, „Ähnliche Artikel“ mit Preisen (Gespür), Verkäufer-Sterne
-- [ ] Gebotsverlauf auf der Inseratseite
+- [x] Gebotsverlauf auf der Inseratseite *(Spielstand Version 10: eigene Gebote mit Zeit)*
 - [x] Kasse je Shop mit Versandauswahl, Lieferdatum und Summe; „Meine Käufe“ mit Paketstatus
 - [x] Beobachten und gespeicherte Suchen mit Benachrichtigungen (Auktion endet in 1 Std, überboten, neuer Treffer)
-- [ ] Filter „Passt zu: <Server/Werkbank>“ oben in der Liste (im Warenkorb gibt es die Prüfung schon)
-- [ ] „Ersatz suchen“ in Serverliste und Wachhund bei defekten Teilen
+- [x] Filter „Passt zu: <Server/Werkbank>“ oben in der Liste (im Warenkorb gibt es die Prüfung schon) *(eine Auswahl für Liste und Warenkorb)*
+- [x] „Ersatz suchen“ in Serverliste und Wachhund bei defekten Teilen *(öffnet die Liste mit Teileart und `?passt=<Server>`)*
 - [x] Lieferkarton zur Lieferzeit vor dem Tor (Modell 30, mehrere als Stapel), Kurier klingelt; reintragen optional
 - [x] Desktop-Verknüpfung „Einkaufen“ *(Phase 17)*
 - [x] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter; Startgeld und Preise ggf. nachziehen
