@@ -11,6 +11,10 @@
 
 Technik: Godot 4 + C# (siehe D-001 im GDD).
 
+## Spielbare Versionen
+
+Ein Tag `v*` (z. B. `git tag v0.2.0 && git push origin v0.2.0`) baut über [.github/workflows/release.yml](.github/workflows/release.yml) Windows-, Linux- und macOS-Versionen und hängt sie an ein [Release](https://github.com/KalypzoSolutions/rackrise/releases). Entpacken und starten, keine Installation nötig. macOS: beim ersten Start Rechtsklick → Öffnen (nicht notarisiert).
+
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE).
