@@ -51,6 +51,9 @@ public sealed partial class Game
         ["tired"] = [("Du klingst müde. Kaffee hilft. Schlafen auch, aber Kaffee ist schneller.", null)],
         ["minus"] = [("Konto im Minus? Kein Drama. Auf nebenher.gx gibt's Nebenjobs. Omas WLAN zahlt sich in Kuchen aus.", null)],
         ["frontpanel"] = [("Hast du den Knopf überhaupt angeschlossen? Frontpanel-Kabel, die zwei winzigen Pins. Ich hab da auch mal 'ne Stunde gesucht.", null)],
+        ["stack_jenga"] = [("Server-Jenga. Mutig.", null)],
+        ["rack19_no_rack"] = [("Das gehört in einen Schrank. Aber gut, ich hab meins auch auf dem Klo stehen.", null)],
+        ["router_hung"] = [("Router hängt? Aus, bis drei zählen, an. Funkloch halt. Ich hab meinen an eine Zeitschaltuhr gehängt.", null)],
         ["hot"] = [("Es ist warm bei dir, oder? Über 35 °C altert alles doppelt so schnell. Tor auf oder Ventilator!", null)],
     };
 
@@ -89,6 +92,8 @@ public sealed partial class Game
         if (_servers.Any(s => s.IsComplete)) BuddyTrigger("server_complete");
         if (_servers.FirstOrDefault(s => s.IsPoweredOn) is { } on) BuddyTrigger("first_power_on", on.Name);
         if (Terminal.Session is not null) BuddyTrigger("first_ssh");
+        if (_devices.Any(d => d.Model?.Form == Parts.DeviceForm.Rack19)) BuddyTrigger("rack19_no_rack");
+        if (_devices.Any(d => d.Hung)) BuddyTrigger("router_hung");
         if (_servers.Any(s => s.OsInstalled) && _inquiries.Count > 0) BuddyTrigger("first_inquiry");
         if (_contracts.Any(c => c.Status == ContractStatus.Active)) BuddyTrigger("first_customer");
         if (LastStatement is not null) BuddyTrigger("first_statement");

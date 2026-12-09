@@ -31,9 +31,9 @@ Alle Zahlen sind `[ANNAHME]`, bis sie im Playtest bestätigt sind. Alle Namen si
 | ![](logos/paketbote.svg) | **Paketbote** | Netzwerkkarten | Von 1 Gbit bis 25 Gbit. | „Kommt an. Meistens pünktlich.“ |
 | ![](logos/kistenkoenig.svg) | **Kistenkönig** | Tower-Gehäuse | Von der Blechkiste bis zum Big Tower. | „Die Kiste ist der König.“ |
 | ![](logos/schrankwand.svg) | **Schrankwand Systems** | Rack-Gehäuse, Komplettserver | Enterprise-OEM. Ihre Leasing-Rückläufer sind das Mid-Game. | „Ordnung muss sein.“ |
-| (Logo fehlt) | **Funkloch** | Consumer-Router | Billig und überall. Hängt sich ab und zu auf (Regel 10.3). Antennen, die nichts tun. | „Wir haben Empfang. Meistens.“ |
-| (Logo fehlt) | **Weichensteller** | Switches (Desktop und 19″) | Die solide Mitte. Ab Stufe 2 „gemanagt“ (Regel 10.4). | „Wir stellen die Weichen.“ |
-| (Logo fehlt) | **Knotenpunkt AG** | Enterprise-Router und -Switches (19″) | Teuer, laut, unkaputtbar. Redundante Netzteile. | „Alles läuft über uns.“ |
+| ![](logos/funkloch.svg) | **Funkloch** | Consumer-Router | Billig und überall. Hängt sich ab und zu auf (Regel 10.3). Antennen, die nichts tun. | „Wir haben Empfang. Meistens.“ |
+| ![](logos/weichensteller.svg) | **Weichensteller** | Switches (Desktop und 19″) | Die solide Mitte. Ab Stufe 2 „gemanagt“ (Regel 10.4). | „Wir stellen die Weichen.“ |
+| ![](logos/knotenpunkt.svg) | **Knotenpunkt AG** | Enterprise-Router und -Switches (19″) | Teuer, laut, unkaputtbar. Redundante Netzteile. | „Alles läuft über uns.“ |
 
 Router und Switch aus dem Start (D-019) werden zu „Funkloch Kistchen 4“ und „Weichensteller Weiche 8“ (Abschnitt Netzwerkgeräte).
 
@@ -124,7 +124,8 @@ Neuer Wert je CPU: **Kernleistung**, bezogen auf einen Kern der Stufe 1 (Rechenk
 2. **Bauform:** *Desktop* (kleines Kästchen, steht auf Tisch, Regal oder Boden) oder *19″* (flach, 1 HE: 0,44 × 0,044 × 0,30 m, mit Rack-Ohren). 19″-Geräte gibt es ab Stufe 2. Sie laufen auch ohne Rack: In der Garage liegen sie flach im Regal, auf dem Tisch oder in einem Stapel (Zusammenbau Regel 15). Das Rack (Feature „Standorte & Ausbau“) ordnet sie später nur in Höheneinheiten ein, die Funktion ist gleich (Pillar 4). Kalle beim ersten 19″-Gerät ohne Rack: „Das gehört in einen Schrank. Aber gut, ich hab meins auch auf dem Klo stehen.“
 3. **Funkloch-Router hängen sich auf:** Im Schnitt einmal pro Spielwoche hängt ein Funkloch-Router, bis man ihn aus- und einschaltet (E am Gerät → „Neu starten“). Alle Server dahinter sind solange offline; der Wachhund meldet „Router antwortet nicht“. Knotenpunkt-Router tun das nie.
 4. **Gemanagte Switches** (Weichensteller ab „Stellwerk“, alle Knotenpunkt): zeigen im Wachhund je Port, ob ein Kabel steckt und Verkehr fließt, und lassen sich per Konsole abfragen (`switch status <name>`). Ungemanagte Switches sind stumm. Gemanagte Switches und alle Router haben eine Weboberfläche und eine eigene Konsole ([Netzwerk-Verwaltung](../network-admin/design.md), D-030). Bandbreite und VLANs zählen erst mit „Netzwerk & Racks“ (M3+); bis dahin ist die Geschwindigkeit (1G/10G/25G) nur eine Angabe.
-5. **Verschleiß:** Netzwerkgeräte altern wie Netzteile ([Verschleiß](../wear/design.md)), nur halb so schnell. Ein defekter Switch oder Router nimmt alle Geräte dahinter vom Netz, ein Port kann einzeln ausfallen (rote Port-LED).
+5. **Verschleiß:** Netzwerkgeräte altern wie Netzteile ([Verschleiß](../wear/design.md)), nur halb so schnell. Ein defekter Switch oder Router nimmt alle Geräte dahinter vom Netz, ein Port kann einzeln ausfallen (rote Port-LED). Beim täglichen Ausfallwürfel (Verschleiß Regel 3) trifft ein Treffer zu 50 % nur einen Port [ASSUMPTION]; der Wachhund meldet tote Ports nur bei gemanagten Switches.
+7. **Internet-Dose:** Der Router steckt an der Internet-Dose der Garage (ein Platz). Wer einen neuen Router kauft, zieht den alten ab und steckt den neuen ein; nur der eingesteckte Router bringt Netz. Router und Switches haben Kurznamen für Konsole und Wachhund (`router1`, `switch1` …).
 6. **Kaufen:** Netzwerkgeräte sind auf Bitbasar eine eigene Kategorie „Netzwerk“ mit allen Regeln für Einzelteile (Zustand, Verkäufer-Sterne, ungetestet, Auktionen, Häufigkeit nach Stufe), ca. 10 % der Inserate. Blechbude führt Stufe 1–3 zum Listenpreis (Regel 7.5), Großhandel E1/E2. Komplettserver (Gebrauchtmarkt Regel 13) enthalten keine Netzwerkgeräte, aber Firmenauflösungen bieten manchmal „Switch + Router im Paket“.
 
 ## Katalog
@@ -284,6 +285,8 @@ Watt = Dauerverbrauch. Lautstärke: still / leise / laut / sehr laut (laut und m
 | Funkloch hängt sich auf (Kistchen / Turm) | 1 / 0,5 [ASSUMPTION] | pro Spielwoche | Nervt es oder macht es Spaß? |
 | Verschleiß Netzwerkgeräte | 0,5 [ASSUMPTION] | × Netzteil-Rate | |
 | Anteil Netzwerk-Inserate auf Bitbasar | 10 [ASSUMPTION] | % | |
+| davon „Switch + Router im Paket“ | 20 [ASSUMPTION] | % | |
+| Ausfall trifft nur einen Port | 50 [ASSUMPTION] | % der Ausfälle | |
 | Großhandel Lieferzeit / Mengenrabatt | 2 Tage / 10 % ab 5 Stück | – | |
 
 ## Edge cases
@@ -305,3 +308,4 @@ Watt = Dauerverbrauch. Lautstärke: still / leise / laut / sehr laut (laut und m
 - 2026-12-09: designed (Hersteller, Logos, Stufen 1–3 und E1–E2, Katalog).
 - 2026-12-09: Listenpreis (UVP) getrennt vom Marktwert, Listenfaktor je Stufe und Mindestpreise je Kategorie (D-027).
 - 2026-12-09: Netzwerkgeräte mit Herstellern Funkloch, Weichensteller, Knotenpunkt; Desktop- und 19″-Modelle, alle im Gebrauchtmarkt (D-029).
+- 2026-12-09: Netzwerkgeräte gebaut (Phase 24): Internet-Dose (Regel 10.7), Port-Ausfall und Paket-Anteil als Annahmen. Listenpreis gilt im Code vorerst nur für Netzwerkgeräte (übrige Teile mit Phase 23).

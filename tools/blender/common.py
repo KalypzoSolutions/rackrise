@@ -54,6 +54,8 @@ PALETTE = {
     # Nachbarschaft (D-026, MODELLE.md 2.5)
     "glas": "#8FB8D8", "glanz": "#FFFFFF", "pfuetze": "#4A5560", "lack_blau": "#3B6FB6",
     "lack_gelb": "#E8C547", "gardine": "#F1E6CF", "ziegel": "#B5553C",
+    # Netzwerkgeräte (D-029, MODELLE.md 2.5)
+    "dunkelblau": "#2A4673", "anthrazit": "#43474F",
 }
 # LED-Materialien in Aus-Farbe (Emission 0) und ihre Glow-Materialien (Emission 1)
 LED = {  # led-name -> (aus-hex, glow-farbe)

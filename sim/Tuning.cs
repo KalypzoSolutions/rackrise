@@ -208,11 +208,8 @@ public static class Tuning
     public const double CableSeconds = 0.8;
     public const double CarrySpeedFactor = 0.6;
     public const int PowerStripSockets = 6;
-    public const int RouterPorts = 4;
     public const int WallSockets = 3; // Garage: socket_door, socket_bench, socket_shelf (Zusammenbau Regel 13)
     public const decimal PowerStripEuro = 15m;
-    public const int SwitchPorts = 8;
-    public const decimal SwitchEuro = 30m;
     public const double InspectionSeconds = 2;
     public const int ShelfSlots = 12;
     public const double CpuFanMissingShutdownSeconds = 300;
@@ -220,6 +217,21 @@ public static class Tuning
     public const double MissingPastePerformance = 0.8;
     public const double LooseScrewWearFactor = 2;
     public const double OpenCaseDustFactor = 1.5;
+
+    // docs/features/hardware-catalog/design.md Abschnitt 7 Regel 5 (Listenpreis, D-027) und Abschnitt 10 (Netzwerkgeräte, D-029)
+    public static decimal ListFactor(string stage) => stage switch { "1" => 5m, "2" => 3m, "3" => 2m, _ => 1.3m };
+    public const double NetworkWearFactor = 0.5;          // × Netzteil-Rate
+    public const double NetworkListingPercent = 10;       // Anteil Netzwerk-Inserate im Bitbasar
+    public const double NetworkBundlePercent = 20;        // [ANNAHME] davon „Switch + Router im Paket“ aus Firmenauflösung
+    public const double NetworkPortFailurePercent = 50;   // [ANNAHME] Ausfall trifft nur einen Port statt des ganzen Geräts
+
+    // docs/features/server-assembly/design.md Regel 15 (Stapeln, D-029)
+    public const double StackMinOverlap = 0.7;
+    public const int StackMaxLevels = 4;
+    public const double StackMaxTopMeters = 1.9;
+    public const double StackHeatWearFactor = 1.2;
+    public const double TowerWidth = 0.22, TowerHeight = 0.50, TowerDepth = 0.48; // Blechkiste-Modell
+    public const double PowerStripWidth = 0.36, PowerStripHeight = 0.05, PowerStripDepth = 0.07;
 
     // docs/features/terminal/design.md (Laptop, D-005)
     public const decimal LaptopEuro = 150m;

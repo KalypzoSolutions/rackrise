@@ -1,5 +1,6 @@
 using Godot;
 using RackRise.Sim;
+using RackRise.Sim.Parts;
 using RackRise.Sim.Servers;
 
 namespace RackRise.Client;
@@ -313,27 +314,48 @@ public partial class LaptopPanel(Sim.Game game) : Control
     }
 }
 
-/// <summary>Leiste, Router oder Switch (Regel 13): belegte Plätze, eigenes Kabel nehmen oder ziehen, aufheben.</summary>
+/// <summary>Leiste, Router oder Switch (Regel 13, D-029): Modell, Zustand, belegte Plätze, Neustart, eigenes Kabel, aufheben.</summary>
 public partial class DevicePanel(Sim.Game game, GarageDevice device, Action<string> arms, Action<GarageDevice> takeCable, Action<GarageDevice> pickUp)
-    : GarageDialog(device.Name, 420, device.Kind switch { DeviceKind.PowerStrip => "device/power_strip", DeviceKind.Router => "device/router", _ => "device/switch" })
+    : GarageDialog(device.Name, 460, device.Kind switch { DeviceKind.PowerStrip => "device/power_strip", DeviceKind.Router => "device/router", _ => "device/switch" })
 {
     protected override void Build()
     {
         var used = Enumerable.Range(0, game.PortCount(device.Id)).Count(p => !game.IsPortFree(new PortRef(device.Id, p)));
         var what = device.Kind == DeviceKind.PowerStrip ? "Steckdosen" : "Ports";
-        Content.AddChild(Ui.Label($"{used}/{game.PortCount(device.Id)} {what} belegt", Ui.Muted));
-        Content.AddChild(device.Kind switch
+        if (device.Model is { } m)
         {
-            DeviceKind.Router => Ui.Label("Hängt am Internet. Lämpchen blinkt zufrieden.", Ui.Green),
-            DeviceKind.PowerStrip => Ui.Label(device.Live ? "Hat Strom." : device.Uplink is null ? "Steckt nirgends. Kein Strom." : "Hängt an einer Leiste ohne Strom.", device.Live ? Ui.Green : Ui.Red),
-            _ => Ui.Label(device.Live ? "Verbunden mit dem Router." : device.Uplink is null ? "Steckt nirgends. Kein Netz." : "Hängt an einem Switch ohne Netz.", device.Live ? Ui.Green : Ui.Red),
+            Content.AddChild(Ui.Label($"{device.HostName} · {m.Describe}", Ui.Muted));
+            Content.AddChild(Ui.Label($"Zustand {device.Hardware!.ConditionPercent} % · {(m.IsLoud ? "laut" : m.Loudness == Loudness.Quiet ? "leise" : "still")}", device.Hardware.ConditionPercent < 25 ? Ui.Red : Ui.Muted));
+        }
+        Content.AddChild(Ui.Label($"{used}/{game.PortCount(device.Id)} {what} belegt" + (device.DeadPorts.Count > 0 ? $" · tot: Port {string.Join(", ", device.DeadPorts.Order().Select(p => p + 1))}" : ""), Ui.Muted));
+        Content.AddChild(device switch
+        {
+            { IsBroken: true } => Ui.Label("Kaputt. Alles dahinter ist offline. Ersatz gibt's bei Blechbude oder Bitbasar.", Ui.Red),
+            { Hung: true } => Ui.Label("Hängt. Lämpchen leuchten alle gleichzeitig, nichts geht. Neu starten!", Ui.Red),
+            { Kind: DeviceKind.Router } => device.Live ? Ui.Label("Hängt am Internet. Lämpchen blinkt zufrieden.", Ui.Green) : Ui.Label("Steckt nicht an der Internet-Dose.", Ui.Red),
+            { Kind: DeviceKind.PowerStrip } => Ui.Label(device.Live ? "Hat Strom." : device.Uplink is null ? "Steckt nirgends. Kein Strom." : "Hängt an einer Leiste ohne Strom.", device.Live ? Ui.Green : Ui.Red),
+            _ => Ui.Label(device.Live ? "Verbunden mit dem Router." : device.Uplink is null ? "Steckt nirgends. Kein Netz." : "Hängt an einem Gerät ohne Netz.", device.Live ? Ui.Green : Ui.Red),
         });
+        // Gemanagte Switches zeigen ihre Ports (Abschnitt 10 Regel 4), ungemanagte sind stumm.
+        if (device.Model?.Managed == true && device.Live)
+        {
+            var ports = game.PortStatuses(device).Where(p => p.Connected is not null || p.Dead).ToList();
+            foreach (var p in ports.Take(8))
+                Content.AddChild(Ui.Label($"Port {p.Port + 1}: {(p.Dead ? "defekt" : p.Traffic ? "Verkehr" : p.Link ? "Link" : "kein Link")} · {p.Connected ?? "–"}", p.Dead ? Ui.Red : p.Traffic ? Ui.Green : Ui.Muted));
+            if (ports.Count > 8) Content.AddChild(Ui.Label($"… und {ports.Count - 8} weitere (Konsole: switch status {device.HostName})", Ui.Muted));
+        }
         var row = new HFlowContainer();
-        if (device.Kind != DeviceKind.Router)
+        if (device.Hardware is not null)
+            row.AddChild(Ui.Button("Neu starten", () => { var r = game.RestartDevice(device); arms("pull"); Say(r, r.Reason ?? ""); }, icon: "action/power_button"));
+        if (device.Kind == DeviceKind.Router)
+            row.AddChild(device.Uplink is null
+                ? Ui.Button("An die Internet-Dose", () => { var r = game.PlugDevice(device, Sim.Game.InternetPort); arms("insert"); Say(r, "Steckt. Das Internet ist wieder da. Oder zumindest das Lämpchen."); }, icon: "action/net_plug")
+                : Ui.Button("Von der Dose abziehen", () => { game.UnplugDevice(device); arms("pull"); Say(ActionResult.Success, "Abgezogen. Kein Internet mehr, für niemanden."); }, icon: "action/net_unplug"));
+        else
             row.AddChild(device.Uplink is null
                 ? Ui.Button("Kabel nehmen", () => takeCable(device), icon: device.Kind == DeviceKind.PowerStrip ? "action/power_plug" : "action/net_plug")
                 : Ui.Button("Kabel ziehen", () => { game.UnplugDevice(device); arms("pull"); Say(ActionResult.Success, "Stecker raus. Alles, was dranhängt, hat jetzt Pause."); }, icon: device.Kind == DeviceKind.PowerStrip ? "action/power_unplug" : "action/net_unplug"));
-        if (device.Uplink is not null) row.AddChild(Ui.Button("Neu verlegen", () => takeCable(device), icon: "action/cable_clip"));
+        if (device.Uplink is not null && device.Kind != DeviceKind.Router) row.AddChild(Ui.Button("Neu verlegen", () => takeCable(device), icon: "action/cable_clip"));
         row.AddChild(Ui.Button("Aufheben", () => pickUp(device), icon: "action/pick_up"));
         Content.AddChild(row);
     }

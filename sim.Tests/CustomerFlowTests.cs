@@ -11,9 +11,10 @@ public class CustomerFlowTests
     private const double WeekSeconds = Tuning.DaysPerWeek * Tuning.RealSecondsPerDay;
     private static readonly double InquiryTime = Tuning.InquiryHour / 24 * Tuning.RealSecondsPerDay;
 
-    private static Game GameWithoutLena(ulong seed = 42)
+    private static Game GameWithoutLena(ulong seed = 42, bool stableRouter = true)
     {
         var game = Game.NewGame(seed);
+        if (stableRouter) StableRouter(game);
         game.DeclineInquiry(game.Inquiries.Single());
         return game;
     }
@@ -241,8 +242,8 @@ public class CustomerFlowTests
     [Fact]
     public void Save_keeps_random_state_mails_and_contract_terms()
     {
-        var game = GameWithoutLena(3);
-        var server = ReadyServer(game);
+        var game = GameWithoutLena(3, stableRouter: false);
+        var server = ReadyServer(game, stableRouter: false);
         var contract = ProvisionMiniVps(game, server, 5, "Mia");
         server.PowerOff();
         game.Update(Days(2.2));

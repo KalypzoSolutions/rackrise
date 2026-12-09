@@ -24,7 +24,7 @@ public sealed partial class Game
     };
 
     /// <summary>
-    /// Verschleiß-Faktor eines Teils: Hitze über 35 °C × 2 (Regel 2), lose Schrauben × 2 und offenes Gehäuse × 1,5 für
+    /// Verschleiß-Faktor eines Teils (zusätzlich Stapel-Wärme × 1,2, Zusammenbau Regel 15): Hitze über 35 °C × 2 (Regel 2), lose Schrauben × 2 und offenes Gehäuse × 1,5 für
     /// Lüfter von CPU und Netzteil (Zusammenbau Regeln 9–10).
     /// </summary>
     public double WearFactorOf(Server server, Part part)
@@ -32,6 +32,7 @@ public sealed partial class Game
         var factor = HeatWearFactor;
         if (server.IsLoose(part)) factor *= Tuning.LooseScrewWearFactor;
         if (part is Cpu or PowerSupply && server.Chassis is not null && !server.SidePanelOn) factor *= Tuning.OpenCaseDustFactor;
+        if (part is Cpu or PowerSupply && HasStackHeat(server)) factor *= Tuning.StackHeatWearFactor;
         return factor;
     }
 

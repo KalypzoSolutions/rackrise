@@ -83,6 +83,34 @@ BRANDS = {
                     f'<rect x="14" y="4" width="52" height="72" rx="4" fill="#2F2F3A" {S}/>'
                     + "".join(f'<rect x="19" y="{y}" width="42" height="16" rx="2" fill="#A7B0BA" {S}/>'
                               f'<circle cx="54" cy="{y + 8}" r="3.5" fill="#3BE36B" {S}/>' for y in (10, 31, 52))),
+    # Netzwerkgeräte (D-029)
+    "funkloch": ("Funkloch", "Wir haben Empfang. Meistens.", "#FF8C1A",
+                 '<path d="M14 22 A30 30 0 0 1 40 8" fill="none" stroke="#FF8C1A" stroke-width="5" stroke-linecap="round"/>'
+                 '<path d="M50 9 A30 30 0 0 1 66 22" fill="none" stroke="#FF8C1A" stroke-width="5" stroke-linecap="round"/>'
+                 '<path d="M24 28 A18 18 0 0 1 56 28" fill="none" stroke="#FF8C1A" stroke-width="5" '
+                 'stroke-linecap="round" stroke-dasharray="6 7"/>'
+                 f'<line x1="22" y1="50" x2="18" y2="30" {S}/><line x1="58" y1="50" x2="70" y2="36" {S}/>'
+                 f'<circle cx="18" cy="30" r="4" fill="#FF8C1A" {S}/><circle cx="70" cy="36" r="4" fill="#FF8C1A" {S}/>'
+                 f'<rect x="8" y="48" width="64" height="24" rx="8" fill="#F7F4EA" {S}/>'
+                 f'<rect x="8" y="48" width="64" height="7" rx="3" fill="#FF8C1A" {S}/>'
+                 + "".join(f'<circle cx="{x}" cy="64" r="2.8" fill="#3BE36B" {S}/>' for x in (20, 31, 42))
+                 + f'<circle cx="60" cy="64" r="2.8" fill="#FF3B3B" {S}/>'),
+    "weichensteller": ("Weichensteller", "Wir stellen die Weichen.", "#2A4673",
+                       f'<rect x="4" y="6" width="72" height="68" rx="12" fill="#2A4673" {S}/>'
+                       + "".join(f'<rect x="{x}" y="44" width="5" height="22" rx="1" fill="#A7B0BA"/>'
+                                 for x in (12, 24, 36, 48, 60))
+                       + '<path d="M8 50 L72 50 M8 60 L72 60" stroke="#F4EEDD" stroke-width="4" stroke-linecap="round"/>'
+                       '<path d="M30 50 Q50 46 70 22 M42 60 Q60 52 74 34" fill="none" stroke="#E8B730" '
+                       'stroke-width="4" stroke-linecap="round"/>'
+                       f'<line x1="18" y1="36" x2="26" y2="16" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>'
+                       f'<circle cx="26" cy="16" r="5" fill="#D9473F" {S}/><rect x="12" y="34" width="14" height="6" rx="2" fill="#A7B0BA" {S}/>'),
+    "knotenpunkt": ("Knotenpunkt AG", "Alles läuft über uns.", "#43474F",
+                    f'<rect x="6" y="6" width="68" height="68" rx="6" fill="#43474F" {S}/>'
+                    + "".join(f'<line x1="40" y1="40" x2="{x}" y2="{y}" stroke="#C7CED6" stroke-width="4"/>'
+                              for x, y in [(18, 18), (62, 18), (18, 62), (62, 62)])
+                    + "".join(f'<rect x="{x - 6}" y="{y - 6}" width="12" height="12" rx="2" fill="#C7CED6" {S}/>'
+                              for x, y in [(18, 18), (62, 18), (18, 62), (62, 62)])
+                    + f'<rect x="29" y="29" width="22" height="22" rx="3" fill="#FFD23F" {S}/>'),
 }
 
 

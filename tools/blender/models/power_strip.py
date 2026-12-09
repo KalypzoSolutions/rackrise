@@ -33,6 +33,7 @@ def build():
     c.box("adapter_sock_1", (0.016, 0.003, 0.016), (ax + 0.014, TOP + 0.0335, 0), schwarz, body)
     plug("plug_adapter", ax - 0.014, TOP + 0.032, body, [(0, 0, 0), (0, 0.016, 0.012), (-0.01, 0.016, 0.035), (-0.016, 0.0, 0.065)], schwarz)
     c.empty("fx_spark", (ax + 0.014, TOP + 0.036, 0), body, size=0.02)
+    c.empty("anchor_stack_top", (0, TOP + 0.002, 0), root, size=0.02)  # Stapeln (D-029): Oberkante der Dosen; am unbewegten Wurzel-Objekt
     # Netzkabel: ringelt sich 0.2 m weg (nach -X)
     pts = [(0, 0, 0), (-0.04, 0, 0.03), (-0.09, 0, 0.05), (-0.12, 0, 0.0), (-0.07, 0, -0.04), (-0.04, 0, -0.01), (-0.06, 0, 0.012), (-0.1, 0, 0.0)]
     c.tube("mains_cable", pts, 0.009, (-0.18, 0.012, 0), schwarz, body, segments=6, smooth_steps=1)

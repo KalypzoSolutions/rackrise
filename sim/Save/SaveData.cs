@@ -46,7 +46,7 @@ public sealed record SaveData(
     // ab Version 9 (D-028: eigene Dokumente auf dem Admin-PC)
     Dictionary<string, string>? Documents = null)
 {
-    public const int CurrentVersion = 10;
+    public const int CurrentVersion = 11;
 
     /// <summary>Ältere Versionen, die beim Laden umgewandelt werden.</summary>
     public const int OldestSupportedVersion = 1;
@@ -74,7 +74,9 @@ public sealed record GarageData(bool CordlessScrewdriver, bool MagneticBit, bool
 
 public sealed record DeviceData(int Id, DeviceKind Kind, Placement? Position,
     // ab Version 7: Kabel des Geräts (D-019)
-    PortRef? Uplink = null, List<CablePoint>? UplinkRoute = null);
+    PortRef? Uplink = null, List<CablePoint>? UplinkRoute = null,
+    // ab Version 11 (D-029): Modell (null = Funkloch Kistchen 4 bzw. Weichensteller Weiche 8), Zustand, Aufhängen, tote Ports, Stapel
+    string? Model = null, double Condition = 100, bool Broken = false, bool Hung = false, List<int>? DeadPorts = null, string? StackedOn = null);
 
 public sealed record SideJobData(List<string> Offers, int LastDay, int FlyerJobsDone, int ExtraInquiriesTomorrow);
 
@@ -106,6 +108,7 @@ public sealed record ParcelData(int Id, RackRise.Sim.Market.Shop Shop, string Fr
 [JsonDerivedType(typeof(DriveData), "drive")]
 [JsonDerivedType(typeof(PsuData), "psu")]
 [JsonDerivedType(typeof(NicData), "nic")]
+[JsonDerivedType(typeof(NetDeviceData), "netdevice")]
 public abstract record PartData(string Name, decimal Price, double Condition)
 {
     /// <summary>Ab Version 4: Teil ist kaputt.</summary>
@@ -119,6 +122,9 @@ public sealed record RamData(string Name, decimal Price, double Condition, Memor
 public sealed record DriveData(string Name, decimal Price, double Condition, int SizeGb, int Watts, bool Ssd = false) : PartData(Name, Price, Condition);
 public sealed record PsuData(string Name, decimal Price, double Condition, int CapacityWatts) : PartData(Name, Price, Condition);
 public sealed record NicData(string Name, decimal Price, double Condition, int Gbit, int Watts) : PartData(Name, Price, Condition);
+
+/// <summary>Router/Switch im Markt oder Paket (ab Version 11, D-029). Werte kommen aus dem Katalog.</summary>
+public sealed record NetDeviceData(string Name, decimal Price, double Condition) : PartData(Name, Price, Condition);
 
 public sealed record ServerData(
     string Name,
@@ -145,7 +151,9 @@ public sealed record ServerData(
     // ab Version 6: freier Aufstellort (D-018)
     Placement? Position = null,
     // ab Version 7: Plätze und Verlauf der Kabel (D-019)
-    PortRef? PowerPort = null, PortRef? NetworkPort = null, List<CablePoint>? PowerRoute = null, List<CablePoint>? NetworkRoute = null);
+    PortRef? PowerPort = null, PortRef? NetworkPort = null, List<CablePoint>? PowerRoute = null, List<CablePoint>? NetworkRoute = null,
+    // ab Version 11: worauf er steht (Stapeln, D-029)
+    string? StackedOn = null);
 
 public sealed record JobData(JobKind Kind, string? Argument, double TotalSeconds, double RemainingSeconds);
 

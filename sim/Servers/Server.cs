@@ -12,7 +12,7 @@ public enum StorageMode
 }
 
 /// <summary>Ein Server aus Einzelteilen (docs/features/server-assembly/design.md).</summary>
-public sealed class Server(string name)
+public sealed class Server(string name) : IStackable
 {
     private readonly List<Cpu> _cpus = [];
     private readonly List<Ram> _ram = [];
@@ -83,6 +83,14 @@ public sealed class Server(string name)
 
     /// <summary>Steht abgestellt (Regal oder frei im Raum) und kann angeschlossen werden. Der Ort ändert nichts an der Funktion (D-018).</summary>
     public bool IsPlaced => Location is ServerLocation.Rack or ServerLocation.Floor;
+
+    // Stapeln (Regel 15): alle Gehäuse im Spiel sind bisher Tower (Klasse mittel), Maße wie das Blechkiste-Modell.
+    public string StackKey => $"server:{Name}";
+    public double Width => Tuning.TowerWidth;
+    public double Height => Tuning.TowerHeight;
+    public double Depth => Tuning.TowerDepth;
+    public WeightClass Weight => WeightClass.Medium;
+    public IStackable? StackedOn { get; internal set; }
 
     /// <summary>Stromkabel steckt (am Server) und die Leiste dahinter hat Strom. Setzen ändert nur, ob es steckt.</summary>
     public bool PowerConnected { get => PowerPlugged && PowerFed; internal set => PowerPlugged = value; }

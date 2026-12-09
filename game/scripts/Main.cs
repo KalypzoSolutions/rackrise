@@ -33,6 +33,8 @@ public partial class Main : Node3D
     private MeshInstance3D? _ghost;
     private StandardMaterial3D _ghostMaterial = null!;
     private Placement? _ghostSpot;
+    private IStackable? _ghostStackOn;   // Umriss rastet auf diesem Gerät ein (Zusammenbau Regel 15)
+    private string? _ghostStackReason; // rot: warum nicht
     private float _placeYawDegrees;
     // Offenes Gehäuse mit Teilen: auf der Werkbank und beim Warten am Aufstellort (Regel 14, D-023)
     private readonly OpenModel _bench = new();
@@ -164,6 +166,7 @@ public partial class Main : Node3D
         UpdateServerLights();
         UpdateDevices();
         UpdateCarried();
+        UpdateWobble();
         UpdateCables();
         UpdateWorkbenchModel();
         UpdateProps();
@@ -267,7 +270,10 @@ public partial class Main : Node3D
     {
         if (_hand is not null) return HandPrompt(interactable);
         var carriedName = _game.CarriedServer?.Name ?? _game.CarriedDevice?.Name;
-        var carrying = carriedName is not null ? $";@abstellen|{carriedName} abstellen;Rad|drehen" : "";
+        var carrying = carriedName is null ? ""
+            : _ghostStackOn is { } on ? $";@abstellen|auf {on.Name} stellen;Rad|drehen"
+            : _ghostStackReason is { } why ? $";Stapeln: {why};Rad|drehen"
+            : $";@abstellen|{carriedName} abstellen;Rad|drehen";
         var text = interactable switch
         {
             "werkbank" => _game.CarriedServer is not null ? "@benutzen|Server auf die Werkbank legen" : "@benutzen|Werkbank: Server zusammenbauen",
@@ -944,12 +950,8 @@ public partial class Main : Node3D
     private GarageDevice? FindDevice(string interact) =>
         int.TryParse(interact["device:".Length..], out var id) ? _game.Devices.FirstOrDefault(d => d.Id == id) : null;
 
-    private static Vector3 DeviceSize(DeviceKind kind) => kind switch
-    {
-        DeviceKind.PowerStrip => new Vector3(0.36f, 0.05f, 0.07f),
-        DeviceKind.Router => new Vector3(0.25f, 0.05f, 0.15f),
-        _ => new Vector3(0.3f, 0.045f, 0.18f),
-    };
+    /// <summary>Maße wie das Modell (Sim: Katalog bzw. Leiste), fürs Abstellen und Stapeln.</summary>
+    private static Vector3 DeviceSize(GarageDevice device) => new((float)device.Width, (float)device.Height, (float)device.Depth);
 
     /// <summary>Leiste, Router und Switch: frei aufgestellt oder auf ihrem Standardplatz (Werkbank, Regal oben, neben dem Tor).</summary>
     private void UpdateDevices()
@@ -965,7 +967,8 @@ public partial class Main : Node3D
             var anchor = device.Id == 1 && _workbench is not null ? Models.Find(_workbench, "anchor_power_strip") : null;
             var byGate = device.Position is null && anchor is null && !(device.Kind == DeviceKind.Router && device.Id == 2);
             var index = byGate ? extra++ : 0;
-            var where = $"{device.Position}:{index}";
+            // Zustand mit in der Signatur: LEDs zeigen Links, Aufhängen und Defekt (D-029).
+            var where = $"{device.Position}:{index}:{device.Live}:{device.Hung}:{device.IsBroken}:{device.DeadPorts.Count}:{UsedPortsKey(device)}";
             if (_devices.TryGetValue(device, out var shown) && shown.Where == where) continue;
             if (shown.Node is not null) shown.Node.QueueFree();
 
@@ -979,33 +982,39 @@ public partial class Main : Node3D
             else
                 spot = new Transform3D(Basis.Identity, new Vector3(-2.4f + index * 0.45f, 0, 2.2f));
 
-            var size = DeviceSize(device.Kind);
+            var size = DeviceSize(device);
             var body = new StaticBody3D { Name = $"Gerät {device.Id}", Transform = spot };
             body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = new Vector3(0, size.Y / 2, 0) });
             body.SetMeta("interact", $"device:{device.Id}");
-            body.AddChild(SpawnDeviceModel(device.Kind));
+            body.AddChild(SpawnDeviceModel(device));
             AddChild(body); // Main liegt im Ursprung: Transform = Weltlage
             _devices[device] = (body, where);
         }
     }
 
-    private static Node3D SpawnDeviceModel(DeviceKind kind)
+    private string UsedPortsKey(GarageDevice device) =>
+        string.Concat(Enumerable.Range(0, device.Ports).Select(p => _game.IsPortFree(new PortRef(device.Id, p)) ? '0' : '1'));
+
+    /// <summary>Modell je Gerät (MODELLE.md 33); LEDs: Power an, wenn es läuft, Port-LED bei Link. Fehlt das Modell: Kiste mit LEDs.</summary>
+    private Node3D SpawnDeviceModel(GarageDevice device)
     {
-        if (kind == DeviceKind.PowerStrip && Models.Spawn("props/power_strip.glb") is { } strip) return strip;
-        var ports = kind == DeviceKind.Router ? Tuning.RouterPorts : Tuning.SwitchPorts;
-        if (Models.Spawn(kind == DeviceKind.Router ? "props/router.glb" : "props/switch_8.glb") is { } model)
+        if (device.Kind == DeviceKind.PowerStrip && Models.Spawn("props/power_strip.glb") is { } strip) return strip;
+        var ports = device.Ports;
+        var links = device.Hardware is null ? [] : _game.PortStatuses(device);
+        var file = device.Model?.ModelFile ?? (device.Kind == DeviceKind.Router ? "props/router_kistchen4.glb" : "props/switch_weiche8.glb");
+        if (Models.Spawn(file) is { } model)
         {
-            Models.SetGlow(model, "led_power", true);
-            for (var i = 0; i < ports; i++) Models.SetGlow(model, $"led_port_{i}", true);
+            // Aufgehängt: alle LEDs an, nichts tut sich (wie in echt). Kaputt: alles dunkel.
+            Models.SetGlow(model, "led_power", !device.IsBroken);
+            for (var i = 0; i < ports; i++) Models.SetGlow(model, $"led_port_{i}", device.Hung || i < links.Count && links[i].Link);
             return model;
         }
-        // Ersatz, falls das Modell fehlt: Kiste mit LEDs.
-        var size = DeviceSize(kind);
+        var size = DeviceSize(device);
         var box = new MeshInstance3D
         {
             Mesh = new BoxMesh { Size = size },
             Position = new Vector3(0, size.Y / 2, 0),
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = kind == DeviceKind.Router ? new Color(0.92f, 0.92f, 0.88f) : new Color(0.25f, 0.3f, 0.4f) },
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = device.Kind == DeviceKind.Router ? new Color(0.92f, 0.92f, 0.88f) : new Color(0.25f, 0.3f, 0.4f) },
         };
         for (var i = 0; i < ports; i++)
             box.AddChild(new MeshInstance3D
@@ -1026,12 +1035,12 @@ public partial class Main : Node3D
             _player.Hold(carried switch
             {
                 Server server => SpawnServerModel(server),
-                GarageDevice device => SpawnDeviceModel(device.Kind),
+                GarageDevice device => SpawnDeviceModel(device),
                 _ => null,
             });
         }
-        var size = carried switch { GarageDevice d => DeviceSize(d.Kind), Server => ServerSize, _ => (Vector3?)null };
-        UpdateGhost(size, _openPanel is null && !_seated);
+        var size = carried switch { GarageDevice d => DeviceSize(d), Server => ServerSize, _ => (Vector3?)null };
+        UpdateGhost(carried as IStackable, size, _openPanel is null && !_seated);
     }
 
     // Laufweg vom Tor zur Werkbank und zum Admin-PC; dort darf nichts auf dem Boden stehen (Regel 12).
@@ -1055,9 +1064,11 @@ public partial class Main : Node3D
     /// Durchsichtiger Umriss, wo das Getragene landet: auf einer ebenen Fläche im Blick, grün wenn frei, rot wenn
     /// es etwas berührt oder im Laufweg steht. Mausrad dreht in 15°-Schritten (docs/features/server-assembly/design.md, Regel 12).
     /// </summary>
-    private void UpdateGhost(Vector3? carriedSize, bool show)
+    private void UpdateGhost(IStackable? carried, Vector3? carriedSize, bool show)
     {
         _ghostSpot = null;
+        _ghostStackOn = null;
+        _ghostStackReason = null;
         if (_ghost is null)
         {
             _ghostMaterial = new StandardMaterial3D { Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
@@ -1075,9 +1086,13 @@ public partial class Main : Node3D
         var hit = GetWorld3D().DirectSpaceState.IntersectRay(ray);
         if (hit.Count == 0) return;
         var point = hit["position"].AsVector3();
-        // Nicht auf Server oder Geräte stapeln: sonst schwebt das Obere, wenn das Untere weggetragen wird.
-        var onItem = hit["collider"].AsGodotObject() is Node n && n.HasMeta("interact") && n.GetMeta("interact").AsString() is var tag
-            && (tag.StartsWith("server:") || tag.StartsWith("device:"));
+        var tag = hit["collider"].AsGodotObject() is Node n && n.HasMeta("interact") ? n.GetMeta("interact").AsString() : "";
+        if (carried is not null && StackTarget(tag, hit["collider"].AsGodotObject() as Node3D, point) is var (below, belowNode))
+        {
+            ShowStackGhost(carried, size, below, belowNode);
+            return;
+        }
+        var onItem = tag.StartsWith("server:") || tag.StartsWith("device:");
         var flat = hit["normal"].AsVector3().Y > 0.7f && !onItem;
 
         var yaw = _player.Rotation.Y + Mathf.DegToRad(_placeYawDegrees);
@@ -1090,6 +1105,55 @@ public partial class Main : Node3D
         _ghost.Visible = true;
         _ghostMaterial.AlbedoColor = free ? new Color(0.3f, 1f, 0.4f, 0.35f) : new Color(1f, 0.25f, 0.2f, 0.35f);
         if (free) _ghostSpot = new Placement(point.X, point.Y, point.Z, Mathf.RadToDeg(yaw));
+    }
+
+    /// <summary>Ab der 4. Ebene wackelt der Stapel leicht, wenn man vorbeiläuft (Zusammenbau Regel 15, nur Optik).</summary>
+    private void UpdateWobble()
+    {
+        var t = (float)Time.GetTicksMsec() / 1000f;
+        var nodes = _devices.Select(kv => ((IStackable)kv.Key, kv.Value.Node))
+            .Concat(_rackServers.Where(kv => kv.Key.Location == ServerLocation.Floor).Select(kv => ((IStackable)kv.Key, kv.Value.Node)));
+        foreach (var (item, node) in nodes)
+        {
+            if (item.StackedOn is null) continue;
+            var near = _game.Wobbles(item) && node.GlobalPosition.DistanceTo(_player.GlobalPosition) < 1.5f;
+            node.Rotation = node.Rotation with { Z = near ? Mathf.Sin(t * 9f) * 0.015f : 0f };
+        }
+    }
+
+    /// <summary>Worauf man zielt: abgestellter Server oder Gerät, im Regal der Server unter dem Fadenkreuz.</summary>
+    private (IStackable, Node3D)? StackTarget(string tag, Node3D? collider, Vector3 point)
+    {
+        if (tag.StartsWith("server:") && _game.FindServer(tag[7..]) is { } s && collider is not null) return (s, collider);
+        if (tag.StartsWith("device:") && FindDevice(tag) is { } d && collider is not null) return (d, collider);
+        if (tag != "regal") return null;
+        // Regal: nächster Server, dessen Oberseite knapp unter dem Treffer liegt.
+        var best = _rackServers.Where(kv => kv.Key.Location == ServerLocation.Rack)
+            .Select(kv => (Server: kv.Key, Node: kv.Value.Node, Top: StackAnchor(kv.Value.Node, kv.Key)))
+            .Where(x => x.Top.DistanceTo(point) < 0.3f)
+            .OrderBy(x => x.Top.DistanceTo(point)).FirstOrDefault();
+        return best.Server is null ? null : (best.Server, best.Node);
+    }
+
+    private static Vector3 StackAnchor(Node3D node, IStackable item) =>
+        Models.Find(node, "anchor_stack_top") is Node3D a ? a.GlobalPosition : node.GlobalPosition + Vector3.Up * (float)item.Height;
+
+    /// <summary>Umriss rastet mittig auf <c>anchor_stack_top</c> ein; Mausrad dreht relativ zum unteren Gerät. Grün oder rot mit Grund.</summary>
+    private void ShowStackGhost(IStackable carried, Vector3 size, IStackable below, Node3D belowNode)
+    {
+        var top = StackAnchor(belowNode, below);
+        var yaw = belowNode.GlobalRotation.Y + Mathf.DegToRad(_placeYawDegrees);
+        var check = _game.CanStack(carried, below, _placeYawDegrees);
+        _ghost!.GlobalTransform = new Transform3D(new Basis(Vector3.Up, yaw), top + new Vector3(0, size.Y / 2 + 0.002f, 0));
+        _ghost.Visible = true;
+        _ghostMaterial!.AlbedoColor = check.Ok ? new Color(0.3f, 1f, 0.4f, 0.35f) : new Color(1f, 0.25f, 0.2f, 0.35f);
+        if (!check.Ok)
+        {
+            _ghostStackReason = check.Reason;
+            return;
+        }
+        _ghostStackOn = below;
+        _ghostSpot = new Placement(top.X, top.Y, top.Z, Mathf.RadToDeg(yaw));
     }
 
     /// <summary>
@@ -1161,6 +1225,7 @@ public partial class Main : Node3D
             else if (arg == "--demo-bau") DemoHalfBuilt();
             else if (arg == "--demo-wachhund") DemoWatchdog();
             else if (arg == "--demo-kabel") DemoCables();
+            else if (arg == "--demo-stapel") DemoStack();
             else if (arg == "--demo-einkauf") DemoShopping();
             else if (arg == "--tor=auf") _game.SetDoor(true);
             else if (arg.StartsWith("--uhr=")) _game.Tick((double.Parse(arg["--uhr=".Length..], System.Globalization.CultureInfo.InvariantCulture) - _game.HourOfDay + 24) % 24 / 24 * Sim.Tuning.RealSecondsPerDay);
@@ -1173,6 +1238,11 @@ public partial class Main : Node3D
             {
                 _player.Position = WorkbenchPos + new Vector3(0.9f, 0.05f, 0.9f);
                 _player.LookAtPoint(WorkbenchPos + new Vector3(0.5f, 1.1f, 0));
+            }
+            else if (arg == "--look=stapel")
+            {
+                _player.Position = new Vector3(0.5f, 0.05f, 0.3f);
+                _player.LookAtPoint(new Vector3(1.5f, 0.55f, -0.9f));
             }
             else if (arg.StartsWith("--look=")) _player.LookAtPoint(arg["--look=".Length..] switch
             {
@@ -1220,6 +1290,28 @@ public partial class Main : Node3D
         _game.Provision(contract, server);
         _game.Update(Tuning.RealSecondsPerDay * 1.4); // Tag 2, 08:00 ist vorbei: neue Anfragen im Postfach
         _game.Terminal.Execute("top");
+    }
+
+    /// <summary>Demo fürs Stapeln (Regel 15, D-029): kiste1 frei, Stellwerk 24 quer drauf, Weiche 8 obendrauf; Turm 8 neben dem Tor.</summary>
+    private void DemoStack()
+    {
+        DemoCables();
+        _game.Reputation.Change(100);
+        _game.Wallet.Earn(2000, "Demo");
+        foreach (var name in new[] { "Weichensteller Stellwerk 24", "Funkloch Turm 8" })
+            _game.AddToCart(_game.DealerOffers.First(e => e.Name == name));
+        _game.CheckoutBlechbude(Sim.Market.Shipping.Courier);
+        _game.Tick(Sim.Tuning.RealSecondsPerDay / 6);
+        IStackable below = _game.FindServer("kiste1")!;
+        var y = 0.5;
+        foreach (var device in new[] { _game.Devices.First(d => d.Name == "Weichensteller Stellwerk 24"), _game.Devices.First(d => d.Kind == DeviceKind.Switch) })
+        {
+            _game.PickUpDevice(device);
+            var yaw = device.Model!.Form == DeviceForm.Rack19 ? 90 : 0;
+            _game.StackOn(device, below, new Placement(1.5, y, -0.9, 200 + yaw), yaw);
+            y += device.Height;
+            below = device;
+        }
     }
 
     /// <summary>Demo für Kabel (Regel 13): kiste1 frei im Raum, Kabel quer durch die Garage, ein Switch hängt noch nirgends.</summary>

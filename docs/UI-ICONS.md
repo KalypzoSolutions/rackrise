@@ -144,7 +144,7 @@ Für Inventar, Lager, Warenkorb, Serverliste, Bitbasar-Filter.
 | `web/watch` / `web/watch_set` | Merkliste | `♡` / `♥` | 6, 9 |
 | `web/haggle` | Feilschen | Text | 6 |
 | `web/filter` | Filter | Text | 9 |
-| **Seiten-Logos** (Favicons, je 1): `site/bitbasar`, `site/blechbude`, `site/sparschwein`, `site/findefix`, `site/nerdpedia`, `site/nebenher`, `site/wetter`, `site/istesdns`, Hersteller `site/taktwerk`, `site/silibaer`, `site/platinenfreunde`, `site/grundplatte`, `site/merkwuerdig`, `site/rotorama`, `site/blitzbirne`, `site/saftladen`, `site/gleichrichter`, `site/paketbote`, `site/kistenkoenig`, `site/schrankwand` | Tab, Lesezeichen, Seitenkopf | – | 9 |
+| **Seiten-Logos** (Favicons, je 1): `site/bitbasar`, `site/blechbude`, `site/sparschwein`, `site/findefix`, `site/nerdpedia`, `site/nebenher`, `site/wetter`, `site/istesdns`, Hersteller `site/taktwerk`, `site/silibaer`, `site/platinenfreunde`, `site/grundplatte`, `site/merkwuerdig`, `site/rotorama`, `site/blitzbirne`, `site/saftladen`, `site/gleichrichter`, `site/paketbote`, `site/kistenkoenig`, `site/schrankwand`, `site/funkloch`, `site/weichensteller`, `site/knotenpunkt` (D-029) | Tab, Lesezeichen, Seitenkopf | – | 9 |
 
 ### 2.9 Einstellungen (Phasen 9, 18, 20)
 | Name | Wofür | heute | Phase |

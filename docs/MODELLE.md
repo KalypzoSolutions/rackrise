@@ -102,6 +102,8 @@ Alles mit `[ANNAHME]` war eine erfundene Zahl oder Festlegung. **Am 2026-12-08 v
 | `lack_blau` / `lack_gelb` | `#3B6FB6` / `#E8C547` | [NEU] Autolack (glänzt); `auto_rot` bleibt |
 | `gardine` | `#F1E6CF` | [NEU] Gardinen, Rollos |
 | `ziegel` | `#B5553C` | [NEU] Klinker-Sockel, Schornstein |
+| `dunkelblau` | `#2A4673` | [NEU, D-029] `[ANNAHME]` Weichensteller-Gehäuse |
+| `anthrazit` | `#43474F` | [NEU, D-029] `[ANNAHME]` Knotenpunkt-Gehäuse (Griffe in `ente_gelb`, Funkloch `papier` + `ente_orange`) |
 | `glow_tv` | `#8FB4FF` | [NEU] Fernseher-Flackern im Fenster (Emission vom Spiel) |
 | `dampf` | `#FFFFFF` | Dampf- und Rauchwölkchen |
 
@@ -112,7 +114,7 @@ Alles mit `[ANNAHME]` war eine erfundene Zahl oder Festlegung. **Am 2026-12-08 v
 - Alle Maße in diesem Dokument: **B × H × T = Ausdehnung in X × Y × Z** (glTF-Achsen, Modell in Ruhelage). Toleranz ±5 %.
 
 ### 2.7 Ablage und Namen
-- Ablage: `game/assets/models/<kategorie>/<name>.glb`. Kategorien: `parts`, `servers`, `garage`, `furniture`, `props`, `player`.
+- Ablage: `game/assets/models/<kategorie>/<name>.glb`. Kategorien: `parts`, `servers`, `garage`, `furniture`, `props`, `player`, `rack` ([NEU, D-029] 19″-Netzwerkgeräte).
 - Namen in snake_case, nur ASCII (ä → ae, ö → oe, ü → ue, ß → ss), keine Leerzeichen.
 - Objektnamen im Modell: Meshes beschreibend (`fan_blades`, `side_panel`). Empties mit Präfix: `slot_*` / `bay_*` (Steckplätze), `anchor_*` (Abstellpunkte), `state_*` (Zustände), `fx_*` (Effekt-Startpunkte), `cam_*` (Kamerapunkte), `grip_*` (Haltepunkte).
 - **Zustände** (heil/kaputt, voll/leer, offen/zu): Alle in **einer** Datei als Geschwister-Nodes `state_<name>`. Alle werden sichtbar exportiert, das Spiel blendet um. Der erste in der Tabelle ist der Standard.
@@ -479,6 +481,12 @@ Details und Zahlen: [Grafik & Umgebung](features/graphics/design.md).
 - **Dateien:** `props/router_kistchen4.glb` (= bisher `router.glb`), `props/router_kistchen4plus.glb`, `props/router_turm8.glb`, `props/switch_weiche5.glb`, `props/switch_weiche8.glb` (= bisher `switch_8.glb`), `props/switch_weiche16.glb`, `rack/router_k1.glb`, `rack/router_k2.glb`, `rack/switch_stellwerk24.glb`, `rack/switch_stellwerk48.glb`, `rack/switch_kernweiche48x.glb`, `rack/switch_kernweiche32q.glb`. 48-Port-Geräte dürfen Ports und LEDs als ein Mesh je Reihe haben; das Spiel schaltet dann nur `led_power` und eine Leuchtreihe.
 - **Stapel-Anker:** Jedes Gerät und jeder Server bekommt `anchor_stack_top` (Mitte Oberseite) für Regel 15 im Zusammenbau.
 - **Budget:** Desktop ≤ 2 000, 19″ ≤ 3 000 Dreiecke (vor Faktor 3).
+- **Maße (B × H × T, ±5 %, ohne Antennen; die Sim rechnet damit fürs Stapeln):** `router_kistchen4` 0,25 × 0,05 × 0,15 · `router_kistchen4plus` 0,28 × 0,05 × 0,17 · `router_turm8` 0,22 × 0,06 × 0,18 · `switch_weiche5` 0,20 × 0,04 × 0,12 · `switch_weiche8` 0,30 × 0,045 × 0,18 · `switch_weiche16` 0,33 × 0,045 × 0,20 · alle 19″ 0,44 × 0,044 × 0,30. Antennen (Meshes `antenna*`) ragen über die Höhe hinaus, `anchor_stack_top` liegt trotzdem auf dem Deckel (y = H). Pivot Mitte unten, Front +Z.
+- **Ports:** `port_<n>` ab 0, bei zwei Reihen oben zuerst (links → rechts), dann unten; Uplinks hinter den normalen Ports. Kistchen 4 0–3, Kistchen 4 Plus 0–3, Turm 8 0–7, Weiche 5 0–4, Weiche 8 0–7, Weiche 16 0–15, K1 0–7 (1G) + 8–9 (10G), K2 0–7, Stellwerk 24 0–23 (2 × 12), Stellwerk 48 0–47 (2 × 24) + 48–51 (10G, 2 × 2), Kernweiche 48X 0–47 (2 × 24), Kernweiche 32Q 0–31 (2 × 16).
+- *Stand: gebaut (`tools/blender/models/<name>.py`, gemeinsame Teile in `tools/blender/netz.py`). Dreiecke: Kistchen 4 ≈ 1 600, Kistchen 4 Plus ≈ 1 850, Turm 8 ≈ 2 600, Weiche 5 ≈ 1 450, Weiche 8 ≈ 1 950, Weiche 16 ≈ 3 250, K1 ≈ 1 500, K2 ≈ 1 500, Stellwerk 24 ≈ 1 950, Stellwerk 48 ≈ 2 950, Kernweiche 48X ≈ 2 950, Kernweiche 32Q ≈ 2 400 (Desktop-Geräte Turm 8 und Weiche 16 liegen über 2 000, aber unter dem Limit mit Faktor 3). `router.glb` und `switch_8.glb` bleiben vorerst liegen, bis das Spiel umgestellt ist; Kistchen 4 und Weiche 8 haben dieselben Port-Namen und -Positionen. `anchor_stack_top` auch in `server_blechkiste_2000` (0, 0,504, 0; gemessener Deckel) und `power_strip` (0, 0,047, 0; Oberkante der Dosen), jeweils am Wurzel-Objekt, damit Animationen den Stapel nicht bewegen.*
+- [GEÄNDERT] **Rack-Ohren** liegen innerhalb der 0,44 m Breite (Gehäuse 0,40 + 2 × 0,02); Knotenpunkt-Griffe ragen 1,4 cm nach vorn (T gesamt 0,314, in der Toleranz).
+- [GEÄNDERT] **Port-LEDs der 19″-Geräte** sind kleine Quader (je `led_port_<n>` + `_glow`, auch bei 48 Ports einzeln statt einer Leuchtreihe); bei 48/32 Ports sind nur die Buchsen je Reihe ein Mesh (`ports_<rj45|sfp>_<start>_row_<r>`). Die Empties `port_<n>` gibt es für jeden Port.
+- [GEÄNDERT] **Turm 8** ist kein Turm-Gehäuse, sondern ein flaches Kästchen (Maße oben) mit vier langen Antennen als „Turm“.
 
 ## 5. Abnahmekriterien (je Modell abhaken)
 

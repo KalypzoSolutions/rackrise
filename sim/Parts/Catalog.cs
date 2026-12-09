@@ -98,7 +98,7 @@ public static class Catalog
     public static IReadOnlyList<CatalogEntry> AvailableAt(int reputation) =>
         All.Where(e => ReputationFor(e.Tier) <= reputation).ToList();
 
-    public static CatalogEntry? Find(string name) => All.FirstOrDefault(e => e.Name == name);
+    public static CatalogEntry? Find(string name) => All.Concat(NetworkCatalog.Entries).FirstOrDefault(e => e.Name == name);
 
     public static string KindOf(Part part) => part switch
     {
@@ -109,6 +109,8 @@ public static class Catalog
         Drive => "Platte",
         PowerSupply => "Netzteil",
         NetworkCard => "Netzwerkkarte",
+        NetworkDevice { Model.Kind: Servers.DeviceKind.Router } => "Router",
+        NetworkDevice => "Switch",
         _ => "Teil",
     };
 
@@ -122,6 +124,7 @@ public static class Catalog
         Drive d => $"{d.SizeGb} GB",
         PowerSupply p => $"{p.CapacityWatts} W",
         NetworkCard n => $"{n.Gbit} Gbit",
+        NetworkDevice n => n.Model.Describe,
         _ => "",
     };
 }

@@ -10,7 +10,7 @@ public class SaveGameTests
     private static Game BusyGame()
     {
         var game = Game.NewGame();
-        var server = ReadyServer(game, raid1: true);
+        var server = ReadyServer(game, raid1: true, stableRouter: false); // echter Funkloch: muss nach dem Laden genauso hängen
         game.Terminal.Execute("apt install nginx");
         game.Update(Tuning.AptInstallSeconds);
         game.Terminal.Execute("apt install mariadb");
@@ -74,7 +74,7 @@ public class SaveGameTests
     {
         var json = Game.NewGame().ToSaveJson();
         var game = Game.NewGame();
-        BuildStarterServer(game);
+        BuildStarterServer(game, stableRouter: false);
         var root = System.Text.Json.Nodes.JsonNode.Parse(game.ToSaveJson())!;
         var cpu = root["Servers"]![0]!["Parts"]!.AsArray().Single(p => (string?)p!["type"] == "cpu")!;
         cpu["Socket"] = "K3"; // passt nicht mehr aufs K1-Board

@@ -37,6 +37,7 @@ public sealed partial class Terminal(Game game)
         ("reboot", "Server neu starten (" + Tuning.RebootSeconds + " s nicht erreichbar)."),
         ("shutdown", "Server ausschalten. Anschalten geht dann nur noch in der Garage."),
         ("uptime", "Wie lange der Server schon ohne Neustart läuft."),
+        ("switch status <name>", "Ports eines gemanagten Switches: was steckt, Link, Verkehr. Ohne Name: alle Router und Switches."),
     ];
 
     private static readonly CultureInfo En = CultureInfo.InvariantCulture;
@@ -113,6 +114,7 @@ public sealed partial class Terminal(Game game)
         "reboot" => RequireSession(target, Reboot),
         "shutdown" or "poweroff" => RequireSession(target, Shutdown),
         "uptime" => Uptime(target),
+        "switch" => SwitchStatus(args),
         _ => $"{args[0]}: command not found\nTipp: 'help' zeigt alle Befehle.",
     };
 

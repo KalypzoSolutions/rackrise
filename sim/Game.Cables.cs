@@ -12,17 +12,21 @@ public sealed partial class Game
     /// <summary>Geräte-Id der Wandsteckdosen der Garage.</summary>
     public const int WallId = 0;
 
+    /// <summary>Geräte-Id der Internet-Dose (ein Platz, nur für einen Router).</summary>
+    public const int InternetId = -1;
+
+    public static PortRef InternetPort { get; } = new(InternetId, 0);
+
     public bool IsPowerPort(PortRef port) => port.DeviceId == WallId || DeviceById(port.DeviceId)?.Kind == DeviceKind.PowerStrip;
     public bool IsNetworkPort(PortRef port) => DeviceById(port.DeviceId)?.Kind is DeviceKind.Router or DeviceKind.Switch;
 
     public GarageDevice? DeviceById(int id) => _devices.FirstOrDefault(d => d.Id == id);
 
-    public int PortCount(int deviceId) => deviceId == WallId ? Tuning.WallSockets : DeviceById(deviceId)?.Kind switch
+    public int PortCount(int deviceId) => deviceId switch
     {
-        DeviceKind.PowerStrip => Tuning.PowerStripSockets,
-        DeviceKind.Router => Tuning.RouterPorts,
-        DeviceKind.Switch => Tuning.SwitchPorts,
-        _ => 0,
+        WallId => Tuning.WallSockets,
+        InternetId => 1,
+        _ => DeviceById(deviceId)?.Ports ?? 0,
     };
 
     /// <summary>Wer in diesem Platz steckt: Server, Gerät oder niemand.</summary>
@@ -115,11 +119,19 @@ public sealed partial class Game
 
     // ---------- Geräte ----------
 
-    /// <summary>Kabel einer Leiste oder eines Switches einstecken (Leiste: Wand oder andere Leiste; Switch: Router oder anderer Switch).</summary>
+    /// <summary>Kabel einer Leiste, eines Switches oder Routers einstecken (Leiste: Wand oder andere Leiste; Switch: Router oder anderer Switch; Router: Internet-Dose).</summary>
     public ActionResult PlugDevice(GarageDevice device, PortRef port, IReadOnlyList<CablePoint>? route = null)
     {
-        if (device.Kind == DeviceKind.Router) return ActionResult.Fail("Der Router hängt schon am Internet. Das Kabel da bleibt, wo es ist.");
         if (device.Uplink is not null) return ActionResult.Fail("Das Kabel steckt schon.");
+        if (device.Kind == DeviceKind.Router)
+        {
+            if (port.DeviceId != InternetId) return ActionResult.Fail("Der Router gehört an die Internet-Dose.");
+            if (!IsPortFree(port)) return ActionResult.Fail("An der Internet-Dose hängt schon ein Router. Erst den alten abstecken.");
+            device.Uplink = port;
+            device.UplinkRoute = route ?? [];
+            RefreshLinks();
+            return ActionResult.Success;
+        }
         var power = device.Kind == DeviceKind.PowerStrip;
         if (power ? !IsPowerPort(port) : !IsNetworkPort(port))
             return ActionResult.Fail(power ? "Die Leiste braucht eine Steckdose." : "Der Switch gehört an den Router oder einen anderen Switch.");
@@ -164,19 +176,21 @@ public sealed partial class Game
     }
 
     /// <summary>Leisten mit Strom und Switches mit Router-Verbindung neu bestimmen; Server ohne Strom gehen hart aus.</summary>
-    private void RefreshLinks()
+    internal void RefreshLinks()
     {
-        foreach (var d in _devices) d.Live = d.Kind == DeviceKind.Router;
+        foreach (var d in _devices) d.Live = false;
         for (var changed = true; changed;)
         {
             changed = false;
-            foreach (var d in _devices.Where(d => !d.Live && d.Uplink is { } up && (up.DeviceId == WallId || DeviceById(up.DeviceId)?.Live == true)))
+            // Defektes oder aufgehängtes Gerät nimmt alles dahinter vom Netz (Hardware-Katalog Abschnitt 10 Regeln 3 und 5), ein toter Port nur sein Kabel.
+            foreach (var d in _devices.Where(d => !d.Live && d.Working && d.Uplink is { } up &&
+                                                  (up.DeviceId is WallId or InternetId || DeviceById(up.DeviceId) is { Live: true } u && !u.DeadPorts.Contains(up.Port))))
                 changed = d.Live = true;
         }
         foreach (var s in _servers)
         {
             s.PowerFed = s.PowerPort is not { } p || p.DeviceId == WallId || DeviceById(p.DeviceId)?.Live == true;
-            s.NetworkLinked = s.NetworkPort is not { } n || DeviceById(n.DeviceId)?.Live == true;
+            s.NetworkLinked = s.NetworkPort is not { } n || DeviceById(n.DeviceId) is { Live: true } nd && !nd.DeadPorts.Contains(n.Port);
             if (s.IsPoweredOn && !s.PowerConnected) s.HardOff();
         }
     }
@@ -184,6 +198,8 @@ public sealed partial class Game
     /// <summary>Alles ohne Platz automatisch einstecken: neue Spiele, Klick-Weg-Server und alte Spielstände (vor Version 7).</summary>
     private void AutoPlug()
     {
+        foreach (var router in _devices.Where(d => d.Kind == DeviceKind.Router && d.Uplink is null))
+            if (IsPortFree(InternetPort)) router.Uplink = InternetPort;
         var wall = 1; // zuerst die Steckdose an der Werkbank (socket_bench), dann Tor und Regal
         foreach (var strip in _devices.Where(d => d.Kind == DeviceKind.PowerStrip && d.Uplink is null).ToList())
         {

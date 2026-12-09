@@ -28,6 +28,9 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         ("paketbote.gx", "Paketbote", "Netzwerkkarten", "Kommt an. Meistens pünktlich.", new Color("3182ce"), ["Netzflitzer"]),
         ("kistenkoenig.gx", "Kistenkönig", "Gehäuse", "Die Kiste ist der König.", new Color("718096"), ["Blechkiste", "Kellerkasten"]),
         ("schrankwand.gx", "Schrankwand Systems", "Rack-Gehäuse", "Ordnung muss sein.", new Color("1a202c"), ["Schnellwechsler", "Leasing"]),
+        ("funkloch.gx", "Funkloch", "Consumer-Router", "Wir haben Empfang. Meistens.", new Color("e8742a"), ["Funkloch"]),
+        ("weichensteller.gx", "Weichensteller", "Switches", "Wir stellen die Weichen.", new Color("2a4673"), ["Weichensteller"]),
+        ("knotenpunkt.gx", "Knotenpunkt AG", "Enterprise-Netzwerk", "Alles läuft über uns.", new Color("43474f"), ["Knotenpunkt"]),
     ];
 
     private static readonly (string Id, string Title, string Text)[] Articles =
@@ -1023,9 +1026,10 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
     {
         var body = Body(Colors.White, Header(maker.Name, $"„{maker.Slogan}“ · {maker.Builds}", maker.Color, Colors.White));
         body.AddChild(Ui.Title("Datenblätter", 20));
-        var entries = Catalog.All.Where(e => maker.Prefixes.Any(p => e.Name.StartsWith(p))).ToList();
+        var entries = Catalog.All.Concat(NetworkCatalog.Entries).Where(e => maker.Prefixes.Any(p => e.Name.StartsWith(p))).ToList();
         foreach (var e in entries)
-            body.AddChild(Ui.Card(Colors.White, Ui.Label($"{e.Name} · {e.Kind} · {Catalog.Describe(e.Create(100))} · Generation {e.Tier} · UVP {Ui.Euro(e.BasePriceEuro)}")));
+            body.AddChild(Ui.Card(Colors.White, Ui.Label($"{e.Name} · {e.Kind} · {Catalog.Describe(e.Create(100))} · " +
+                (e.Create(100) is NetworkDevice n ? $"Stufe {n.Model.Stage} · UVP {Ui.Euro(n.Model.ListPriceEuro)}" : $"Generation {e.Tier} · UVP {Ui.Euro(e.BasePriceEuro)}"))));
         if (entries.Count == 0) body.AddChild(Ui.Label("Unsere Produkte gibt es erst in größeren Hallen. Komm wieder, wenn du groß bist.", Ui.Muted));
         return body.GetParent().GetParent<Control>();
     }
