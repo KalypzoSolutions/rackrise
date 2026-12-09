@@ -16,7 +16,6 @@ public partial class Main
 
     private Godot.Environment _env = null!;
     private readonly Dictionary<Server, OmniLight3D> _serverLights = [];
-    private readonly List<OmniLight3D> _deviceLights = [];
     private SpotLight3D? _monitorLight;
     private ReflectionProbe? _probeInside, _probeOutside;
     private int _appliedQuality = -1;
@@ -59,11 +58,26 @@ public partial class Main
             if (IsInstanceValid(_serverLights[gone])) _serverLights[gone].QueueFree();
             _serverLights.Remove(gone);
         }
+        // Laufende Router/Switches zuerst (wenige), der Rest des Budgets geht an die nächsten Server.
+        var budget = quality > 0 && !_game.FuseTripped ? ServerLightBudget[quality] : 0;
+        var devicesLit = _devices.Keys.Where(d => d.Live && d.Kind != DeviceKind.PowerStrip).Take(budget).ToHashSet();
+        foreach (var (device, (node, _)) in _devices)
+        {
+            if (device.Kind == DeviceKind.PowerStrip) continue;
+            var deviceLight = node.GetNodeOrNull<OmniLight3D>("Geraetelicht");
+            if (deviceLight is null && devicesLit.Contains(device))
+                node.AddChild(deviceLight = new OmniLight3D
+                {
+                    Name = "Geraetelicht", Position = new Vector3(0, 0.08f, 0.25f), OmniRange = 0.9f, OmniAttenuation = 1.6f,
+                    LightEnergy = ServerLightEnergy * 0.7f, LightColor = new Color(0.23f, 0.89f, 0.42f), LightSpecular = 0.3f,
+                });
+            if (deviceLight is not null) deviceLight.Visible = devicesLit.Contains(device);
+        }
         var camera = _player.Camera.GlobalPosition;
         // shortcut: nur die nächsten N Server haben ein Licht (statt gemeinsamem Licht je Regal); reicht bis ~30 Server.
         var lit = _rackServers.Where(kv => kv.Value.State is not (null or RackState.Off) && kv.Value.Node.Visible)
             .OrderBy(kv => kv.Value.Node.GlobalPosition.DistanceSquaredTo(camera))
-            .Take(ServerLightBudget[quality]).Select(kv => kv.Key).ToHashSet();
+            .Take(budget - devicesLit.Count).Select(kv => kv.Key).ToHashSet();
         foreach (var (server, visual) in _rackServers)
         {
             if (!_serverLights.TryGetValue(server, out var light))
@@ -95,22 +109,7 @@ public partial class Main
             light.LightEnergy = energy;
         }
 
-        var devicesOn = quality > 0 && !_game.FuseTripped;
-        _deviceLights.RemoveAll(l => !IsInstanceValid(l));
-        foreach (var light in _deviceLights) light.Visible = devicesOn;
         if (_monitorLight is not null) _monitorLight.Visible = quality > 0 && _game.AdminPcOn && !_game.FuseTripped;
-    }
-
-    /// <summary>Grünes Licht für Router und Switch (wenige Geräte, kein Budget nötig).</summary>
-    private void AddDeviceLight(Node3D model)
-    {
-        var light = new OmniLight3D
-        {
-            Position = new Vector3(0, 0.08f, 0.25f), OmniRange = 0.9f, OmniAttenuation = 1.6f, LightEnergy = ServerLightEnergy * 0.7f,
-            LightColor = new Color(0.23f, 0.89f, 0.42f), LightSpecular = 0.3f,
-        };
-        model.AddChild(light);
-        _deviceLights.Add(light);
     }
 
     /// <summary>Grafik-Stufe anwenden (Regel 12) und Probes neu rendern, wenn sich Licht oder Tageszeit spürbar ändern.</summary>
@@ -125,7 +124,7 @@ public partial class Main
             if (_probeOutside is not null) _probeOutside.Visible = quality > 0;
             foreach (var details in _detailGroups)
                 foreach (var geo in details.FindChildren("*", "GeometryInstance3D", true, false).OfType<GeometryInstance3D>())
-                    geo.VisibilityRangeEnd = DetailRange;
+                    geo.VisibilityRangeEnd = quality == 0 ? DetailRange : 0; // nur „Niedrig“ blendet Haus-Details aus (Regel 12)
             _probeState = "";
         }
         if (quality == 0) return;

@@ -76,7 +76,7 @@ public partial class Main
         // Haustür- und Außenlampen, solange das Budget reicht (Laternen zuerst).
         foreach (var scene in new[] { _house, _street })
             if (scene is not null)
-                foreach (var anchor in scene.FindChildren("anchor_*_light", "Node3D", true, false).OfType<Node3D>())
+                foreach (var anchor in scene.FindChildren("anchor_*light*", "Node3D", true, false).OfType<Node3D>())
                     if (!anchor.Name.ToString().StartsWith("anchor_lamp_light_") && anchor.Name != "anchor_tv_light" && _streetLamps.Count < OutdoorLightBudget)
                         AddOutdoorLight(anchor, 4, 0.8f);
         if (_house is not null && Models.Find(_house, "anchor_tv_light") is { } tv)

@@ -1011,7 +1011,7 @@ public partial class Main : Node3D
         }
     }
 
-    private Node3D SpawnDeviceModel(DeviceKind kind)
+    private static Node3D SpawnDeviceModel(DeviceKind kind)
     {
         if (kind == DeviceKind.PowerStrip && Models.Spawn("props/power_strip.glb") is { } strip) return strip;
         var ports = kind == DeviceKind.Router ? Tuning.RouterPorts : Tuning.SwitchPorts;
@@ -1019,7 +1019,6 @@ public partial class Main : Node3D
         {
             Models.SetGlow(model, "led_power", true);
             for (var i = 0; i < ports; i++) Models.SetGlow(model, $"led_port_{i}", true);
-            AddDeviceLight(model);
             return model;
         }
         // Ersatz, falls das Modell fehlt: Kiste mit LEDs.

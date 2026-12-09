@@ -67,12 +67,14 @@ public static class Models
         {
             var name = mesh.Name.ToString();
             // Leuchtteile, Glanzstreifen und Lichtkegel (MODELLE.md 2.4, D-026) bekommen keinen Umriss.
-            var glowing = name.EndsWith("_glow") || name == "screen" || name == "sun_patch" || name.Contains("_cone");
+            var glowingName = name.EndsWith("_glow") || name == "screen" || name == "sun_patch" || name.Contains("_cone");
+            var glowing = glowingName;
             for (var i = 0; i < mesh.Mesh.GetSurfaceCount(); i++)
             {
                 if (mesh.Mesh.SurfaceGetMaterial(i) is not BaseMaterial3D m) continue;
                 var mat = m.ResourceName;
-                glowing |= mat.StartsWith("mat_glow_") || mat == "mat_glanz";
+                var surfaceGlow = glowingName || mat.StartsWith("mat_glow_") || mat == "mat_glanz"; // je Fläche, sonst steckt eine Leuchtfläche die übrigen an
+                glowing |= surfaceGlow;
                 if (name.Contains("_cone"))
                 {
                     // Laternen-Lichtkegel: eigene, halbtransparente Kopie (das Glow-Material teilen sich auch die Fenster).
@@ -87,7 +89,7 @@ public static class Models
                 }
                 if (!Tooned.Add(m)) continue;
                 if (mat == "mat_glanz") MakeShine(m);
-                if (glowing) continue;
+                if (surfaceGlow) continue;
                 m.DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon;
                 m.SpecularMode = BaseMaterial3D.SpecularModeEnum.Toon;
                 if (Gloss.TryGetValue(mat, out var roughness))
