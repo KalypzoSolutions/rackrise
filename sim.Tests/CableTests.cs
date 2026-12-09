@@ -126,4 +126,72 @@ public class CableTests
         Assert.All(loaded.Devices.Where(d => d.Kind != DeviceKind.Router), d => Assert.NotNull(d.Uplink));
         Assert.All(loaded.Devices, d => Assert.True(d.Live));
     }
+
+    [Fact]
+    public void Unplugged_cable_stays_at_the_server_until_it_is_picked_up()
+    {
+        var game = Game.NewGame(seed: 1);
+        var server = ReadyServer(game);
+        var strip = game.Devices.First(d => d.Kind == DeviceKind.PowerStrip);
+        game.DisconnectPower(server);
+        Assert.True(game.ConnectPower(server, new PortRef(strip.Id, 3), Route).Ok);
+
+        game.DisconnectPower(server);
+        Assert.Null(server.PowerPort);
+        Assert.Equal(Route, server.PowerRoute); // liegt noch so da, wie es verlegt war
+        game.UnplugDevice(strip);
+        Assert.Equal(Route.Length, Game.FromSaveJson(game.ToSaveJson()).FindServer(server.Name)!.PowerRoute.Count);
+
+        Assert.True(game.PickUp(server).Ok);
+        Assert.Empty(server.PowerRoute);
+    }
+
+    [Fact]
+    public void Rerouting_in_the_same_port_keeps_the_server_running()
+    {
+        var game = Game.NewGame(seed: 1);
+        var server = ReadyServer(game);
+        var port = server.PowerPort!;
+        Assert.True(game.RerouteCable(server, true, Route).Ok);
+        Assert.True(server.IsPoweredOn);
+        Assert.Equal(port, server.PowerPort);
+        Assert.Equal(Route, server.PowerRoute);
+
+        // Netzkabel in einen anderen Router-Port: kein Ausfall
+        var router = game.Devices.First(d => d.Kind == DeviceKind.Router);
+        var free = game.FreePorts(false).First(p => p.DeviceId == router.Id);
+        Assert.True(game.RerouteCable(server, false, Route, free).Ok);
+        Assert.Equal(free, server.NetworkPort);
+        Assert.True(server.IsUp);
+
+        // Strom umstecken, während er läuft: harter Ausfall
+        var other = game.FreePorts(true).First(p => p != port);
+        Assert.True(game.RerouteCable(server, true, Route, other).Ok);
+        Assert.Equal(other, server.PowerPort);
+        Assert.False(server.IsPoweredOn);
+        Assert.True(game.IsPortFree(port));
+
+        game.DisconnectNetwork(server);
+        Assert.False(game.RerouteCable(server, false, Route).Ok); // steckt nirgends
+    }
+
+    [Fact]
+    public void Rerouting_a_strip_into_a_circle_fails_and_leaves_it_where_it_was()
+    {
+        var game = Game.NewGame(seed: 1);
+        game.Wallet.Earn(500, "Test");
+        Assert.True(game.BuyEquipment(Equipment.PowerStrip).Ok);
+        var strips = game.Devices.Where(d => d.Kind == DeviceKind.PowerStrip).ToList();
+        Assert.True(game.PlugDevice(strips[1], new PortRef(strips[0].Id, 0)).Ok);
+        var wall = strips[0].Uplink!;
+
+        Assert.False(game.RerouteDevice(strips[0], Route, new PortRef(strips[1].Id, 1)).Ok);
+        Assert.Equal(wall, strips[0].Uplink);
+        Assert.True(strips[1].Live);
+
+        Assert.True(game.RerouteDevice(strips[0], Route).Ok);
+        Assert.Equal(Route, strips[0].UplinkRoute);
+        Assert.True(game.RerouteDevice(strips[0], [], new PortRef(Game.WallId, 2)).Ok);
+        Assert.Equal(new PortRef(Game.WallId, 2), strips[0].Uplink);
+    }
 }

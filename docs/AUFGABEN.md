@@ -131,11 +131,11 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [x] Rückseiten-Ansicht an jedem frei stehenden Server (Kamera schwenkt hinter den Server)
 - [x] Kabelende an der Hand: Kabel rollt sich beim Gehen ab, liegt als Kurve auf dem Boden (Rohr-Mesh entlang Stützpunkten, Comic-Wellen)
 - [x] Freie Plätze an Leiste, Wandsteckdose, Router, Switch leuchten auf; Einstecken, Abziehen; Geräte-Fenster für Leiste/Router/Switch
-- [ ] Kabel an Wände und Kabelkanäle clipsen, Kabelbinder (nur Optik); mehr Kalle-Kommentare *(einer für „Leiste in Leiste“ ist drin)*
+- [x] Kabel an Wände und Kabelkanäle clipsen, Kabelbinder (nur Optik); mehr Kalle-Kommentare *(Kabel in der Hand: E an Wand oder Decke clipst; teilen sich Kabel einen Clip, kommt ein Kabelbinder drum; Playtest offen)*
 - [x] Hochheben eines verkabelten Servers zieht die Kabel ab; Kabel verlieren nicht beim Laden
-- [ ] Kabel neu verlegen, ohne es erst abzuziehen; Kabel bleibt beim Abziehen am Server hängen
+- [x] Kabel neu verlegen, ohne es erst abzuziehen; Kabel bleibt beim Abziehen am Server hängen *(„Neu verlegen“ im Fenster; anderer Platz = umstecken)*
 - [x] Router und Switch (Modell 31, in Phase 18 gebaut)
-- [ ] Stecker, Clip, Kabelbinder (Modell 31) aus [MODELLE.md](MODELLE.md); Buchsen als Empties im Servermodell statt fester Lage
+- [x] Stecker, Clip, Kabelbinder (Modell 31) aus [MODELLE.md](MODELLE.md); Buchsen als Empties im Servermodell statt fester Lage *(`port_power`, `port_network` in Blechkiste und Schnellwechsler)*
 
 ### Phase 16: Einkauf wie im echten Netz ([Gebrauchtmarkt](features/used-market/design.md) Regeln 10–12, D-020, D-025)
 **Marktplatz (Sim, mit Tests)**
@@ -145,7 +145,7 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [x] „Ungetestet/für Bastler“ (× 0,5, 30 % defekt) und Verkäufer-Sterne mit geschöntem Zustand bei 1–2 Sternen
 - [x] Auktionen (30 %): Startpreis, Ende zur festen Zeit, Bietagent mit Höchstgebot, NPC-Bieter mit Limit 0,6–1,1 × Wert, Gebote vor allem in der letzten Stunde, Zuschlag zum zweithöchsten Gebot + 1 €; unbezahlt = 1 Tag Biet-Sperre
 - [x] Bausätze „Komplett-Server“ als Bitbasar-Inserate (~5 %), immer kompatibel
-- [ ] Feste Bausätze bei der Blechbude
+- [x] Feste Bausätze bei der Blechbude *(je Stufe „Sparfuchs“ und „Volle Hütte“ zum Summenpreis)*
 - [x] Spielstand Version 8: Inserate, Gebote, Beobachtungsliste, gespeicherte Suchen, Warenkörbe, Pakete; Umstellung alter Stände
 
 **Warenkörbe und Versand (Sim, mit Tests)**
@@ -157,13 +157,13 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 **Oberfläche**
 - [x] Bitbasar: Suche, Filter, Sortierung („endet bald“, „neu“, „Preis“), 20 Treffer pro Seite, Restlaufzeit und Gebote in jeder Zeile
 - [x] „In den Warenkorb“ direkt in der Ergebnisliste; Warenkorb-Zähler in der Shop-Navigation
-- [ ] „Bieten“ direkt in der Ergebnisliste
+- [x] „Bieten“ direkt in der Ergebnisliste
 - [x] Inseratseite: Auktionsbox mit Höchstgebot, „Ähnliche Artikel“ mit Preisen (Gespür), Verkäufer-Sterne
-- [ ] Gebotsverlauf auf der Inseratseite
+- [x] Gebotsverlauf auf der Inseratseite *(Spielstand Version 10: eigene Gebote mit Zeit)*
 - [x] Kasse je Shop mit Versandauswahl, Lieferdatum und Summe; „Meine Käufe“ mit Paketstatus
 - [x] Beobachten und gespeicherte Suchen mit Benachrichtigungen (Auktion endet in 1 Std, überboten, neuer Treffer)
-- [ ] Filter „Passt zu: <Server/Werkbank>“ oben in der Liste (im Warenkorb gibt es die Prüfung schon)
-- [ ] „Ersatz suchen“ in Serverliste und Wachhund bei defekten Teilen
+- [x] Filter „Passt zu: <Server/Werkbank>“ oben in der Liste (im Warenkorb gibt es die Prüfung schon) *(eine Auswahl für Liste und Warenkorb)*
+- [x] „Ersatz suchen“ in Serverliste und Wachhund bei defekten Teilen *(öffnet die Liste mit Teileart und `?passt=<Server>`)*
 - [x] Lieferkarton zur Lieferzeit vor dem Tor (Modell 30, mehrere als Stapel), Kurier klingelt; reintragen optional
 - [x] Desktop-Verknüpfung „Einkaufen“ *(Phase 17)*
 - [x] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter; Startgeld und Preise ggf. nachziehen
@@ -178,7 +178,7 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [x] Taskleiste mit größeren Symbolen, Vorschau (Fenstertitel beim Darüberfahren), Geld, Energie, Uhr
 - [x] Bedienung wie ein gewohnter Windows-PC (D-028): Startknopf, Suche, angeheftete/laufende Apps, Kontextmenüs, Andocken halb/Viertel mit Vorschau, Größe an allen Kanten, Fenstermenü, „Desktop anzeigen“
 - [x] Neue Apps: Dateien, Editor (Dokumente im Spielstand, Version 9), Rechner, Task-Manager *(sim.Tests/DesktopTests.cs)*
-- [ ] Vorschaubild der Fenster beim Darüberfahren über die Taskleiste (heute nur Titel)
+- [x] Vorschaubild der Fenster beim Darüberfahren über die Taskleiste (heute nur Titel) *(Ausschnitt aus dem letzten Bild; minimierte behalten ihr letztes Bild; Klick holt das Fenster nach vorn)*
 
 ### Phase 18: Grafik & Umgebung ([Notiz](features/graphics/design.md), D-022)
 - [x] Auflösung: Render-Skalierung 1,0, Standard 1920 × 1080, `content_scale_mode = canvas_items`; MSAA 4× + FXAA; Grafik-Einstellungen im Pausemenü (Kantenglättung, Schatten, Vollbild, „Grafik niedrig“) in `user://settings.cfg` *(Auflösung folgt der Fenstergröße; eigene Auswahl erst mit dem Einstellungsmenü aus Phase 21)*
@@ -199,20 +199,20 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [x] Server drehen: A/D 90° um senkrechte Achse, W/S kippen, Q/E stufenlos; animiert mit Nachfedern; R zurücksetzen (Lösen/Festmachen jetzt auf L)
 - [x] Tab springt zum nächsten Bauschritt und richtet Kamera und Server aus
 - [x] Tastenleiste unten (H blendet aus)
-- [ ] Verdeckte Teile beim Darüberfahren durchsichtig umreißen
+- [x] Verdeckte Teile beim Darüberfahren durchsichtig umreißen *(WorkbenchView: Röntgen-Umriss ohne Tiefentest, Name als Tooltip)*
 - [x] Sim: Wartung am Aufstellort erlaubt (Seitenteil, Platte, RAM), Board/CPU/Netzteil/NIC nur an der Werkbank *(HandsOnAssemblyTests › Drives_ram_and_side_panel_can_be_serviced_where_the_server_stands)*
 - [x] „Aufschrauben“ an einem abgestellten Server (Regal oder frei) öffnet die Nahansicht vor Ort; Hot-Swap-Platten im Betrieb
 - [x] Maus-Empfindlichkeit und „Y umkehren“ auch in der Nahansicht *(Einstellungen › Steuerung, gilt im Gehen und in der Nahansicht)*
 
 ### Phase 20: Steuerung intuitiv und per Maus ([GDD Direction „Steuerung“](GDD.md#direction), D-024)
-- [ ] Bestandsaufnahme: alle Tasten im Spiel auflisten (E, G, F, Tab, L, T, R, WASD in der Nahansicht …) und je einen Maus-Weg festlegen
-- [ ] Gemeinsame Eingabe-Schicht (Godot Input Map): Aktionen statt fester Tasten, Tasten frei belegbar, Maus und Tastatur lösen dieselbe Aktion aus
-- [ ] Linksklick benutzt, hebt auf, baut ein, stellt ab (ersetzt E/G); Umriss und Hinweis mit Maussymbol beim Darüberfahren
-- [ ] Kurzer Rechtsklick öffnet am Objekt ein Kreismenü mit allen Aktionen; Rechts halten bleibt Umschauen (Nahansicht); Rechtsklick ins Leere oder beim Tragen = abbrechen/zurück
-- [ ] Daumentasten Maus 4/5: zurück/weiter in Nahansicht, Desktop und Browser
-- [ ] Ziehen mit Rückmeldung: passende Ziele grün, unpassende rot mit Grund (Teile, Kabel, Warenkorb)
-- [ ] HUD-Hinweise und Tastenleiste zeigen wahlweise Maus- oder Tastensymbole (Einstellung)
-- [ ] Optional: Doppelklick auf Boden/Gerät = hinlaufen (Klick-zum-Laufen)
+- [x] Bestandsaufnahme: alle Tasten im Spiel auflisten (E, G, F, Tab, L, T, R, WASD in der Nahansicht …) und je einen Maus-Weg festlegen *([Steuerung](features/controls/design.md))*
+- [x] Gemeinsame Eingabe-Schicht (Godot Input Map): Aktionen statt fester Tasten, Tasten frei belegbar, Maus und Tastatur lösen dieselbe Aktion aus *(Controls.cs; Einstellungen › Steuerung)*
+- [x] Linksklick benutzt, hebt auf, baut ein, stellt ab (ersetzt E/G); Umriss und Hinweis mit Maussymbol beim Darüberfahren
+- [x] Kurzer Rechtsklick öffnet am Objekt ein Kreismenü mit allen Aktionen; Rechts halten bleibt Umschauen (Nahansicht); Rechtsklick ins Leere oder beim Tragen = abbrechen/zurück *(Abweichung: ins Leere öffnet ein allgemeines Menü mit Laptop/Pause, beim Tragen eins mit Abstellen/Drehen; abbrechen nur mit Kabel in der Hand)*
+- [x] Daumentasten Maus 4/5: zurück/weiter in Nahansicht, Desktop und Browser
+- [x] Ziehen mit Rückmeldung: passende Ziele grün, unpassende rot mit Grund (Teile, Kabel, Warenkorb) *(Teile: `Server.CanInstall`, Test; Kabel und Warenkorb über Hinweis bzw. „Passt zu“)*
+- [x] HUD-Hinweise und Tastenleiste zeigen wahlweise Maus- oder Tastensymbole (Einstellung)
+- [x] Optional: Doppelklick auf Boden/Gerät = hinlaufen (Klick-zum-Laufen) *(gerade Linie, ohne Wegsuche)*
 - [ ] Prüfen: ein Durchlauf bis zum ersten bezahlten Server nur mit Maus (außer Konsoleneingabe, die einen Klick-Weg hat, D-002)
 
 ### Phase 21: Icons und Menüs ([UI-ICONS.md](UI-ICONS.md), D-017, D-024)
@@ -223,7 +223,7 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [x] Platzhalter-Zeichen in HUD, Garage-Dialogen, Werkbank, Desktop, Apps, Browser und Benachrichtigungen durch Icons ersetzen
 - [x] Desktop: App-Symbole, Startmenü, Fenster-Knöpfe, Tray mit Icons; Seiten-Logos in Tabs und Lesezeichen
 - [x] Eingabe-Symbole (Maustasten, Tastenkappe) in Hinweiszeile und Tastenleiste: `Ui.Key` zeigt für „LMT“, „RMT“, „MMT“, „Rad“, „Doppelklick“, „Ziehen“, „M4/M5“ das Maus-Icon, sonst die Tastenkappe
-- [ ] Umschalter Maus/Tasten in Einstellungen › Steuerung *(mit Phase 20: erst wenn es zu jeder Taste einen Maus-Weg gibt)*
+- [x] Umschalter Maus/Tasten in Einstellungen › Steuerung
 - [x] Neue Menüs aus [UI-ICONS.md](UI-ICONS.md) Abschnitt 3, die noch keine Phase haben: Einstellungen im Spiel (Grafik, Steuerung, Ton) aus dem Pausemenü erreichbar *(Reiter mit Icons, Esc geht zurück zur Pause; Maus-Empfindlichkeit 0,25–3×, „Y umkehren“, Lautstärke 0–100 %; in `user://settings.cfg`)*
 - [x] Prüfen: jedes Icon in 16 px auf hellem und dunklem Grund erkennbar; keine Platzhalter-Zeichen mehr im Code (`grep` nach den Zeichen aus der Liste) *(übrig nur Pfeile in Tooltips wie „Alt+←“, der Link „← alle Artikel“ und der Aufkleber-Witz „Ich ❤ RAID“)*
 

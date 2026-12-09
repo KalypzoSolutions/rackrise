@@ -213,6 +213,14 @@ public partial class FilesApp(Sim.Game game, GaragixDesktop desktop) : VBoxConta
         if (_back.Count > 0) Navigate(_back.Pop(), remember: false);
     }
 
+    /// <summary>Daumentaste zurück (D-024); false, wenn es nichts gibt.</summary>
+    public bool NavigateBack()
+    {
+        if (_back.Count == 0) return false;
+        GoBack();
+        return true;
+    }
+
     private void ShowFolder()
     {
         if (_items is null) return;

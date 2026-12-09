@@ -112,11 +112,14 @@ public static class ServerControls
         box.AddChild(Ui.Label($"{s.Name} · {state}", s.IsUp ? Ui.Green : s.IsPoweredOn ? Ui.Warn : Ui.Red, wrap: false));
         var cables = new HFlowContainer();
         cables.AddChild(s.PowerPlugged
-            ? Ui.Button("Strom ziehen", () => { game.DisconnectPower(s); arms("pull"); say(ActionResult.Success, "Stecker raus. Der Server ist aus."); }, icon: "action/power_unplug")
+            ? Ui.Button("Strom ziehen", () => { game.DisconnectPower(s); arms("pull"); say(ActionResult.Success, "Stecker raus. Der Server ist aus, das Kabel hängt noch an ihm."); }, icon: "action/power_unplug")
             : Ui.Button("Stromkabel nehmen", () => takeCable(s, true), icon: "action/power_plug"));
         cables.AddChild(s.NetworkPlugged
             ? Ui.Button("Netz ziehen", () => { game.DisconnectNetwork(s); arms("pull"); say(ActionResult.Success, "Netzkabel raus. Kunden sehen nichts mehr."); }, icon: "action/net_unplug")
             : Ui.Button("Netzkabel nehmen", () => takeCable(s, false), icon: "action/net_plug"));
+        // Neu verlegen, ohne abzuziehen (Regel 13): takeCable merkt selbst, dass das Kabel schon steckt.
+        if (s.PowerPort is not null) cables.AddChild(Ui.Button("Strom neu verlegen", () => takeCable(s, true), icon: "action/cable_clip"));
+        if (s.NetworkPort is not null) cables.AddChild(Ui.Button("Netz neu verlegen", () => takeCable(s, false), icon: "action/cable_clip"));
         box.AddChild(cables);
         var actions = new HFlowContainer();
         if (s.IsPoweredOn)
@@ -151,7 +154,7 @@ public partial class ServerPanel(Sim.Game game, Server server, Action<string> ar
         Content.AddChild(Ui.Label($"Steckdosenleiste: {game.UsedPowerSockets}/{game.PowerSockets} belegt · Router/Switch: {game.UsedNetworkPorts}/{game.NetworkPorts} Ports belegt", Ui.Muted));
         if (!server.IsPlaced)
         {
-            Content.AddChild(Ui.Label($"{server.Name} ist in deinen Armen. G stellt ihn wieder ab.", Ui.Blue));
+            Content.AddChild(Ui.Label($"{server.Name} ist in deinen Armen. {Controls.Word("abstellen")} stellt ihn wieder ab.", Ui.Blue));
             return;
         }
         Content.AddChild(Ui.Card(Ui.Paper, ServerControls.Build(game, server, arms, Say, service, takeCable)));
@@ -330,6 +333,7 @@ public partial class DevicePanel(Sim.Game game, GarageDevice device, Action<stri
             row.AddChild(device.Uplink is null
                 ? Ui.Button("Kabel nehmen", () => takeCable(device), icon: device.Kind == DeviceKind.PowerStrip ? "action/power_plug" : "action/net_plug")
                 : Ui.Button("Kabel ziehen", () => { game.UnplugDevice(device); arms("pull"); Say(ActionResult.Success, "Stecker raus. Alles, was dranhängt, hat jetzt Pause."); }, icon: device.Kind == DeviceKind.PowerStrip ? "action/power_unplug" : "action/net_unplug"));
+        if (device.Uplink is not null) row.AddChild(Ui.Button("Neu verlegen", () => takeCable(device), icon: "action/cable_clip"));
         row.AddChild(Ui.Button("Aufheben", () => pickUp(device), icon: "action/pick_up"));
         Content.AddChild(row);
     }

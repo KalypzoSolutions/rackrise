@@ -54,7 +54,9 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         var parts = address.Split('?')[0].Split('/');
         var site = parts[0];
         var path = parts.Length > 1 ? string.Join('/', parts[1..]) : "";
-        var query = address.Contains("?q=") ? Uri.UnescapeDataString(address[(address.IndexOf("?q=") + 3)..]) : "";
+        var query = Param(address, "q");
+        // „Ersatz suchen“ (Serverliste, Wachhund) setzt den „Passt zu“-Filter per Adresse
+        if (address.Contains("passt=")) _fitTarget = Param(address, "passt");
         if (site == game.CompanyAddress) return (game.CompanyName, CompanyPage());
         var maker = Makers.FirstOrDefault(m => m.Site == site);
         if (maker.Site is not null) return (maker.Name, MakerPage(maker));
@@ -71,6 +73,16 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             "surfbrett://verlauf" or "surfbrett:" => ("Verlauf", HistoryPage()),
             _ => ("404", NotFound(address)),
         };
+    }
+
+    /// <summary>Wert eines Adress-Parameters (…?q=x&amp;passt=y), leer wenn nicht da.</summary>
+    private static string Param(string address, string name)
+    {
+        var q = address.IndexOf('?');
+        if (q < 0) return "";
+        foreach (var pair in address[(q + 1)..].Split('&'))
+            if (pair.StartsWith(name + "=")) return Uri.UnescapeDataString(pair[(name.Length + 1)..]);
+        return "";
     }
 
     // ---------- Bausteine ----------
@@ -218,8 +230,13 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
     }
 
     /// <summary>Liste: bitbasar.gx/liste/{Art}/{Sortierung}/{Typ}/{Seite}?q=…</summary>
-    private static string ListAddress(string kind, string sort, string type, int page, string query) =>
-        $"bitbasar.gx/liste/{kind}/{sort}/{type}/{page}" + (query.Length > 0 ? "?q=" + Uri.EscapeDataString(query) : "");
+    public static string ListAddress(string kind, string sort, string type, int page, string query, string? fit = null)
+    {
+        var args = new List<string>();
+        if (query.Length > 0) args.Add("q=" + Uri.EscapeDataString(query));
+        if (fit is not null) args.Add("passt=" + Uri.EscapeDataString(fit));
+        return $"bitbasar.gx/liste/{kind}/{sort}/{type}/{page}" + (args.Count > 0 ? "?" + string.Join("&", args) : "");
+    }
 
     private static bool MatchesQuery(Listing l, string q) => q.Length == 0 || Game.Matches(l, q);
 
@@ -244,6 +261,8 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             searchRow.AddChild(Ui.Button(saved ? "Suche gespeichert" : "Suche speichern", () => { game.SaveSearch(query); browser.Rerender(); }, !saved, "web/bookmark"));
         }
         body.AddChild(searchRow);
+        body.AddChild(FitPicker("Passt zu:", "(alles zeigen)", fit => ListAddress(kind, sort, type, 1, query, fit)));
+        var fitTarget = FitTarget;
 
         var filter = new HFlowContainer();
         filter.AddChild(Ui.Label("Art:", Ui.Muted, wrap: false));
@@ -262,7 +281,8 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         IEnumerable<Listing> hits = game.Listings.Where(l =>
             (kind == "alle" || l.Parts.Any(p => Catalog.KindOf(p) == kind))
             && (type == "alle" || (type == "auktion") == (l.Kind == ListingKind.Auction))
-            && MatchesQuery(l, q));
+            && MatchesQuery(l, q)
+            && (fitTarget is null || Game.Fits(l, fitTarget)));
         hits = sort switch
         {
             "preis" => hits.OrderBy(l => game.ShownPrice(l, now)),
@@ -390,6 +410,13 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         row.AddChild(WatchButton(l, false));
         if (l.Kind == ListingKind.FixedPrice && !l.PickupOnly) row.AddChild(CartButton(l));
         box.AddChild(row);
+        if (l.Kind == ListingKind.Auction)
+        {
+            var feedback = Feedback();
+            feedback.CustomMinimumSize = new Vector2(200, 0);
+            box.AddChild(BidRow(l, feedback, $"mind. {Ui.Euro(game.ShownPrice(l, now) + 1)}"));
+            box.AddChild(feedback);
+        }
         return Ui.Card(Colors.White, box);
     }
 
@@ -448,25 +475,46 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         box.AddChild(Ui.Label(l.PlayerMaxBid > 0
             ? $"Dein Höchstgebot: {Ui.Euro(l.PlayerMaxBid)} · {(lead ? "du führst" : "überboten!")}"
             : "Du hast noch nicht geboten. Der Bietagent bietet für dich bis zu deinem Höchstgebot.", lead ? Ui.Good : l.PlayerMaxBid > 0 ? Ui.Bad : Ui.Muted));
+        var row = BidRow(l, feedback, $"Höchstgebot, mind. {Ui.Euro(game.ShownPrice(l) + 1)}");
+        row.AddChild(WatchButton(l, true));
+        box.AddChild(row);
+        box.AddChild(Ui.Label($"Gewonnen wird zum zweithöchsten Gebot + 1 €, plus {Ui.Euro(Tuning.BitbasarStandardEuro)} Standardversand. Nur mit Guthaben, Bitbasar nimmt keinen Dispo.", Ui.Muted));
+        BidHistory(box, l);
+    }
+
+    /// <summary>Eingabe für das Höchstgebot und „Bieten“ (Inseratseite und Ergebnisliste).</summary>
+    private HBoxContainer BidRow(Listing l, Label feedback, string placeholder)
+    {
         var row = new HBoxContainer();
-        var input = new LineEdit { PlaceholderText = $"Höchstgebot, mind. {Ui.Euro(game.ShownPrice(l) + 1)}", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var input = new LineEdit { PlaceholderText = placeholder, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         void Bid()
         {
             if (!decimal.TryParse(input.Text.Replace("€", "").Trim(), System.Globalization.NumberStyles.Number, Ui.German, out var euro))
             {
                 input.Clear();
-                input.PlaceholderText = "Bitte einen Betrag in Euro, z. B. 40";
+                input.PlaceholderText = "Betrag in Euro, z. B. 40";
                 return;
             }
-            Show(feedback, game.Bid(l, euro), $"Gebot steht. Du führst mit {Ui.Euro(game.ShownPrice(l))}.");
-            browser.Rerender();
+            var r = game.Bid(l, euro);
+            Show(feedback, r, $"Gebot steht. Du führst mit {Ui.Euro(game.ShownPrice(l))}.");
+            // Erfolg zeigt die Karte selbst („du führst“); bei Fehlern bleibt der Hinweis stehen
+            if (r.Ok) browser.Rerender();
         }
         input.TextSubmitted += _ => Bid();
         row.AddChild(input);
         row.AddChild(Ui.Button("Bieten", Bid, game.BidBanUntil <= game.Clock.TotalDays, "web/haggle"));
-        row.AddChild(WatchButton(l, true));
-        box.AddChild(row);
-        box.AddChild(Ui.Label($"Gewonnen wird zum zweithöchsten Gebot + 1 €, plus {Ui.Euro(Tuning.BitbasarStandardEuro)} Standardversand. Nur mit Guthaben, Bitbasar nimmt keinen Dispo.", Ui.Muted));
+        return row;
+    }
+
+    /// <summary>Gebotsverlauf: eigene Höchstgebote und die Schritte der anderen Bieter, neueste zuerst.</summary>
+    private void BidHistory(VBoxContainer box, Listing l)
+    {
+        var history = game.BidHistory(l);
+        box.AddChild(Ui.Title($"Gebotsverlauf ({history.Count} {(history.Count == 1 ? "Gebot" : "Gebote")})", 18));
+        if (history.Count == 0) box.AddChild(Ui.Label("Noch keine Gebote. Sei der Erste (oder warte auf Kevin).", Ui.Muted));
+        foreach (var e in history.Take(12))
+            box.AddChild(Ui.Label($"{When(e.At)} · {e.Bidder} · {(e.Mine ? $"Höchstgebot {Ui.Euro(e.Euro)}" : Ui.Euro(e.Euro))}", e.Mine ? Ui.Blue : Ui.Ink, wrap: false));
+        if (history.Count > 12) box.AddChild(Ui.Label($"… und {history.Count - 12} ältere", Ui.Muted));
     }
 
     private void HaggleChat(VBoxContainer body, Listing l)
@@ -525,6 +573,28 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         body.AddChild(grid);
     }
 
+    private Sim.Servers.Server? FitTarget => game.Servers.FirstOrDefault(srv => srv.Name == _fitTarget);
+
+    /// <summary>Auswahl „Passt zu“: eigene Server und die Werkbank (Regel 10). Gilt für Liste und Warenkorb gemeinsam.</summary>
+    private Control FitPicker(string label, string none, Func<string, string>? addressFor = null)
+    {
+        var fitRow = new HBoxContainer();
+        fitRow.AddChild(Ui.IconLabel("web/fits", label));
+        var pick = new OptionButton();
+        pick.AddItem(none);
+        foreach (var srv in game.Servers) pick.AddItem(srv.Location == Sim.Servers.ServerLocation.Workbench ? $"Werkbank ({srv.Name})" : srv.Name);
+        pick.Selected = game.Servers.ToList().FindIndex(srv => srv.Name == _fitTarget) + 1;
+        pick.ItemSelected += i =>
+        {
+            _fitTarget = i == 0 ? null : game.Servers[(int)i - 1].Name;
+            // Auf der Liste steht der Filter in der Adresse, sonst setzt ein Neuzeichnen ihn zurück
+            if (addressFor is null) browser.Rerender();
+            else browser.Navigate(addressFor(_fitTarget ?? ""));
+        };
+        fitRow.AddChild(pick);
+        return fitRow;
+    }
+
     private void BitbasarCartPage(VBoxContainer body)
     {
         body.AddChild(Ui.Title("Dein Warenkorb bei Bitbasar", 24));
@@ -537,16 +607,8 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         }
 
         body.AddChild(Step(1, "Artikel prüfen"));
-        var fitRow = new HBoxContainer();
-        fitRow.AddChild(Ui.IconLabel("web/fits", "Passt das zu meinem Server?"));
-        var pick = new OptionButton();
-        pick.AddItem("(nicht prüfen)");
-        foreach (var srv in game.Servers) pick.AddItem(srv.Name);
-        pick.Selected = game.Servers.ToList().FindIndex(srv => srv.Name == _fitTarget) + 1;
-        pick.ItemSelected += i => { _fitTarget = i == 0 ? null : game.Servers[(int)i - 1].Name; browser.Rerender(); };
-        fitRow.AddChild(pick);
-        body.AddChild(fitRow);
-        var target = game.Servers.FirstOrDefault(srv => srv.Name == _fitTarget);
+        body.AddChild(FitPicker("Passt das zu meinem Server?", "(nicht prüfen)"));
+        var target = FitTarget;
         var conflicts = game.CartConflicts(items.SelectMany(l => l.Parts), target);
 
         foreach (var group in items.GroupBy(l => l.Seller))
@@ -769,6 +831,23 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         body.AddChild(Ui.Title("Neuware (Teile, kommen per Versand)", 22));
         if (!game.DealerOpen)
             body.AddChild(Ui.Label($"Teile verkauft die Blechbude erst ab Ruf {Tuning.ReputationDealer} an dich. Dein Ruf: {game.Reputation.Value}. Werkzeug gibt's für jeden.", Ui.Muted));
+        var kits = game.DealerKits;
+        if (kits.Count > 0)
+        {
+            body.AddChild(Ui.Label("Bausätze: ein kompletter Server, alles passt zusammen. Für alle, die keine Lust auf Sockel-Kunde haben.", Ui.Muted));
+            foreach (var kit in kits)
+            {
+                var k = kit;
+                var row = new HBoxContainer();
+                var info = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+                info.AddChild(Ui.Label(k.Name, wrap: false));
+                info.AddChild(Ui.Label(string.Join(" · ", k.Parts.Select(e => e.Name)), Ui.Muted));
+                row.AddChild(info);
+                row.AddChild(Ui.Title(Ui.Euro(Sim.Game.DealerKitPrice(k)), 18));
+                row.AddChild(Ui.Button("Bausatz in den Warenkorb", () => { game.AddToCart(k); Sfx.Play("ding", -14); browser.Rerender(); }, icon: "web/cart_add"));
+                body.AddChild(Ui.Card(new Color("fff8e1"), row));
+            }
+        }
         foreach (var entry in game.DealerOffers)
         {
             var e = entry;

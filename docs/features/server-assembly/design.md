@@ -45,8 +45,9 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
     - Kabel nehmen: Klick auf die Buchse am Server hängt ein Kabelende an die Hand (Strom: schwarzes Kaltgerätekabel, Netz: blaues LAN-Kabel).
     - Durch den Raum gehen: Das Kabel rollt sich hinter einem ab und liegt als sichtbare, leicht durchhängende Leitung auf dem Boden (Physik-Kurve, Comic-Wellen, D-008).
     - Einstecken: An Steckdosenleiste, Wandsteckdose, Router oder Switch leuchten freie Plätze auf; Klick steckt ein. Das Kabel bleibt im Raum liegen und folgt dem Weg, den man gelaufen ist (vereinfacht zu wenigen Stützpunkten).
-    - Abziehen: Klick auf einen Stecker zieht ihn; das Kabel bleibt am Server hängen und lässt sich neu verlegen. Abziehen eines laufenden Servers ist ein Ausfall (Warnung vorher).
-    - Ordnen (optional, nur Optik): Kabel lassen sich an Kabelkanäle und Wände „anclipsen“ (Klick auf einen Kabelpunkt, dann auf die Wand); mit Kabelbindern bündeln. Keine Wirkung auf Funktion, nur auf Kalles Kommentare („Ordentlich! Fast wie ein echtes Rechenzentrum.“).
+    - Abziehen: Klick auf einen Stecker zieht ihn; das Kabel bleibt am Server hängen (liegt lose auf seinem alten Weg) und lässt sich neu verlegen. Abziehen eines laufenden Servers ist ein Ausfall (Warnung vorher). Erst beim Aufheben des Servers kommt das Kabel mit.
+    - Neu verlegen: Ein steckendes Kabel lässt sich neu verlegen, ohne es abzuziehen („Neu verlegen“ im Fenster): man geht den neuen Weg ab, E am alten Platz ist fertig (kein Ausfall), E an einem freien Platz steckt um (Strom eines laufenden Servers umstecken = Ausfall). G bricht ab, der alte Weg bleibt.
+    - Ordnen (optional, nur Optik): Mit dem Kabel in der Hand clipst E es an die Wand oder Decke, auf die man schaut (Kabelkanäle hängen an Wand und Decke; das Tor nimmt keine Clips). Unter einem Wand-Clip läuft das Kabel senkrecht hoch, zwischen zwei Clips an derselben Wand an ihr entlang. Clipst man neben einen vorhandenen Clip (≤ 10 cm), kommt das Kabel in denselben und ein Kabelbinder bündelt sie. Keine Wirkung auf Funktion, nur auf Kalles Kommentare („Ordentlich! Fast wie ein echtes Rechenzentrum.“).
     - Kabellänge: Jedes Kabel ist lang genug für die ganze Garage (keine Längen kaufen) [ASSUMPTION]. Über Kabel kann man laufen, man stolpert nicht.
 
     Steckdosenleiste, Router und Switches sind eigene Geräte, die man wie Server tragen und frei aufstellen kann; auch sie hängen per Kabel an der Wand bzw. am Router. Genauer (gebaut in Phase 15):
@@ -140,3 +141,4 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
 - 2026-12-09: Server frei im Raum aufstellen, Ort ohne Einfluss auf Funktion (Regel 12, D-018); Kabel als sichtbare Leitungen durch den Raum verlegen (Regel 13, D-019).
 - 2026-12-09: Kabel gebaut (Phase 15): Platz je Stecker, Verlauf als Stützpunkte, Leisten an der Wand, Switches am Router, Rückseiten-Ansicht. Clips, Kabelbinder und eigene Stecker-Modelle fehlen noch.
 - 2026-12-09: Stapeln von Servern und Netzwerkgeräten (Regel 15, D-029).
+- 2026-12-09: Kabel fertig (Phase 15): Clips an Wand und Decke, Kabelbinder beim Bündeln, Neu-Verlegen ohne Abziehen, abgezogene Kabel bleiben am Server hängen, Stecker-, Clip- und Kabelbinder-Modelle, Buchsen als Empties im Servermodell.

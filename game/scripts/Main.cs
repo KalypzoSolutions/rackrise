@@ -8,7 +8,7 @@ namespace RackRise.Client;
 
 /// <summary>
 /// Die Garage mit den 3D-Modellen aus docs/MODELLE.md (Greybox, falls Modelle fehlen). Die Szene wird komplett per Code aufgebaut (siehe CLAUDE.md).
-/// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|regal|sicherung|kaffee|schlafen|laptop|pause|einstellungen] [--app=surfbrett|wachhund|dateien|startmenue|…]
+/// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|regal|sicherung|kaffee|schlafen|laptop|pause|einstellungen|steuerung|kreismenue] [--app=surfbrett|wachhund|dateien|startmenue|…]
 /// [--url=bitbasar.gx] [--look=werkbank|regal|tor|nah] [--licht=aus] [--tor=auf] [--uhr=21] [--demo] [--demo-bau] [--demo-wachhund] [--demo-hitze] [--demo-schlaf] [--demo-einkauf].
 /// Mit --screenshot wird kein Spielstand gelesen oder geschrieben.
 /// </summary>
@@ -89,6 +89,7 @@ public partial class Main : Node3D
         else (_game, notice) = (Sim.Game.NewGame(), "");
         GetTree().AutoAcceptQuit = false;
         if (_saveEnabled) GraphicsSettings.Load(); // Screenshots immer mit Standard-Grafik
+        Controls.Apply();
         GraphicsSettings.Apply(GetViewport());
         GetTree().Root.Theme = Ui.Theme;
 
@@ -186,8 +187,8 @@ public partial class Main : Node3D
             Save(notify: false);
         }
 
-        var walking = _openPanel is null && _pauseMenu is null && !_seated;
-        _hud.SetPrompt(walking ? PromptFor(_player.FocusedInteractable) : null, walking);
+        _hud.SetPrompt(Walking ? PromptFor(_player.FocusedInteractable) : null, Walking);
+        UpdateFocusHighlight();
 
         if (_screenshotPath is not null && --_framesUntilScreenshot == 0)
         {
@@ -199,50 +200,6 @@ public partial class Main : Node3D
             }
             else GD.Print("Screenshot skipped (no renderer).");
             GetTree().Quit();
-        }
-    }
-
-    public override void _UnhandledInput(InputEvent @event)
-    {
-        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel
-            && (_game.CarriedServer is not null || _game.CarriedDevice is not null) && _openPanel is null && _pauseMenu is null && !_seated)
-        {
-            _placeYawDegrees = (_placeYawDegrees + (wheel.ButtonIndex == MouseButton.WheelUp ? 15 : -15) + 360) % 360;
-            return;
-        }
-        if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
-        if (_seated) return; // Am PC gehört die Tastatur dem Desktop (Esc halten = aufstehen)
-        if (_game.IsSleeping) return;
-
-        if (key.Keycode == Key.Escape)
-        {
-            if (_pauseMenu is not null) { if (!_pauseMenu.Back()) ClosePauseMenu(); }
-            else if (_openPanel is not null) ClosePanel();
-            else OpenPauseMenu();
-        }
-        else if (_openPanel is LaptopPanel && key.Keycode == Key.L && !key.CtrlPressed) ClosePanel();
-        else if (_openPanel is not null || _pauseMenu is not null) return;
-        else if (key.Keycode == Key.E && _hand is not null) PlugHand(_player.FocusedInteractable);
-        else if (key.Keycode == Key.G && _hand is not null) DropCable();
-        else if (key.Keycode == Key.E && _player.FocusedInteractable is { } target) Open(target);
-        else if (key.Keycode == Key.G && _game.CarriedDevice is { } device)
-        {
-            if (_ghostSpot is null) _hud.Notify("Da passt sie nicht hin. Freie, ebene Fläche suchen (nicht im Laufweg).");
-            else if (_game.PutDownDevice(device, _ghostSpot).Ok) _player.PlayArms("insert");
-        }
-        else if (key.Keycode == Key.G && _game.CarriedServer is { } carried)
-        {
-            if (_ghostSpot is null) _hud.Notify("Da passt er nicht hin. Freie, ebene Fläche suchen (nicht im Laufweg).");
-            else if (_game.PutDown(carried, _ghostSpot).Ok)
-            {
-                _player.PlayArms("insert");
-                _hud.Notify($"{carried.Name} steht. E: Kabel stecken und einschalten.");
-            }
-        }
-        else if (key.Keycode == Key.L)
-        {
-            if (_game.OwnsLaptop) Open("laptop");
-            else _hud.Notify("Du hast keinen Laptop. Die Blechbude hat einen „Klappkiste“.");
         }
     }
 
@@ -310,25 +267,25 @@ public partial class Main : Node3D
     {
         if (_hand is not null) return HandPrompt(interactable);
         var carriedName = _game.CarriedServer?.Name ?? _game.CarriedDevice?.Name;
-        var carrying = carriedName is not null ? $";G|{carriedName} abstellen;Rad|drehen" : "";
+        var carrying = carriedName is not null ? $";@abstellen|{carriedName} abstellen;Rad|drehen" : "";
         var text = interactable switch
         {
-            "werkbank" => _game.CarriedServer is not null ? "E|Server auf die Werkbank legen" : "E|Werkbank: Server zusammenbauen",
-            "admin" => _game.AdminPcOn ? "E|Hinsetzen: Admin-PC" : "E|Admin-PC einschalten",
-            "regal" => _game.CarriedServer is not null ? "E|Server ins Regal schieben" : "E|Regal: Kabel, Einschalten",
-            "licht_tor" => "E|Licht an/aus",
-            "licht_werkbank" => "E|Werkbanklicht an/aus",
-            "sicherung" => _game.FuseTripped ? "E|Sicherung wieder rein!" : "E|Sicherungskasten",
-            "tor" => _game.DoorOpen ? "E|Tor schließen" : "E|Tor öffnen (kühlt)",
+            "werkbank" => _game.CarriedServer is not null ? "@benutzen|Server auf die Werkbank legen" : "@benutzen|Werkbank: Server zusammenbauen",
+            "admin" => _game.AdminPcOn ? "@benutzen|Hinsetzen: Admin-PC" : "@benutzen|Admin-PC einschalten",
+            "regal" => _game.CarriedServer is not null ? "@benutzen|Server ins Regal schieben" : "@benutzen|Regal: Kabel, Einschalten",
+            "licht_tor" => "@benutzen|Licht an/aus",
+            "licht_werkbank" => "@benutzen|Werkbanklicht an/aus",
+            "sicherung" => _game.FuseTripped ? "@benutzen|Sicherung wieder rein!" : "@benutzen|Sicherungskasten",
+            "tor" => _game.DoorOpen ? "@benutzen|Tor schließen" : "@benutzen|Tor öffnen (kühlt)",
             "grenze" => "Weiter geht's nicht. Deine Server brauchen dich.",
-            "haustuer" => "E|Verbindungstür zum Haus",
-            "kaffee" => _game.CoffeeMachineBroken ? "E|Kaffeemaschine reparieren" : "E|Kaffee kochen",
-            "ente" => "E|Quietscheente fragen",
-            "schlafplatz" => "E|Hinlegen",
-            "flyer" => "E|Flyer ansehen",
-            { } s when s.StartsWith("paket:") => "E|Karton aufreißen",
-            { } s when s.StartsWith("device:") && FindDevice(s) is { } d => $"E|{d.Name}: Kabel, Aufheben",
-            { } s when s.StartsWith("server:") => $"E|{s[7..]}: Kabel, Einschalten, Aufheben",
+            "haustuer" => "@benutzen|Verbindungstür zum Haus",
+            "kaffee" => _game.CoffeeMachineBroken ? "@benutzen|Kaffeemaschine reparieren" : "@benutzen|Kaffee kochen",
+            "ente" => "@benutzen|Quietscheente fragen",
+            "schlafplatz" => "@benutzen|Hinlegen",
+            "flyer" => "@benutzen|Flyer ansehen",
+            { } s when s.StartsWith("paket:") => "@benutzen|Karton aufreißen",
+            { } s when s.StartsWith("device:") && FindDevice(s) is { } d => $"@benutzen|{d.Name}: Kabel, Aufheben",
+            { } s when s.StartsWith("server:") => $"@benutzen|{s[7..]}: Kabel, Einschalten, Aufheben",
             _ => null,
         };
         if (text is null) return carriedName is not null ? carrying.TrimStart(';') : null;
@@ -340,7 +297,9 @@ public partial class Main : Node3D
         switch (target)
         {
             case "pause": OpenPauseMenu(); return;
+            case "kreismenue": CallDeferred(MethodName.RightClick); return; // Screenshot: Kreismenü am Objekt unter dem Fadenkreuz
             case "einstellungen": OpenPauseMenu(); _pauseMenu?.ShowPage(settings: true); return;
+            case "steuerung": OpenPauseMenu(); _pauseMenu?.ShowPage(settings: true, tab: 1); return;
             case "licht_tor": SetLamp(!_lampOn); return;
             case "licht_werkbank": SetWorkLamp(!_workLampOn); return;
             case "haustuer": _hud.Notify("Kalle: Da wohnt jetzt Pingel. Lass den Mann in Ruhe.", 4); return;
@@ -401,7 +360,7 @@ public partial class Main : Node3D
         ClosePanel();
         var r = _game.PickUpDevice(device);
         if (r.Ok) _player.PlayArms("grab");
-        _hud.Notify(r.Ok ? $"{device.Name} in der Hand. Die Kabel kommen mit. G stellt sie ab." : r.Reason!);
+        _hud.Notify(r.Ok ? $"{device.Name} in der Hand. Die Kabel kommen mit. {Controls.Word("abstellen")} stellt sie ab." : r.Reason!);
     }
 
     private Control OpenWorkbench()

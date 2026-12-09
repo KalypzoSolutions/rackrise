@@ -75,6 +75,7 @@ def build():
     sl = bk.slots(body) + [(c.empty(f"bay_{n}", (0, y, BAY_Z), body, up=(0, 1, 0), fwd=(0, 0, -1)), "disk")
                            for n, y in enumerate(BAY_Y)]
     c.empty("fx_top", (0, 0.50, 0), body)
+    bk.jacks(body)
     bk.check_fit(sl, (-0.10, 0.016, -0.23), (0.10, 0.49, ZD))
 
     bk.anim_spin(fan_0)

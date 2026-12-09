@@ -311,6 +311,7 @@ public partial class ServerListApp(Sim.Game game, GaragixDesktop desktop) : List
             var unsynced = s.Drives.Select((d, i) => (d, i)).FirstOrDefault(x => !x.d.IsBroken && !s.IsDriveSynced(x.d));
             if (s.IsUp && s.IsDegraded && unsynced.d is not null)
                 row.AddChild(Ui.Button("RAID reparieren", () => Click(s, $"mdadm --add /dev/md0 /dev/sd{(char)('a' + unsynced.i)}"), s.Job is null));
+            foreach (var button in ReplacementButtons(s, desktop)) row.AddChild(button);
             box.AddChild(row);
             List.AddChild(SshOnDoubleClick(Ui.Card(Ui.Paper, box), s.Name, desktop));
         }
@@ -318,6 +319,11 @@ public partial class ServerListApp(Sim.Game game, GaragixDesktop desktop) : List
     }
 
     private void Click(Server server, string command) => Say(game.Terminal.ExecuteViaClick(server, command), true);
+
+    /// <summary>„Ersatz suchen“ je defekter Teileart: Bitbasar mit Filter auf die Art und „Passt zu“ auf diesen Server (Gebrauchtmarkt Regel 10).</summary>
+    public static IEnumerable<Button> ReplacementButtons(Server s, GaragixDesktop desktop) =>
+        s.Parts.Where(p => p.IsBroken).Select(Sim.Parts.Catalog.KindOf).Distinct().Select(kind =>
+            Ui.Button($"Ersatz suchen: {kind}", () => desktop.OpenUrl(WebPages.ListAddress(kind, "preis", "alle", 1, "", s.Name)), icon: "web/filter"));
 }
 
 /// <summary>Wachhund: Raum, Verlauf über 24 Std., Kacheln je Server, Alarme (docs/features/monitoring/design.md).</summary>
@@ -385,6 +391,7 @@ public partial class WatchdogApp(Sim.Game game, GaragixDesktop desktop) : ListAp
             box.AddChild(Ui.Label("Exporter läuft nicht.\nTipp: systemctl start node-exporter", Ui.Muted, wrap: false));
         else
             box.AddChild(Ui.Label(status == "DOWN" ? "Keine Antwort. Ist er aus oder kaputt?" : "Startet gerade …", Ui.Muted, wrap: false));
+        foreach (var button in ServerListApp.ReplacementButtons(s, desktop)) box.AddChild(button);
         return SshOnDoubleClick(Ui.Card(Ui.Paper, box), s.Name, desktop);
     }
 }

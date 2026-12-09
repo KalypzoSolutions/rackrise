@@ -646,6 +646,7 @@ def preview(name, extra_objs=None, distance=1.0, target=None):
     r = max(sz) * 1.25 * distance
     cam_data = bpy.data.cameras.new("prev_cam")
     cam_data.lens = 50
+    cam_data.clip_start = min(0.1, r * 0.05)  # kleine Teile (Clip, Stecker) sonst abgeschnitten
     cam = _link(bpy.data.objects.new("prev_cam", cam_data))
     cam.location = G(c[0] + r * 0.9, c[1] + r * 0.75, c[2] + r * 1.2)
     direction = G(*c) - cam.location

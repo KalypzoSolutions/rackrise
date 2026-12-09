@@ -24,6 +24,10 @@ public static class GraphicsSettings
     /// <summary>Faktor auf die Mausbewegung beim Umschauen, im Gehen und in der Nahansicht (0,25–3).</summary>
     public static float MouseSensitivity { get; set; } = 1f;
     public static bool InvertY { get; set; }
+    /// <summary>Hinweise zeigen Maussymbole statt Tasten, wo es einen Maus-Weg gibt (D-024).</summary>
+    public static bool MouseHints { get; set; } = true;
+    /// <summary>Eigene Tastenbelegung: Aktion → Keycode (nur geänderte; <see cref="Controls"/>).</summary>
+    public static Dictionary<string, long> KeyBindings { get; } = [];
     /// <summary>Gesamtlautstärke 0–100 %.</summary>
     public static int Volume { get; set; } = 100;
 
@@ -41,6 +45,10 @@ public static class GraphicsSettings
         Quality = Mathf.Clamp((int)cfg.GetValue("grafik", "stufe", Quality), 0, 2);
         MouseSensitivity = Mathf.Clamp((float)cfg.GetValue("steuerung", "maus", MouseSensitivity), 0.25f, 3f);
         InvertY = (bool)cfg.GetValue("steuerung", "y_umkehren", InvertY);
+        MouseHints = (bool)cfg.GetValue("steuerung", "maussymbole", MouseHints);
+        KeyBindings.Clear();
+        if (cfg.HasSection("tasten"))
+            foreach (var id in cfg.GetSectionKeys("tasten")) KeyBindings[id] = (long)cfg.GetValue("tasten", id);
         Volume = Mathf.Clamp((int)cfg.GetValue("ton", "lautstaerke", Volume), 0, 100);
     }
 
@@ -54,6 +62,8 @@ public static class GraphicsSettings
         cfg.SetValue("grafik", "stufe", Quality);
         cfg.SetValue("steuerung", "maus", MouseSensitivity);
         cfg.SetValue("steuerung", "y_umkehren", InvertY);
+        cfg.SetValue("steuerung", "maussymbole", MouseHints);
+        foreach (var (id, key) in KeyBindings) cfg.SetValue("tasten", id, key);
         cfg.SetValue("ton", "lautstaerke", Volume);
         cfg.Save(Path);
     }

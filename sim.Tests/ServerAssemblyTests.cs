@@ -35,6 +35,20 @@ public class ServerAssemblyTests
     }
 
     [Fact]
+    public void CanInstall_answers_like_TryInstall_without_changing_anything()
+    {
+        var server = EmptyServerWithBoard(out _);
+        var wrong = new Cpu("Falsch", 10m, CpuSocket.K2, 8, 100);
+        var check = server.CanInstall(wrong);
+        Assert.False(check.Ok);
+        Assert.Equal(server.TryInstall(wrong).Reason, check.Reason);
+
+        var parts = server.Parts.Count();
+        Assert.True(server.CanInstall(new Drive("Platte", 10m, 500)).Ok);
+        Assert.Equal(parts, server.Parts.Count());
+    }
+
+    [Fact]
     public void Board_needs_a_chassis_first()
     {
         var result = new Server("x").TryInstall(Catalog.Bastelbrett());

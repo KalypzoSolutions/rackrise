@@ -54,6 +54,12 @@ public partial class DesktopWindow : Control
     public bool Minimized => !Visible && !PoppedOut;
     public bool PoppedOut => _native is not null;
     public Window? Native => _native;
+    /// <summary>Größe vor dem Maximieren/Andocken; steht in desktop.json, damit „Wiederherstellen“ nach dem Neustart wirkt.</summary>
+    public Rect2 RestoreRect { get => _restoreRect; set => _restoreRect = value; }
+    /// <summary>Halb/Viertel angedockt (Herausziehen holt <see cref="RestoreRect"/> zurück).</summary>
+    public bool Snapped { get => _snapped; set => _snapped = value; }
+    /// <summary>Letztes Vorschaubild für die Taskleiste (Regel 7); bleibt für minimierte Fenster erhalten.</summary>
+    public ImageTexture? Snapshot { get; private set; }
 
     public event Action<DesktopWindow>? Closed;
     public event Action<DesktopWindow>? Focused;
@@ -396,8 +402,34 @@ public partial class DesktopWindow : Control
     public void Minimize()
     {
         if (PoppedOut) return;
+        TakeSnapshot();
         Visible = false;
         Changed?.Invoke(this);
+    }
+
+    /// <summary>
+    /// Vorschaubild aus dem zuletzt gezeichneten Bild des Viewports schneiden (SubViewport oder Spielfenster, je nachdem wo der
+    /// Desktop gerade hängt). Ist das Fenster verdeckt (anderes Fenster oder <paramref name="alsoCovering"/>), bleibt das alte Bild.
+    /// </summary>
+    public void TakeSnapshot(Rect2 alsoCovering = default)
+    {
+        if (!IsInsideTree() || !PoppedOut && !Visible) return;
+        var rect = GetGlobalRect();
+        if (!PoppedOut && (alsoCovering.Intersects(rect)
+            || GetParent().GetChildren().Skip(GetIndex() + 1).Any(n => n is Control { Visible: true } c && c.GetGlobalRect().Intersects(rect))))
+            return;
+        Viewport viewport = PoppedOut ? _native! : GetViewport();
+        var image = viewport.GetTexture()?.GetImage();
+        if (image is null || image.IsEmpty()) return;
+        if (!PoppedOut)
+        {
+            var px = (viewport.GetFinalTransform() * GetGlobalTransformWithCanvas() * new Rect2(Vector2.Zero, Size))
+                .Intersection(new Rect2(Vector2.Zero, image.GetSize()));
+            if (px.Size.X < 16 || px.Size.Y < 16) return;
+            image = image.GetRegion(new Rect2I((Vector2I)px.Position, (Vector2I)px.Size));
+        }
+        if (image.GetWidth() > 480) image.Resize(480, Math.Max(1, image.GetHeight() * 480 / image.GetWidth()), Image.Interpolation.Bilinear);
+        Snapshot = ImageTexture.CreateFromImage(image);
     }
 
     public void Restore()

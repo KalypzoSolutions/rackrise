@@ -136,11 +136,8 @@ public sealed class Server(string name)
     /// </summary>
     public ActionResult TryInstall(Part part, bool handsOn = false)
     {
-        if (IsPoweredOn && !(part is Drive && Chassis?.HotSwap == true))
-            return ActionResult.Fail("Erst ausschalten. Im laufenden Betrieb gehen nur Platten in Hot-Swap-Schächten.");
-        if (handsOn && part is not global::RackRise.Sim.Parts.Chassis && !(part is Drive && Chassis?.HotSwap == true) && SidePanelOn)
-            return ActionResult.Fail("Erst das Seitenteil abnehmen (zwei Rändelschrauben hinten).");
-        var result = Insert(part);
+        if (CanInstall(part, handsOn) is { Ok: false } refused) return refused;
+        var result = Insert(part, dryRun: false);
         if (result.Ok)
         {
             var steps = Assembly.StepsFor(part, Chassis);
@@ -149,13 +146,23 @@ public sealed class Server(string name)
         return result;
     }
 
-    private ActionResult Insert(Part part)
+    /// <summary>Würde das Teil passen? Gleiche Prüfung wie <see cref="TryInstall"/>, ohne etwas zu ändern (Ziehen mit Rückmeldung, D-024).</summary>
+    public ActionResult CanInstall(Part part, bool handsOn = false)
+    {
+        if (IsPoweredOn && !(part is Drive && Chassis?.HotSwap == true))
+            return ActionResult.Fail("Erst ausschalten. Im laufenden Betrieb gehen nur Platten in Hot-Swap-Schächten.");
+        if (handsOn && part is not global::RackRise.Sim.Parts.Chassis && !(part is Drive && Chassis?.HotSwap == true) && SidePanelOn)
+            return ActionResult.Fail("Erst das Seitenteil abnehmen (zwei Rändelschrauben hinten).");
+        return Insert(part, dryRun: true);
+    }
+
+    private ActionResult Insert(Part part, bool dryRun)
     {
         switch (part)
         {
             case Chassis chassis:
                 if (Chassis is not null) return ActionResult.Fail("Es steht schon ein Gehäuse auf der Werkbank.");
-                Chassis = chassis;
+                if (!dryRun) Chassis = chassis;
                 return ActionResult.Success;
 
             case Motherboard board:
@@ -163,7 +170,7 @@ public sealed class Server(string name)
                 if (Board is not null) return ActionResult.Fail("Es ist schon ein Mainboard drin.");
                 if (board.FormFactor > Chassis.MaxBoard)
                     return ActionResult.Fail($"Das Board ({board.FormFactor}) ist zu groß für dieses Gehäuse (max. {Chassis.MaxBoard}).");
-                Board = board;
+                if (!dryRun) Board = board;
                 return ActionResult.Success;
 
             case Cpu cpu:
@@ -171,7 +178,7 @@ public sealed class Server(string name)
                 if (cpu.Socket != Board.Socket)
                     return ActionResult.Fail($"Falscher Sockel: CPU braucht {cpu.Socket}, das Board hat {Board.Socket}.");
                 if (_cpus.Count >= Board.CpuSockets) return ActionResult.Fail("Alle CPU-Sockel sind belegt.");
-                _cpus.Add(cpu);
+                if (!dryRun) _cpus.Add(cpu);
                 return ActionResult.Success;
 
             case Ram ram:
@@ -179,12 +186,13 @@ public sealed class Server(string name)
                 if (ram.Generation != Board.Memory)
                     return ActionResult.Fail($"Falscher RAM: {ram.Generation} passt nicht in ein {Board.Memory}-Board.");
                 if (_ram.Count >= Board.RamSlots) return ActionResult.Fail("Alle RAM-Slots sind belegt.");
-                _ram.Add(ram);
+                if (!dryRun) _ram.Add(ram);
                 return ActionResult.Success;
 
             case Drive drive:
                 if (Chassis is null) return ActionResult.Fail("Erst ein Gehäuse einbauen.");
                 if (_drives.Count >= Chassis.DriveBays) return ActionResult.Fail("Alle Plattenschächte sind belegt.");
+                if (dryRun) return ActionResult.Success;
                 _drives.Add(drive);
                 if (OsInstalled && StorageMode == StorageMode.Mirror) _unsynced.Add(drive); // muss erst gespiegelt werden
                 return ActionResult.Success;
@@ -192,13 +200,13 @@ public sealed class Server(string name)
             case PowerSupply psu:
                 if (Chassis is null) return ActionResult.Fail("Erst ein Gehäuse einbauen.");
                 if (Psu is not null) return ActionResult.Fail("Es ist schon ein Netzteil drin.");
-                Psu = psu;
+                if (!dryRun) Psu = psu;
                 return ActionResult.Success;
 
             case NetworkCard nic:
                 if (Board is null) return ActionResult.Fail("Erst ein Mainboard einbauen.");
                 if (Nic is not null) return ActionResult.Fail("Es ist schon eine Netzwerkkarte drin.");
-                Nic = nic;
+                if (!dryRun) Nic = nic;
                 return ActionResult.Success;
 
             default:

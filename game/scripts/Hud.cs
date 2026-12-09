@@ -101,9 +101,10 @@ public partial class Hud : CanvasLayer
     public void SetPrompt(string? text, bool walking)
     {
         _crosshair.Visible = walking;
-        if (text == _shownPrompt) return;
+        var key = text is null ? null : text + GraphicsSettings.MouseHints; // nach dem Umschalten neu zeichnen
+        if (key == _shownPrompt) return;
         _crosshair.Texture = Ui.Icon(text is null ? "hud/crosshair" : "hud/crosshair_use", CrosshairSize); // Rahmen = hier geht was
-        _shownPrompt = text;
+        _shownPrompt = key;
         Ui.Clear(_prompt);
         if (text is null) return;
         foreach (var hint in text.Split(';'))

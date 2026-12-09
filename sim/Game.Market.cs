@@ -286,11 +286,33 @@ public sealed partial class Game
         // Gewinnen kostet Gebot + Standardversand (EndAuction)
         if (Wallet.Balance < maxBid + Tuning.BitbasarStandardEuro) return ActionResult.Fail("So viel Guthaben hast du nicht. Bitbasar nimmt keinen Dispo.");
         listing.PlayerMaxBid = maxBid;
+        listing.PlayerBids.Add(new(now, maxBid));
         listing.OutbidNotified = false;
         MarketVersion++;
         return PlayerLeads(listing)
             ? ActionResult.Success
             : ActionResult.Fail($"Sofort überboten. Jemand will das mehr als {maxBid} €.");
+    }
+
+    /// <summary>
+    /// Gebotsverlauf, neueste zuerst: die eigenen Höchstgebote und die Schritte der anderen Bieter.
+    /// Die fremden Gebote folgen aus der Bieterkurve (NpcBid), abgetastet stündlich und in der letzten Stunde alle 5 Minuten.
+    /// </summary>
+    public IReadOnlyList<BidEntry> BidHistory(Listing l)
+    {
+        if (l.Kind != ListingKind.Auction) return [];
+        var now = Math.Min(Clock.TotalDays, l.EndsAt);
+        var entries = l.PlayerBids.Where(b => b.At <= now).Select(b => new BidEntry(b.At, "Du", b.Euro, true)).ToList();
+        var last = l.PriceEuro;
+        var lastHour = l.EndsAt - 1.0 / 24;
+        for (var (t, i) = (l.PostedAt + 1.0 / 24, 0); t <= now; t += t < lastHour ? 1.0 / 24 : 5.0 / 24 / 60, i++)
+        {
+            var bid = NpcBid(l, t);
+            if (bid <= last) continue;
+            last = bid;
+            entries.Add(new BidEntry(t, MarketPool.Bidders[(l.Id + i) % MarketPool.Bidders.Length], bid, false));
+        }
+        return entries.OrderByDescending(e => e.At).ThenByDescending(e => e.Euro).ToList();
     }
 
     private void EndAuction(Listing l)
@@ -389,6 +411,47 @@ public sealed partial class Game
         Motherboard m when target.Cpus.FirstOrDefault() is { } cpu && cpu.Socket != m.Socket => $"Sockel {m.Socket}, die CPU in {target.Name} braucht {cpu.Socket}",
         _ => null,
     };
+
+    /// <summary>„Passt zu“-Filter der Ergebnisliste (Regel 10): jedes Teil des Inserats passt zu <paramref name="target"/>.</summary>
+    public static bool Fits(Listing listing, Server target) => listing.Parts.All(p => FitsReason(p, target) is null);
+
+    // ---------- Feste Bausätze der Blechbude (Regel 10) ----------
+
+    /// <summary>Je freigeschalteter Stufe zwei feste Bausätze: „Sparfuchs“ (günstigste Teile) und „Volle Hütte“ (teuerste), immer kompatibel.</summary>
+    public IReadOnlyList<DealerKit> DealerKits =>
+        DealerOffers.Select(e => e.Tier).Distinct()
+            .SelectMany(t => new[] { BuildKit(t, cheap: true), BuildKit(t, cheap: false) })
+            .OfType<DealerKit>().DistinctBy(k => string.Join("|", k.Parts.Select(e => e.Name))).ToList();
+
+    public static decimal DealerKitPrice(DealerKit kit) => kit.Parts.Sum(DealerPrice);
+
+    private DealerKit? BuildKit(PartTier tier, bool cheap)
+    {
+        var offers = DealerOffers.Where(e => e.Tier == tier).ToList();
+        var ordered = cheap ? offers.OrderBy(e => e.BasePriceEuro).ToList() : offers.OrderByDescending(e => e.BasePriceEuro).ToList();
+        var probe = new Server("kit");
+        var pick = new List<CatalogEntry>();
+        foreach (var kind in new[] { "Gehäuse", "Mainboard", "CPU", "RAM", "Platte" })
+        {
+            // TryInstall baut nur bei Erfolg ein, also bleibt der Probe-Server sauber
+            var entry = ordered.FirstOrDefault(e => e.Kind == kind && probe.TryInstall(e.Create(100)).Ok);
+            if (entry is null) return null;
+            pick.Add(entry);
+        }
+        // Netzteil: immer das günstigste, das reicht
+        var psu = offers.OrderBy(e => e.BasePriceEuro).FirstOrDefault(e => e.Create(100) is PowerSupply p && p.CapacityWatts >= probe.LoadWatts);
+        if (psu is null) return null;
+        pick.Add(psu);
+        return new DealerKit($"Bausatz {tier} „{(cheap ? "Sparfuchs" : "Volle Hütte")}“", pick);
+    }
+
+    /// <summary>Bausatz in den Blechbude-Warenkorb: alle Teile einzeln (Summenpreis, Regel 10).</summary>
+    public ActionResult AddToCart(DealerKit kit)
+    {
+        if (!DealerKits.Any(k => k.Name == kit.Name)) return ActionResult.Fail("Den Bausatz hat die Blechbude (noch) nicht.");
+        foreach (var e in kit.Parts) AddToCart(e);
+        return ActionResult.Success;
+    }
 
     public ActionResult CheckoutBitbasar(Shipping wanted)
     {
@@ -573,7 +636,7 @@ public sealed partial class Game
     private Save.MarketData MarketToData() => new(
         _listings.Select(l => new Save.MarketListingData(l.Id, l.Parts.Select(ToData).ToList(), l.Title, l.PriceEuro, l.Seller, l.Text, l.Haggled,
             l.Kind, l.PostedAt, l.EndsAt, l.Stars, l.StatedCondition, l.Untested, l.ExpressOffered, l.PickupOnly, l.BrokenOnArrival, l.GoneAt,
-            l.NpcLimit, l.ValueEuro, l.PlayerMaxBid, l.OutbidNotified, l.EndingNotified)).ToList(),
+            l.NpcLimit, l.ValueEuro, l.PlayerMaxBid, l.OutbidNotified, l.EndingNotified, l.PlayerBids.ToList())).ToList(),
         _parcels.Where(p => !p.Delivered && !p.Cancelled)
             .Concat(_parcels.Where(p => p.Delivered || p.Cancelled).TakeLast(KeptDeliveredParcels))
             .OrderBy(p => p.Id)
@@ -591,6 +654,7 @@ public sealed partial class Game
                 StatedCondition = l.StatedCondition, Untested = l.Untested, ExpressOffered = l.ExpressOffered, PickupOnly = l.PickupOnly,
                 BrokenOnArrival = l.BrokenOnArrival, GoneAt = l.GoneAt, NpcLimit = l.NpcLimit, ValueEuro = l.ValueEuro,
                 PlayerMaxBid = l.PlayerMaxBid, OutbidNotified = l.OutbidNotified, EndingNotified = l.EndingNotified,
+                PlayerBids = l.PlayerBids ?? (l.PlayerMaxBid > 0 ? [new(l.PostedAt, l.PlayerMaxBid)] : []),
             }));
             _parcels.AddRange(m.Parcels.Select(p => new Parcel(p.Id, p.Shop, p.From, p.Parts.Select(FromData).ToList(), p.Shipping)
             {

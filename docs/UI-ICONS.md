@@ -162,8 +162,8 @@ Bestand und Bedarf. **Neu** = gibt es noch nicht; **Umbau** = gibt es, braucht I
 | HUD (Geld, Uhr, Energie, Hinweiszeile) | `Hud.cs` | da | Icons, Hinweise mit Maussymbol | 12, 20 |
 | Pausemenü (Weiter, Speichern, Einstellungen, Neues Spiel, Beenden) | `PauseMenu.cs` | da | – | 12, 18, 20 |
 | Einstellungen im Spiel (Grafik, Steuerung, Ton, Maus) | `PauseMenu.cs` | da | Umschalter Maus/Tasten, Tastenbelegung | 18, 19, 20 |
-| Tastenbelegung | – | **neu** | Liste der Aktionen, Taste/Maustaste neu belegen | 20 |
-| Kreismenü am Objekt | – | **neu** | Rechtsklick, Aktionen je Objekt mit Icons | 20 |
+| Tastenbelegung | `PauseMenu.cs` (Steuerung) | da | Liste der Aktionen, Taste/Maustaste neu belegen | 20 |
+| Kreismenü am Objekt | `RadialMenu.cs` | da | Rechtsklick, Aktionen je Objekt mit Icons | 20 |
 | Regal (Rückseite) | `GaragePanels.cs` `RackPanel` | da | Icons, später ersetzt durch Kabel im Raum | 11, 15 |
 | Server (Rückseite) | `ServerPanel` | da | Icons Strom/Netz/Ein; Kreismenü | 11, 20 |
 | Rückseiten-Ansicht 3D | – | **neu** | Kamera hinter den Server, Buchsen anklickbar | 15 |
