@@ -186,6 +186,17 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [ ] Optional: Doppelklick auf Boden/Gerät = hinlaufen (Klick-zum-Laufen)
 - [ ] Prüfen: ein Durchlauf bis zum ersten bezahlten Server nur mit Maus (außer Konsoleneingabe, die einen Klick-Weg hat, D-002)
 
+### Phase 21: Icons und Menüs ([UI-ICONS.md](UI-ICONS.md), D-017, D-024)
+- [ ] Stil-Muster: 5 Probe-Icons (Geld, Konsole, Strom stecken, Schraube, Linksklick) in 16/32/64 px; Linienstärke und Palette festlegen, dann Rest
+- [ ] Icon-Skript `tools/icons/` erzeugt alle SVGs aus [UI-ICONS.md](UI-ICONS.md) Abschnitt 2 nach `game/assets/ui/icons/`, dazu eine Vorschau-Seite (nicht im Repo)
+- [ ] Zuerst die ca. 45 Icons, die heute ein Platzhalter-Zeichen haben (Spalte „heute“); dann Teile, Zustände, Alarme, Seiten-Logos
+- [ ] `Icons.cs` neben `Models.cs`: lädt Icons nach Namen, fällt bei fehlender Datei auf das alte Zeichen zurück; Hilfen in `Ui.cs` für Knopf und Label mit Icon
+- [ ] Platzhalter-Zeichen in HUD, Garage-Dialogen, Werkbank, Desktop, Apps, Browser und Benachrichtigungen durch Icons ersetzen
+- [ ] Desktop: App-Symbole, Startmenü, Fenster-Knöpfe, Tray mit Icons; Seiten-Logos in Tabs und Lesezeichen
+- [ ] Eingabe-Symbole (Maustasten, Tastenkappe) in Hinweiszeile und Tastenleiste, Umschalter Maus/Tasten (Phase 20)
+- [ ] Neue Menüs aus [UI-ICONS.md](UI-ICONS.md) Abschnitt 3, die noch keine Phase haben: Einstellungen im Spiel (Grafik, Steuerung, Ton) aus dem Pausemenü erreichbar
+- [ ] Prüfen: jedes Icon in 16 px auf hellem und dunklem Grund erkennbar; keine Platzhalter-Zeichen mehr im Code (`grep` nach den Zeichen aus der Liste)
+
 ## Später: Playtests (nach dem Merge von M2)
 - [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade). *Stand 2026-12-09: Bot-Durchlauf `sim.Tests/PlaythroughTests.cs` (3 Seeds) kommt mit 800 € in 13–14 Spieltagen auf 5 laufende Server mit Plattenausfall, Tiefststand 310–340 €. Ersetzt nicht das eigene Durchspielen.*
 - [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen *(braucht echte Menschen)*
