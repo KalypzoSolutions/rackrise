@@ -78,6 +78,12 @@ public sealed class Server(string name)
     /// <summary>Regalplatz 0–11, wenn <see cref="Location"/> = Rack und von Hand eingeräumt.</summary>
     public int? RackSlot { get; internal set; }
 
+    /// <summary>Freier Aufstellort, wenn <see cref="Location"/> = Floor. Null = Standardplatz (alte Spielstände).</summary>
+    public Placement? Position { get; internal set; }
+
+    /// <summary>Steht abgestellt (Regal oder frei im Raum) und kann angeschlossen werden. Der Ort ändert nichts an der Funktion (D-018).</summary>
+    public bool IsPlaced => Location is ServerLocation.Rack or ServerLocation.Floor;
+
     /// <summary>Stromkabel steckt in der Steckdosenleiste.</summary>
     public bool PowerConnected { get; internal set; } = true;
 

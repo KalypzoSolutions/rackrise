@@ -42,7 +42,7 @@ public sealed record SaveData(
     List<TransactionData>? Transactions = null,
     List<HistoryData>? History = null)
 {
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     /// <summary>Ältere Versionen, die beim Laden umgewandelt werden.</summary>
     public const int OldestSupportedVersion = 1;
@@ -119,7 +119,9 @@ public sealed record ServerData(
     bool WobblyAfterCarry = false,
     double UpSeconds = 0,
     double OverheatSeconds = 0,
-    string? PendingRebuild = null);
+    string? PendingRebuild = null,
+    // ab Version 6: freier Aufstellort (D-018)
+    Placement? Position = null);
 
 public sealed record JobData(JobKind Kind, string? Argument, double TotalSeconds, double RemainingSeconds);
 

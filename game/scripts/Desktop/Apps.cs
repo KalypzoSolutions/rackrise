@@ -274,7 +274,7 @@ public partial class ServerListApp(Sim.Game game) : ListApp
                 ServerLocation.Rack => $"Regal{(s.RackSlot is { } slot ? $" Platz {slot + 1}" : "")}",
                 ServerLocation.Workbench => "Werkbank",
                 ServerLocation.Carried => "in deinen Armen",
-                _ => "auf dem Boden",
+                _ => "frei im Raum",
             };
             var box = new VBoxContainer();
             box.AddChild(Ui.Label($"{s.Name} ({game.AddressOf(s)}) · {where} · {state}", s.IsUp ? Ui.Green : s.IsPoweredOn ? Ui.Warn : Ui.Muted));

@@ -61,7 +61,7 @@ public sealed partial class Game
             s.Job is { } j ? new JobData(j.Kind, j.Argument, j.TotalSeconds, j.RemainingSeconds) : null,
             s.UnsyncedDriveIndexes.ToList(),
             s.AssemblyState, s.Location, s.RackSlot, s.PowerConnected, s.NetworkConnected, s.WobblyAfterCarry,
-            s.UpSeconds, s.OverheatSeconds, s.PendingRebuild)).ToList(),
+            s.UpSeconds, s.OverheatSeconds, s.PendingRebuild, s.Position)).ToList(),
         _contracts.Select(c => new ContractData(
             c.CustomerName, c.Product.Name, c.AcceptedAtDay, c.Status, c.Server?.Name, c.CancelReason,
             c.SlaMissesInARow, c.ActiveSecondsThisWeek, c.UpSecondsThisWeek,
@@ -113,6 +113,7 @@ public sealed partial class Game
             server.Location = sd.Location;
             // Ältere Stände kennen keine Plätze: dann bleibt der Platz aus AddServer.
             server.RackSlot = sd.Location == ServerLocation.Rack ? sd.RackSlot ?? server.RackSlot : null;
+            server.Position = sd.Location == ServerLocation.Floor ? sd.Position : null;
             server.PowerConnected = sd.PowerConnected;
             server.NetworkConnected = sd.NetworkConnected;
             server.WobblyAfterCarry = sd.WobblyAfterCarry;

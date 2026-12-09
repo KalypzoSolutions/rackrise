@@ -86,7 +86,7 @@ public sealed partial class Game
         if (FuseTripped) return ActionResult.Fail("Kein Strom. Die Sicherung ist rausgeflogen. Sicherungskasten neben dem Tor!");
         if (RoomCelsius > Tuning.ShutdownCelsius)
             return ActionResult.Fail($"Der Server weigert sich: {RoomCelsius:0} °C in der Garage. Erst runterkühlen.");
-        if (server.Location != ServerLocation.Rack) return ActionResult.Fail("Erst ins Regal stellen und anschließen.");
+        if (!server.IsPlaced) return ActionResult.Fail("Erst abstellen und anschließen.");
         var result = server.PowerOn();
         if (!result.Ok && !server.IsPoweredOn && server.PowerConnected && server.IsComplete &&
             server.Board is { } b && !server.IsDone(b, Assembly.Frontpanel))

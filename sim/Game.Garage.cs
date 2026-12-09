@@ -142,6 +142,7 @@ public sealed partial class Game
         server.PowerConnected = false;
         server.NetworkConnected = false;
         server.RackSlot = null;
+        server.Position = null;
         server.Location = ServerLocation.Carried;
         if (server.BoardUnscrewed) server.WobblyAfterCarry = true;
         return ActionResult.Success;
@@ -169,11 +170,12 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
-    /// <summary>Getragenen Server auf den Boden stellen (Taste G).</summary>
-    public ActionResult PutDown(Server server)
+    /// <summary>Getragenen Server frei im Raum abstellen (Taste G, D-018). Ob der Platz frei ist, prüft der Client per Kollision.</summary>
+    public ActionResult PutDown(Server server, Placement? at = null)
     {
         if (server.Location != ServerLocation.Carried) return ActionResult.Fail("Den Server trägst du gerade nicht.");
         server.Location = ServerLocation.Floor;
+        server.Position = at;
         return ActionResult.Success;
     }
 
@@ -190,7 +192,7 @@ public sealed partial class Game
 
     public ActionResult ConnectPower(Server server)
     {
-        if (server.Location != ServerLocation.Rack) return ActionResult.Fail("Erst ins Regal stellen.");
+        if (!server.IsPlaced) return ActionResult.Fail("Erst abstellen.");
         if (server.PowerConnected) return ActionResult.Fail("Das Stromkabel steckt schon.");
         if (UsedPowerSockets >= PowerSockets) return ActionResult.Fail($"Die Steckdosenleiste ist voll ({PowerSockets} Plätze). Eine weitere gibt's in der Blechbude.");
         server.PowerConnected = true;
@@ -199,7 +201,7 @@ public sealed partial class Game
 
     public ActionResult ConnectNetwork(Server server)
     {
-        if (server.Location != ServerLocation.Rack) return ActionResult.Fail("Erst ins Regal stellen.");
+        if (!server.IsPlaced) return ActionResult.Fail("Erst abstellen.");
         if (server.NetworkConnected) return ActionResult.Fail("Das Netzwerkkabel steckt schon.");
         if (UsedNetworkPorts >= NetworkPorts) return ActionResult.Fail($"Alle {NetworkPorts} Ports sind belegt. Zeit für einen Switch (Blechbude).");
         server.NetworkConnected = true;

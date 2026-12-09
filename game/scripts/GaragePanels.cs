@@ -95,38 +95,63 @@ public partial class RackPanel(Sim.Game game, Action<string> arms) : GarageDialo
             else box.AddChild(Ui.Label("frei", Ui.Muted, wrap: false));
             return Ui.Card(Ui.Cream, box);
         }
-        var s = server;
+        box.AddChild(ServerControls.Build(game, server, arms, Say));
+        return Ui.Card(Ui.Paper, box);
+    }
+}
+
+/// <summary>Kabel, Einschalten und Aufheben für einen abgestellten Server, im Regal oder frei im Raum (Regeln 12–13).</summary>
+public static class ServerControls
+{
+    public static Control Build(Sim.Game game, Server s, Action<string> arms, Action<ActionResult, string> say)
+    {
+        var box = new VBoxContainer();
         var state = !s.IsPoweredOn ? "aus" : s.IsBooting ? "startet" : !s.OsInstalled ? "kein System" : !s.NetworkConnected ? "kein Netz" : "läuft";
         box.AddChild(Ui.Label($"{s.Name} · {state}", s.IsUp ? Ui.Green : s.IsPoweredOn ? Ui.Warn : Ui.Red, wrap: false));
         var cables = new HFlowContainer();
         cables.AddChild(s.PowerConnected
-            ? Ui.Button("⚡ Strom ziehen", () => { game.DisconnectPower(s); arms("pull"); Say(ActionResult.Success, "Stecker raus. Der Server ist aus."); })
-            : Ui.Button("⚡ Strom stecken", () => { var r = game.ConnectPower(s); if (r.Ok) arms("insert"); Say(r, "Strom steckt."); }));
+            ? Ui.Button("⚡ Strom ziehen", () => { game.DisconnectPower(s); arms("pull"); say(ActionResult.Success, "Stecker raus. Der Server ist aus."); })
+            : Ui.Button("⚡ Strom stecken", () => { var r = game.ConnectPower(s); if (r.Ok) arms("insert"); say(r, "Strom steckt."); }));
         cables.AddChild(s.NetworkConnected
-            ? Ui.Button("⇄ Netz ziehen", () => { game.DisconnectNetwork(s); arms("pull"); Say(ActionResult.Success, "Netzkabel raus. Kunden sehen nichts mehr."); })
-            : Ui.Button("⇄ Netz stecken", () => { var r = game.ConnectNetwork(s); if (r.Ok) arms("insert"); Say(r, "Netz steckt. Lämpchen blinkt."); }));
+            ? Ui.Button("⇄ Netz ziehen", () => { game.DisconnectNetwork(s); arms("pull"); say(ActionResult.Success, "Netzkabel raus. Kunden sehen nichts mehr."); })
+            : Ui.Button("⇄ Netz stecken", () => { var r = game.ConnectNetwork(s); if (r.Ok) arms("insert"); say(r, "Netz steckt. Lämpchen blinkt."); }));
         box.AddChild(cables);
         var actions = new HFlowContainer();
         if (s.IsPoweredOn)
-            actions.AddChild(Ui.Button("Ausschalten (hart)", () => { s.PowerOff(); Say(ActionResult.Success, $"{s.Name} ist aus. Hart, aber fair."); }));
+            actions.AddChild(Ui.Button("Ausschalten (hart)", () => { s.PowerOff(); say(ActionResult.Success, $"{s.Name} ist aus. Hart, aber fair."); }));
         else
         {
             actions.AddChild(Ui.Button("Einschalten", () =>
             {
                 var r = game.PowerOn(s);
                 if (r.Ok) Sfx.Play("boot", -12);
-                Say(r, $"{s.Name} fährt hoch. Weiter am Admin-PC: ssh {s.Name}");
+                say(r, $"{s.Name} fährt hoch. Weiter am Admin-PC: ssh {s.Name}");
             }));
-            actions.AddChild(Ui.Button("Herausnehmen", () =>
+            actions.AddChild(Ui.Button("Aufheben", () =>
             {
                 var r = game.PickUp(s);
                 if (r.Ok) arms("grab");
-                Say(r, $"{s.Name} ist in deinen Armen. Zur Werkbank (E) oder abstellen (G).");
+                say(r, $"{s.Name} ist in deinen Armen. Zur Werkbank (E) oder abstellen (G).");
             }));
         }
         box.AddChild(actions);
         if (Sim.Game.HasAltar(s)) box.AddChild(Ui.Label($"✦ Uptime {s.UptimeDays:0} Tage. Ein Altar ist erschienen.", Ui.Orange));
-        return Ui.Card(Ui.Paper, box);
+        return box;
+    }
+}
+
+/// <summary>Ein frei im Raum abgestellter Server von hinten (D-018): Kabel stecken, einschalten, aufheben.</summary>
+public partial class ServerPanel(Sim.Game game, Server server, Action<string> arms) : GarageDialog($"{server.Name} (Rückseite)", 460)
+{
+    protected override void Build()
+    {
+        Content.AddChild(Ui.Label($"Steckdosenleiste: {game.UsedPowerSockets}/{game.PowerSockets} belegt · Router/Switch: {game.UsedNetworkPorts}/{game.NetworkPorts} Ports belegt", Ui.Muted));
+        if (!server.IsPlaced)
+        {
+            Content.AddChild(Ui.Label($"{server.Name} ist in deinen Armen. G stellt ihn wieder ab.", Ui.Blue));
+            return;
+        }
+        Content.AddChild(Ui.Card(Ui.Paper, ServerControls.Build(game, server, arms, Say)));
     }
 }
 

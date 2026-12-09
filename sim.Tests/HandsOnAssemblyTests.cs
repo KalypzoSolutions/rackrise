@@ -189,6 +189,39 @@ public class HandsOnAssemblyTests
     }
 
     [Fact]
+    public void Server_placed_anywhere_in_the_room_works_like_one_in_the_rack()
+    {
+        // D-018: Der Ort hat keinen Einfluss auf die Funktion.
+        var game = Game.NewGame(seed: 1);
+        var server = LooseServer(game);
+        AssembleAll(game, server);
+        Close(game, server);
+        Assert.True(game.PickUp(server).Ok);
+        var spot = new Placement(-2.1, 0, 1.4, 45);
+        Assert.True(game.PutDown(server, spot).Ok);
+        Assert.Equal(ServerLocation.Floor, server.Location);
+        Assert.Equal(spot, server.Position);
+        Assert.True(game.ConnectPower(server).Ok);
+        Assert.True(game.ConnectNetwork(server).Ok);
+        Assert.True(game.PowerOn(server).Ok);
+        Assert.Contains("Welcome", game.Terminal.Execute("ssh kiste1"));
+
+        // Ort überlebt Speichern und Laden; laufend kann man ihn nicht hochheben.
+        var loaded = Game.FromSaveJson(game.ToSaveJson());
+        var again = loaded.FindServer("kiste1")!;
+        Assert.Equal(spot, again.Position);
+        Assert.True(again.IsPoweredOn);
+        Assert.False(loaded.PickUp(again).Ok);
+
+        // Hochheben vergisst den Ort und zieht die Kabel.
+        server.PowerOff();
+        Assert.True(game.PickUp(server).Ok);
+        Assert.Null(server.Position);
+        Assert.False(server.PowerConnected);
+        Assert.False(game.ConnectPower(server).Ok); // in den Armen
+    }
+
+    [Fact]
     public void Server_must_be_closed_to_carry_and_connected_to_start()
     {
         var game = Game.NewGame(seed: 1);
