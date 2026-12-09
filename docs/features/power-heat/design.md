@@ -10,7 +10,7 @@ Die Garage hängt an einer 16-A-Sicherung und hat keine Klimaanlage. Jeder Serve
 3. **Temperatur:** Raumtemperatur = Außen 20 °C + 0,6 °C je 100 W Verbrauch − Kühlung. Sie nähert sich dem Zielwert langsam (halbe Strecke pro Spielstunde).
 4. **Kühlung:** Garagentor offen −5 °C (nachts und im Winter wirkt das gleich, wir sind nicht so genau), Standventilator −3 °C (80 €, 50 W), mobiles Klimagerät −10 °C (400 €, 900 W).
 5. **Folgen:** Über 35 °C doppelter Verschleiß ([Verschleiß](../wear/design.md)). Über 45 °C drosseln die CPUs (Last zählt × 1,5 für die Überlast-Regel). Über 55 °C schalten sich Server zum Schutz ab.
-6. Strom wird wöchentlich abgerechnet (schon im Code, 0,35 €/kWh); der Admin-PC und die Kaffeemaschine zählen ab M2 mit.
+6. Strom wird täglich mit der Tagesabrechnung abgezogen (D-031, vorher wöchentlich; 0,35 €/kWh); der Admin-PC und die Kaffeemaschine zählen ab M2 mit.
 7. `top` zeigt zusätzlich die Raumtemperatur, das Monitoring zeigt Verbrauch und Temperatur als Verlauf.
 
 ## Numbers

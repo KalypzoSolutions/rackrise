@@ -10,7 +10,7 @@ Kalle, ein alter Schulfreund mit drei Homelabs und zu vielen Meinungen, schreibt
    - Erstes Teil eingebaut / Server komplett / erstes Einschalten
    - Erstes `ssh`: erklärt `install-os`, `apt install`, `systemctl`
    - Erste Anfrage im Postfach / erster Kunde bereitgestellt
-   - Erste Wochenabrechnung: erklärt Strom und Ruf
+   - Erste Tagesabrechnung: erklärt Strom; erster Wochenbericht: erklärt Ruf und SLA; erster Kredit: warnt vor Raten (D-031)
    - Erste Platte ≤ 60 %: erklärt `smartctl` und RAID 1
    - Erster Ausfall / erste geflogene Sicherung / Energie < 30
    - Konto im Minus: zeigt die Jobbörse
