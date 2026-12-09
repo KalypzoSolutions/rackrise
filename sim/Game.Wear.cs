@@ -23,8 +23,17 @@ public sealed partial class Game
         _ => Tuning.WearOtherPerDay,
     };
 
-    /// <summary>Faktor für Hitze (Regel 2). Bis „Strom & Wärme“ gebaut ist, immer 1.</summary>
-    private double WearFactor => 1;
+    /// <summary>
+    /// Verschleiß-Faktor eines Teils: Hitze über 35 °C × 2 (Regel 2), lose Schrauben × 2 und offenes Gehäuse × 1,5 für
+    /// Lüfter von CPU und Netzteil (Zusammenbau Regeln 9–10).
+    /// </summary>
+    public double WearFactorOf(Server server, Part part)
+    {
+        var factor = HeatWearFactor;
+        if (server.IsLoose(part)) factor *= Tuning.LooseScrewWearFactor;
+        if (part is Cpu or PowerSupply && server.Chassis is not null && !server.SidePanelOn) factor *= Tuning.OpenCaseDustFactor;
+        return factor;
+    }
 
     /// <summary>Ausfallchance pro Spieltag nach Zustand (Regel 3).</summary>
     public static double FailureChance(Part part) => part.ConditionPercent switch
@@ -41,7 +50,7 @@ public sealed partial class Game
         if (!server.IsPoweredOn) return;
         var days = seconds / Tuning.RealSecondsPerDay;
         foreach (var part in server.Parts.Where(p => !p.IsBroken))
-            part.Condition -= WearPerDay(part) * WearFactor * days;
+            part.Condition -= WearPerDay(part) * WearFactorOf(server, part) * days;
 
         if (server.RamModules.Any(r => r.IsBroken) && !server.IsBooting)
         {
@@ -103,7 +112,7 @@ public sealed partial class Game
     /// <summary>Druckluftspray kaufen (5 €, sofort da).</summary>
     public ActionResult BuyDustSpray()
     {
-        if (!Wallet.TrySpend(Tuning.DustSprayEuro))
+        if (!Wallet.TrySpend(Tuning.DustSprayEuro, "Bitbasar: Druckluftspray"))
             return ActionResult.Fail($"Zu wenig Geld: Das würde über die Dispo-Grenze von {Tuning.OverdraftLimitEuro} € gehen.");
         DustSprays++;
         return ActionResult.Success;
@@ -125,7 +134,7 @@ public sealed partial class Game
     {
         if (!part.IsBroken) return ActionResult.Fail("Das Teil ist noch heil. Lieber verkaufen.");
         if (!Inventory.Contains(part)) return ActionResult.Fail("Das Teil liegt nicht im Lager.");
-        if (!Wallet.TrySpend(Tuning.DisposalEuro)) return ActionResult.Fail("Nicht mal für den Wertstoffhof reicht das Geld.");
+        if (!Wallet.TrySpend(Tuning.DisposalEuro, "Wertstoffhof")) return ActionResult.Fail("Nicht mal für den Wertstoffhof reicht das Geld.");
         Inventory.Remove(part);
         MarketVersion++;
         return ActionResult.Success;

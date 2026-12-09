@@ -1,6 +1,6 @@
 # Strom & Wärme
 
-**Status:** designed · **Updated:** 2026-12-08 · [GDD](../../GDD.md)
+**Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 Die Garage hängt an einer 16-A-Sicherung und hat keine Klimaanlage. Jeder Server zieht Watt, die Kaffeemaschine auch. Zu viel auf einmal: Sicherung fliegt, alles dunkel. Zu warm: Teile altern schneller. Bremst das Wachstum in der Garage und macht den Umzug (M3) begehrenswert.
 
@@ -24,6 +24,9 @@ Die Garage hängt an einer 16-A-Sicherung und hat keine Klimaanlage. Jeder Serve
 | Tor offen / Ventilator / Klimagerät | −5 / −3 / −10 [ASSUMPTION] | °C | |
 | Preis Ventilator / Klimagerät | 80 / 400 [ASSUMPTION] | € | |
 | Verschleiß ×2 / Drosseln / Notaus | 35 / 45 / 55 | °C | |
+| Annäherung an die Zieltemperatur | halbe Differenz [ASSUMPTION] | pro Spielstunde | Reagiert die Garage spürbar, aber nicht hektisch? |
+| Außentemperatur im Wetter | fest 20 [ASSUMPTION] | °C | Hitzewellen kommen später; `wetter.gx` zeigt nur den Himmel |
+| Verlauf im Wachhund | 24 | Punkte (je Spielstunde) |  |
 
 ## Edge cases
 - Sicherung fliegt während eines RAID-Rebuilds: Rebuild startet nach dem Einschalten neu.
@@ -34,3 +37,4 @@ Die Garage hängt an einer 16-A-Sicherung und hat keine Klimaanlage. Jeder Serve
 
 ## History
 - 2026-12-08: designed.
+- 2026-12-09: gebaut (Simulation mit Tests, Godot-Client); Playtest offen.

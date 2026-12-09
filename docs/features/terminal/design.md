@@ -31,6 +31,8 @@ Am Admin-PC in der Garage öffnest du ein Terminal und verbindest dich per `ssh`
 6. Fehler sind gutmütig: `rm` auf Kundendaten fragt nach, kein Befehl kann das Spiel unumkehrbar zerstören ohne doppelte Bestätigung.
 7. Zugang (D-005): Anfangs nur am Admin-PC in der Garage. Mit dem Upgrade „Laptop“ öffnet sich die Konsole überall per Taste.
 8. Neue Befehle schaltet der Tutorial-Kumpel per Chat frei und erklärt sie kurz, wenn sie zum ersten Mal gebraucht werden.
+9. `uptime` zeigt, wie lange ein Server ohne Neustart läuft (ab 7 Tagen mit Altar-Kommentar). Witz-Befehle aus den [Eastereggs](../easter-eggs/design.md) (`sudo make me a sandwich`, `rm -rf /`, `coffee`, `vim`, `fortune`, `ping sonne`, `sl`, `whoami`) laufen vor allem anderen, auch mit `sudo`.
+10. Ohne Netzwerkkabel antwortet `ssh` mit `No route to host`; Platten ohne SATA-Kabel fehlen in `lsblk`, `smartctl` und `install-os`; `top` zeigt Raum- und CPU-Temperatur und Drosseln ([Zusammenbau](../server-assembly/design.md), [Strom & Wärme](../power-heat/design.md)).
 
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |
@@ -58,3 +60,4 @@ Am Admin-PC in der Garage öffnest du ein Terminal und verbindest dich per `ssh`
 - 2026-12-08: Interpreter mit help, ssh, exit, install-os, apt install, systemctl, top und Klick-Weg gebaut.
 - 2026-12-08: Alle 20 Pflicht-Befehle gebaut, dazu Dateisystem, Neustart-Dauer und SMART-Schwellen.
 - 2026-12-09: `mdadm` für RAID 1 (Phase 7).
+- 2026-12-09: `uptime`, Witz-Befehle, Kabel- und Temperatur-Ausgaben; Konsole auch im Laptop und in bis zu 4 Desktop-Fenstern.

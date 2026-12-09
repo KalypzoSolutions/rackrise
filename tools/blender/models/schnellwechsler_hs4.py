@@ -5,7 +5,7 @@ import blechkiste_2000 as bk
 
 BAY_Y = (0.02, 0.055, 0.09, 0.125)
 BAY_Z = 0.1665
-ZF, ZD = bk.ZF, 0.24  # Frontblech innen / außen (Platten reichen bis ZD, Klappen sitzen davor)
+ZF, ZD = 0.228, 0.24  # Frontblech innen / außen (Platten reichen bis ZD, Einschub-Fronten sitzen davor)
 
 
 def build():
@@ -14,41 +14,62 @@ def build():
     body = c.empty("body", (0, 0, 0), root)
 
     h, d, zc = 0.5 - bk.FLOOR, ZF + 0.24, (ZF - 0.24) / 2
-    stripe = lambda x: c.box("stripe", (0.0015, 0.03, 0.44), (x, 0.44, -0.006), blau, body)
+    stripe = lambda x: bk.slab("stripe", (0.0015, 0.03, 0.44), (x, 0.44, -0.006), blau, body, back=(-x, 0, 0))
+    fs = lambda name, w, hh, proud, x, y, m: bk.slab(name, (w, hh, proud + 0.001), (x, y, ZD + proud / 2 - 0.0005), m, body)
+    knob = lambda name, r, depth, x, y, m, n=12: c.cylinder(name, r, depth, (x, y, ZD + depth / 2 - 0.001), m, body,
+                                                            axis="z", segments=n)
+    gx, gy, gw, gh = -0.012, 0.245, 0.156, 0.13   # Lochgitter: schwarzes Feld, davor Stege
     bk.J("shell", [
         c.box("wall_r", (0.01, h, d), (0.105, bk.FLOOR + h / 2, zc), grau, body),
         c.box("top", (0.20, 0.01, d), (0, 0.495, zc), grau, body),
         c.box("bottom", (0.20, 0.008, d), (0, bk.FLOOR + 0.004, zc), grau, body),
         bk.holed_panel("back", (-0.10, 0.016, 0.10, 0.49), -0.24, -0.23, bk.BACK_HOLES, grau, body),
         bk.holed_panel("front", (-0.11, bk.FLOOR, 0.11, 0.5), ZF, ZD, [(-0.056, 0.017, 0.056, 0.157)], grau, body),
+        *bk.folds(body, grau, ZF), *bk.back_details(body, grau), *bk.side_details(body, 1),
         stripe(0.1108),
-        c.box("band", (0.22, 0.035, 0.003), (0, 0.465, ZD + 0.0005), blau, body),
-        c.cylinder("knob_ring", 0.015, 0.004, (0.07, 0.40, ZD + 0.001), blau, body, axis="z", segments=12),
-        c.cylinder("knob", 0.011, 0.008, (0.07, 0.40, ZD + 0.002), schw, body, axis="z", segments=12),
-        *[c.box("vent", (0.11, 0.006, 0.003), (-0.03, 0.21 + 0.018 * i, ZD), schw, body) for i in range(7)],
+        fs("band", 0.22, 0.022, 0.0025, 0, 0.484, blau),
+        # zwei 5,25"-Schächte: Laufwerk und Blindblende
+        fs("bay_recess", 0.158, 0.092, 0.0005, 0, 0.42, schw),
+        fs("drive", 0.15, 0.04, 0.003, 0, 0.4415, grau), fs("drive_tray", 0.124, 0.005, 0.004, 0, 0.45, schw),
+        fs("drive_button", 0.014, 0.006, 0.004, 0.055, 0.4305, schw),
+        fs("bay_cover", 0.15, 0.04, 0.003, 0, 0.3985, grau),
+        # Bedienfeld: Power, Reset, 2 USB
+        fs("panel", 0.158, 0.03, 0.001, 0, 0.345, schw),
+        knob("knob_ring", 0.012, 0.004, 0.06, 0.345, blau), knob("knob", 0.009, 0.007, 0.06, 0.345, grau),
+        knob("reset", 0.004, 0.005, 0.034, 0.345, rot, 6),
+        *[fs("usb", 0.014, 0.006, 0.002, x, 0.345, grau) for x in (-0.06, -0.04)],
+        # Lochgitter-Front
+        fs("mesh", gw, gh, 0.0005, gx, gy, schw),
+        *[fs("mesh_bar", gw, 0.004, 0.002, gx, gy - gh / 2 + gh * i / 7, grau) for i in range(8)],
+        *[fs("mesh_bar", 0.004, gh, 0.002, gx - gw / 2 + gw * i / 10, gy, grau) for i in range(11)],
         *[c.cylinder("foot", 0.016, bk.FLOOR, (x, 0, z), schw, body, segments=10, origin="bottom")
           for x in (-0.085, 0.085) for z in (-0.2, 0.2)],
     ])
 
-    # Innenleben wie Blechkiste (Board/Netzteil sitzen gleich), dazu Käfig für 4 liegende Platten
+    # Innenleben wie Blechkiste (Board/Netzteil sitzen gleich), dazu Käfig für 4 liegende Platten mit Backplane
     cage = [c.box("cage_side", (0.004, 0.142, 0.138), (x, 0.087, 0.159), grau, body) for x in (-0.056, 0.056)]
     cage += [c.box("cage_rail", (0.108, 0.004, 0.138), (0, y, 0.159), grau, body)
              for y in (0.018, 0.0505, 0.0855, 0.1205, 0.1555)]
+    cage.append(c.box("backplane", (0.116, 0.142, 0.003), (0, 0.087, 0.0865), c.mat("platine_gruen"), body))
     bk.J("interior", bk.tray_interior(body, grau) + cage)
 
     bk.J("side_panel", [
         c.box("side_panel", (0.01, h, d), (-0.105, bk.FLOOR + h / 2, zc), grau, body),
-        stripe(-0.1108),
-        *[c.box("slit", (0.002, 0.006, 0.12), (-0.1103, 0.2 + 0.018 * i, -0.02), schw, body) for i in range(5)],
+        stripe(-0.1108), *bk.side_details(body, -1),
+        *[bk.slab("slit", (0.002, 0.006, 0.12), (-0.1103, 0.2 + 0.018 * i, -0.02), schw, body, back=(1, 0, 0)) for i in range(5)],
     ])
-    fan_0 = bk.fan(body)
+    fan_0 = bk.fan(body, plate=grau)
 
+    # Hot-Swap-Einschübe: Front mit Lüftungsschlitzen und rotem Griffhebel (Drehpunkt links), LED rechts daneben
     doors, glows = [], []
     for n, y in enumerate(BAY_Y):
         hy = y - 0.003  # Scharnier an der Unterkante der Klappe
+        zd = ZD + 0.008
         doors.append(bk.J(f"bay_door_{n}", [
             c.box(f"bay_door_{n}", (0.108, 0.031, 0.008), (0, hy, ZD + 0.004), blau, body, origin="bottom"),
-            c.box("grip", (0.05, 0.01, 0.006), (0, hy + 0.019, ZD + 0.011), rot, body, bevel=0.002)]))
+            *[bk.slab("door_vent", (0.03, 0.004, 0.002), (-0.033, hy + 0.008 + 0.0075 * i, zd), schw, body) for i in range(3)],
+            c.box("lever", (0.058, 0.011, 0.005), (0.018, hy + 0.0155, zd + 0.002), rot, body, bevel=0.0015),
+            c.cylinder("lever_pivot", 0.0075, 0.006, (-0.009, hy + 0.0155, zd + 0.002), rot, body, axis="z", segments=6)]))
         glows.append(c.led(f"led_disk_{n}", "disk", 0.006, (0.083, y + 0.013, ZD + 0.001), body)[1])
 
     sl = bk.slots(body) + [(c.empty(f"bay_{n}", (0, y, BAY_Z), body, up=(0, 1, 0), fwd=(0, 0, -1)), "disk")

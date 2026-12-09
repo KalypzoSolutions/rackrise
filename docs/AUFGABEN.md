@@ -1,6 +1,6 @@
 # RackRise – Aufgabenliste für den Start
 
-**Stand:** 2026-12-08 · Konzept: [GDD](GDD.md)
+**Stand:** 2026-12-09 · Konzept: [GDD](GDD.md)
 
 Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server bauen, ihn per Konsole einrichten und in der nächsten Spielwoche Geld von einem Kunden sehen. Grafik bleibt grau (Würfel statt Modelle). Erst muss der Loop Spaß machen, dann wird es hübsch.
 
@@ -9,7 +9,6 @@ Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server 
 - [x] Kamera: Ego-Perspektive, Werkbank-Nahansicht (D-004)
 - [x] Konsolen-Zugang: Admin-PC, später Laptop (D-005)
 - [x] Name: „RackRise“ bleibt (D-006)
-- [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade)
 
 ## Phase 1: Projekt aufsetzen
 - [x] Godot 4.7.2 (.NET-Version) und .NET SDK 10 installieren
@@ -37,7 +36,7 @@ Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server 
 - [x] Garage als grauer Raum mit Werkbank, Regal und Admin-PC; Ego-Steuerung (WASD, Maus, E benutzen)
 - [x] Inventar mit Startteilen (fest, noch kein Markt)
 - [x] Werkbank als Fenster: Teile per Klick ein- und ausbauen, Werte und Fehlergründe sehen
-- [ ] Werkbank-Nahansicht in 3D mit Ziehen auf Steckplätze (D-004), sobald es Modelle gibt (Auftrag: [MODELLE.md](MODELLE.md))
+- [x] Werkbank-Nahansicht in 3D mit Ziehen auf Steckplätze (D-004), sobald es Modelle gibt (Auftrag: [MODELLE.md](MODELLE.md))
 - [x] Server einschalten; fertige Server stehen im Regal, LED zeigt den Zustand (rot aus, gelb kein System/Neustart, grün läuft)
 - [x] Admin-PC: Konsolen-Fenster mit Eingabe, Verlauf, Tab-Vervollständigung; Server-Liste mit Klick-Weg
 - [x] Postfach mit der einen Kundenanfrage, annehmen, bereitstellen
@@ -45,8 +44,8 @@ Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server 
 - [x] Speichern und Laden: Autosave alle 30 s und beim Beenden, Laden beim Start, Esc-Menü mit Speichern, Neues Spiel, Beenden
 
 ## Phase 4: M1 abschließen
+*Freunde-Test verschoben nach „Später: Playtests“ (unten).*
 - [x] Selbst einmal komplett durchspielen: Teile → Server → Konsole → Geld (2026-12-08: „sieht gut aus, halt nur eine Kundin, ist schnell gespielt“)
-- [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen
 - [x] Erkenntnisse ins GDD einarbeiten, dann M2 planen (GDD 0.7, D-011, Phasen 5–11 unten)
 
 ## M2: Spielbare Garage (Reihenfolge D-011)
@@ -57,16 +56,16 @@ Paralleler Strang **3D-Modelle** (Branch `feature/3d-modelle`, 27 Modelle, erzeu
 - [x] Comic-Look: Toon-Licht und Umriss-Shader (D-008); HUD-Text mit dunklem Rand
 - [x] Server im Regal auf `shelf_slot_*` mit LEDs (`*_glow`) und Animationen `power_on`/`power_off`
 - [x] Halb gebauter Server liegt offen auf der Werkbank, Teile sitzen in ihren Slots
-- [ ] Werkbank-Nahansicht mit Ziehen auf Steckplätze (D-004, Phase 3)
-- [ ] Ego-Arme (`player/fp_arms.glb`) an die Kamera, Animationen beim Einbauen, Tippen, Trinken
-- [ ] Garagentor `door_open`/`door_close`, Lampe `lamp_flicker`, Bildschirm-Inhalt als Viewport-Textur
-- [ ] Modelle für spätere Features nutzen: Laptop (D-005), Flyer (Nebenjobs), Uptime-Altar (Eastereggs)
+- [x] Werkbank-Nahansicht mit Ziehen auf Steckplätze (D-004, Phase 3)
+- [x] Ego-Arme (`player/fp_arms.glb`) an die Kamera, Animationen beim Einbauen, Tippen, Trinken
+- [x] Garagentor `door_open`/`door_close`, Lampe `lamp_flicker`, Bildschirm-Inhalt als Viewport-Textur
+- [x] Modelle für spätere Features nutzen: Laptop (D-005), Flyer (Nebenjobs), Uptime-Altar (Eastereggs)
 
 ### Phase 5: Mehr Kunden ([Kunden](features/customers/design.md) Regeln 9–14)
 - [x] Zufall mit Seed im Spielstand (`GameRandom`), Speicherformat v2 mit Migration von v1
 - [x] Anfragen-Generator: täglich 08:00, 2 + Ruf/20 Anfragen, max. 6 offen, Verfall nach 1 Tag
 - [x] Ruf-Stufen und neue Produkte Firmen-VPS, Dediziert
-- [ ] Firmen-Cluster (Ruf ≥ 60, 3 Server in einem Auftrag)
+- [x] Firmen-Cluster (Ruf ≥ 60, 3 Server in einem Auftrag)
 - [x] Laufzeit 4–12 Wochen, Verlängerung 70/30 %
 - [x] Überlast: Ist-Last 60 % der Kerne, Verfügbarkeits-Faktor über 90 %; `top` zeigt Ist-Last
 - [x] Mail-Vorlagen und Namenslisten je Produkt (witzig), Beschwerde nach 2 h Ausfall
@@ -82,24 +81,45 @@ Paralleler Strang **3D-Modelle** (Branch `feature/3d-modelle`, 27 Modelle, erzeu
 - [x] Alterung pro Tag, Ausfall-Würfel, Folgen je Teil
 - [x] RAID 1 degraded und Rebuild (`mdadm --add`), Entstauben
 - [x] Paket `node-exporter`, Wachhund-Dashboard, Alarme
-- [ ] Rest nach Phase 8: Hitze-Faktor, Temperatur- und Strom-Alarm, Verlauf über 24 Std., Töne (Lüfter, Netzteil-Fiepen)
+- [x] Rest nach Phase 8: Hitze-Faktor, Temperatur- und Strom-Alarm, Verlauf über 24 Std., Töne (Lüfter, Netzteil-Fiepen)
 
 ### Phase 8: Strom & Wärme ([Notiz](features/power-heat/design.md))
-- [ ] Gesamtverbrauch, Sicherung 3000 W, Sicherungskasten in der Garage
-- [ ] Raumtemperatur, Kühlung (Tor, Ventilator, Klimagerät), Folgen über 35/45/55 °C
+- [x] Gesamtverbrauch, Sicherung 3000 W, Sicherungskasten in der Garage
+- [x] Raumtemperatur, Kühlung (Tor, Ventilator, Klimagerät), Folgen über 35/45/55 °C
 
-### Phase 9: Admin-PC-Desktop ([Notiz](features/admin-desktop/design.md))
-- [ ] Desktop mit Taskleiste, Startmenü, Fenstern (verschieben, Größe, minimieren)
-- [ ] Herauslösen auf echte Bildschirme (früh unter Linux/Wayland testen), `user://desktop.json`
+### Phase 9: Admin-PC-Desktop und Browser ([Desktop](features/admin-desktop/design.md), [Browser](features/browser/design.md))
+- [x] Vollbild: Kamerafahrt auf den Monitor, HUD aus, eigener Mauszeiger, Esc halten / „Aufstehen“ (D-013)
+- [x] Desktop mit Taskleiste, Startmenü, Fenstern (verschieben, Größe, minimieren, Rand-Andocken), Alt+Tab, Super-Taste, Benachrichtigungen
+- [x] Hochfahren, Anmelden, Herunterfahren
+- [x] Browser „Surfbrett“: Tabs, Adresszeile, Verlauf, Lesezeichen, 404-Seite
+- [x] Seiten: Bitbasar neu (Startseite, Filter, Inseratseite, Feilschen als Chat, Merkliste, Meine Käufe), Blechbude-Shop, Sparschwein-Bank, Findefix, Nerdpedia, Hersteller-Datenblätter, Wetter
+- [x] Herauslösen auf echte Bildschirme (früh unter Linux/Wayland testen), `user://desktop.json` *(gebaut; Test mit echtem Zweitbildschirm und unter Wayland steht noch aus)*
 
 ### Phase 10: Humor und Hilfe
-- [ ] [Kaffee & Energie](features/coffee/design.md)
-- [ ] [Nebenjobs](features/side-jobs/design.md) mit Jobbörse
-- [ ] [Tutorial-Kumpel](features/buddy/design.md) Kalle im Messenger Quassel
-- [ ] [Eastereggs](features/easter-eggs/design.md) in Konsole, Logs, Garage
+- [x] [Kaffee & Energie](features/coffee/design.md)
+- [x] [Schlafen](features/sleep/design.md): Schlafplatz, Zeitraffer mit laufender Simulation, Wecken bei Alarm, Traum-Texte
+- [x] [Nebenjobs](features/side-jobs/design.md) mit Jobbörse
+- [x] [Tutorial-Kumpel](features/buddy/design.md) Kalle im Messenger Quassel
+- [x] [Eastereggs](features/easter-eggs/design.md) in Konsole, Logs, Garage
 
-### Phase 11: M2-Playtest
-- [ ] Selbst spielen, dann 1–2 Freunde ohne Erklärung; Zahlen in den Feature-Notizen nachziehen
+### Phase 11: Hände an der Hardware ([Zusammenbau](features/server-assembly/design.md) Regeln 9–13)
+- [x] Sim: Schrauben- und Kabelzustand je Teil, Fehlerbilder beim Einschalten (Tabelle Regel 10), mit Tests
+- [x] Werkbank-Nahansicht: Schritte mit Leuchten, Schrauben, Hebel, Kabel ziehen, Sichtprüfung (F)
+- [x] Werkzeug: Schraubendreher, Akkuschrauber, Magnet-Bit, runterfallende Schraube
+- [x] Server tragen (Ego-Arme), ins Regal schieben, abstellen; Rückseite mit Strom- und Netzkabel, Einschaltknopf
+- [x] Steckdosenleiste und Router mit begrenzten Plätzen
+
+### Phase 12: UI-Überarbeitung (D-017)
+- [x] Gemeinsamer Stil (Schrift, Farben, Ränder) als Godot-Theme; schlankes HUD mit Energie und Tastensymbolen
+- [x] Pausemenü, Hinweise und Dialoge im neuen Stil; alte Greybox-Panels entfernen
+
+### Phase 13: M2-Playtest
+Verschoben nach „Später: Playtests“ (unten), weil dafür echte Menschen spielen müssen.
+
+## Später: Playtests (nach dem Merge von M2)
+- [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade). *Stand 2026-12-09: Bot-Durchlauf `sim.Tests/PlaythroughTests.cs` (3 Seeds) kommt mit 800 € in 13–14 Spieltagen auf 5 laufende Server mit Plattenausfall, Tiefststand 310–340 €. Ersetzt nicht das eigene Durchspielen.*
+- [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen *(braucht echte Menschen)*
+- [ ] Selbst spielen, dann 1–2 Freunde ohne Erklärung; Zahlen in den Feature-Notizen nachziehen *(braucht echte Menschen; Vorarbeit: Bot-Durchlauf siehe oben, alle neuen Werte sind in den Feature-Notizen als [ASSUMPTION] markiert)*
 
 ## Später (M3+, noch nicht planen)
 Spezialisierung · Standorte · Netzwerk & Racks · Automatisierung · Personal · Ereignisse

@@ -1,6 +1,6 @@
 # Nebenjobs
 
-**Status:** designed · **Updated:** 2026-12-08 · [GDD](../../GDD.md)
+**Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 Wenn das Geld knapp wird, gibt es kein Game Over, sondern Nebenjobs: Flyer verteilen, Nachbars PC reparieren, Omas WLAN einrichten. Klein, witzig und mit kleinem Nutzen für die Firma (D-007).
 
@@ -31,3 +31,4 @@ Wenn das Geld knapp wird, gibt es kein Game Over, sondern Nebenjobs: Flyer verte
 
 ## History
 - 2026-12-08: idea (D-007), dann designed.
+- 2026-12-09: gebaut (Simulation mit Tests, Godot-Client); Playtest offen.

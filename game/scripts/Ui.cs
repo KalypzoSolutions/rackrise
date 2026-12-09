@@ -3,41 +3,191 @@ using Godot;
 
 namespace RackRise.Client;
 
-/// <summary>Kleine Helfer, um Oberflächen per Code zu bauen (CLAUDE.md: Szenen per Code).</summary>
+/// <summary>
+/// Gemeinsamer Comic-Stil für alle Oberflächen (D-017): dicke dunkle Ränder, kräftige Farben, eine Schrift.
+/// Dazu kleine Helfer, um Oberflächen per Code zu bauen (CLAUDE.md: Szenen per Code).
+/// </summary>
 public static class Ui
 {
     public static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
 
+    // Palette (passt zu docs/MODELLE.md 2.5)
+    public static readonly Color Ink = new("1e1b2e");
+    public static readonly Color Paper = new("f7f4ea");
+    public static readonly Color Cream = new("e6d8b5");
+    public static readonly Color Blue = new("4f7cac");
+    public static readonly Color Orange = new("e8742a");
+    public static readonly Color Green = new("2e9e5b");
+    public static readonly Color Yellow = new("ffd23f");
+    public static readonly Color Red = new("d94a4a");
+
+    public static readonly Color Good = new(0.18f, 0.62f, 0.36f);
+    public static readonly Color Bad = new(0.85f, 0.25f, 0.25f);
+    public static readonly Color Muted = new(0.12f, 0.11f, 0.18f, 0.6f);
+    public static readonly Color Warn = new(0.9f, 0.55f, 0.1f);
+
     public static readonly Font Mono = new SystemFont { FontNames = ["Consolas", "Cascadia Mono", "DejaVu Sans Mono", "monospace"] };
+
+    /// <summary>Runde, freundliche Schrift; fällt auf die Systemschrift zurück.</summary>
+    public static readonly Font Comic = new SystemFont
+    {
+        FontNames = ["Comic Neue", "Patrick Hand", "Nunito", "Fredoka", "Trebuchet MS", "Verdana", "DejaVu Sans", "sans-serif"],
+        FontWeight = 600,
+        Fallbacks = [new SystemFont { FontNames = ["Segoe UI Emoji", "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Symbol", "DejaVu Sans"] }],
+    };
+
+    private static Theme? _theme;
+
+    /// <summary>Das eine Godot-Theme für alles (D-017). Wird an das Hauptfenster gehängt.</summary>
+    public static Theme Theme => _theme ??= BuildTheme();
+
+    public static StyleBoxFlat Box(Color bg, int border = 3, int radius = 10, Color? borderColor = null, int shadow = 4, int pad = 10)
+    {
+        var box = new StyleBoxFlat
+        {
+            BgColor = bg,
+            BorderColor = borderColor ?? Ink,
+            ShadowColor = new Color(Ink, 0.35f),
+            ShadowSize = 0,
+            ShadowOffset = new Vector2(shadow, shadow),
+            ContentMarginLeft = pad, ContentMarginRight = pad, ContentMarginTop = pad * 0.6f, ContentMarginBottom = pad * 0.6f,
+            AntiAliasing = true,
+        };
+        box.SetBorderWidthAll(border);
+        box.SetCornerRadiusAll(radius);
+        if (shadow > 0) box.ShadowSize = 1;
+        return box;
+    }
+
+    private static Theme BuildTheme()
+    {
+        var t = new Theme { DefaultFont = Comic, DefaultFontSize = 17 };
+
+        t.SetColor("font_color", "Label", Ink);
+        t.SetColor("font_color", "Button", Ink);
+        t.SetColor("font_hover_color", "Button", Ink);
+        t.SetColor("font_pressed_color", "Button", Paper);
+        t.SetColor("font_disabled_color", "Button", new Color(Ink, 0.4f));
+        t.SetColor("font_focus_color", "Button", Ink);
+        t.SetStylebox("normal", "Button", Box(Yellow, radius: 12, pad: 12));
+        t.SetStylebox("hover", "Button", Box(Yellow.Lightened(0.25f), radius: 12, pad: 12));
+        t.SetStylebox("pressed", "Button", Box(Orange, radius: 12, pad: 12, shadow: 0));
+        t.SetStylebox("disabled", "Button", Box(new Color("d8d2c2"), radius: 12, pad: 12, borderColor: new Color(Ink, 0.4f), shadow: 0));
+        t.SetStylebox("focus", "Button", Box(Colors.Transparent, border: 2, radius: 12, borderColor: Blue, shadow: 0));
+
+        t.SetStylebox("panel", "PanelContainer", Box(Paper, border: 4, radius: 16, shadow: 6, pad: 14));
+        t.SetStylebox("panel", "Panel", Box(Paper, border: 4, radius: 16, shadow: 6));
+
+        t.SetColor("font_color", "LineEdit", Ink);
+        t.SetColor("font_placeholder_color", "LineEdit", new Color(Ink, 0.45f));
+        t.SetColor("caret_color", "LineEdit", Ink);
+        t.SetStylebox("normal", "LineEdit", Box(Colors.White, border: 3, radius: 8, shadow: 0, pad: 8));
+        t.SetStylebox("focus", "LineEdit", Box(Colors.Transparent, border: 3, radius: 8, borderColor: Blue, shadow: 0));
+        t.SetStylebox("read_only", "LineEdit", Box(new Color("eeeeee"), border: 2, radius: 8, shadow: 0, pad: 8));
+
+        t.SetColor("default_color", "RichTextLabel", Ink);
+        t.SetStylebox("normal", "RichTextLabel", new StyleBoxEmpty());
+
+        t.SetStylebox("panel", "TabContainer", Box(Paper, border: 3, radius: 10, shadow: 0));
+        t.SetStylebox("tab_selected", "TabContainer", Box(Yellow, border: 3, radius: 8, shadow: 0, pad: 10));
+        t.SetStylebox("tab_unselected", "TabContainer", Box(Cream, border: 3, radius: 8, shadow: 0, pad: 10));
+        t.SetStylebox("tab_hovered", "TabContainer", Box(Yellow.Lightened(0.3f), border: 3, radius: 8, shadow: 0, pad: 10));
+        t.SetColor("font_selected_color", "TabContainer", Ink);
+        t.SetColor("font_unselected_color", "TabContainer", Ink);
+        t.SetColor("font_hovered_color", "TabContainer", Ink);
+
+        t.SetStylebox("separator", "HSeparator", new StyleBoxLine { Color = new Color(Ink, 0.25f), Thickness = 2 });
+        t.SetConstant("separation", "HSeparator", 10);
+
+        var bar = Box(new Color("d8d2c2"), border: 3, radius: 8, shadow: 0, pad: 0);
+        t.SetStylebox("background", "ProgressBar", bar);
+        t.SetStylebox("fill", "ProgressBar", Box(Green, border: 0, radius: 6, shadow: 0, pad: 0));
+        t.SetColor("font_color", "ProgressBar", Ink);
+
+        t.SetColor("font_color", "CheckBox", Ink);
+        t.SetColor("font_hover_color", "CheckBox", Ink);
+        t.SetColor("font_pressed_color", "CheckBox", Ink);
+        t.SetStylebox("normal", "CheckBox", new StyleBoxEmpty());
+        t.SetStylebox("hover", "CheckBox", new StyleBoxEmpty());
+        t.SetStylebox("pressed", "CheckBox", new StyleBoxEmpty());
+
+        t.SetColor("font_color", "LinkButton", Blue);
+        t.SetColor("font_hover_color", "LinkButton", Orange);
+
+        t.SetStylebox("panel", "PopupPanel", Box(Paper, border: 3, radius: 10));
+        t.SetStylebox("panel", "TooltipPanel", Box(Yellow, border: 2, radius: 6, shadow: 0, pad: 6));
+        t.SetColor("font_color", "TooltipLabel", Ink);
+        return t;
+    }
 
     public static string Euro(decimal amount) => amount.ToString("#,##0.00 €", German);
 
-    /// <summary>Großes Fenster in der Bildschirmmitte mit Titel, Schließen-Hinweis und Inhaltsbereich.</summary>
-    public static (PanelContainer Root, VBoxContainer Content) Window(string title)
+    /// <summary>Panel mit Titel in der Bildschirmmitte (für Dialoge in der Garage).</summary>
+    public static (PanelContainer Root, VBoxContainer Content) Window(string title, string? hint = "[Esc] schließen")
     {
         var root = new PanelContainer();
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         root.OffsetLeft = 60; root.OffsetTop = 50; root.OffsetRight = -60; root.OffsetBottom = -50;
 
-        var margin = new MarginContainer();
-        foreach (var side in new[] { "left", "right", "top", "bottom" }) margin.AddThemeConstantOverride($"margin_{side}", 14);
-        root.AddChild(margin);
-
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 10);
-        margin.AddChild(box);
+        root.AddChild(box);
 
         var header = new HBoxContainer();
-        var titleLabel = new Label { Text = title, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        titleLabel.AddThemeFontSizeOverride("font_size", 22);
+        var titleLabel = Title(title);
+        titleLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         header.AddChild(titleLabel);
-        header.AddChild(new Label { Text = "[Esc] schließen", Modulate = new Color(1, 1, 1, 0.6f) });
+        if (hint is not null) header.AddChild(KeyHint("Esc", "schließen"));
         box.AddChild(header);
 
         var content = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         content.AddThemeConstantOverride("separation", 8);
         box.AddChild(content);
         return (root, content);
+    }
+
+    /// <summary>Kleiner Dialog in der Mitte mit fester Breite.</summary>
+    public static (PanelContainer Root, VBoxContainer Content) Dialog(string title, float width = 460)
+    {
+        var root = new PanelContainer { CustomMinimumSize = new Vector2(width, 0) };
+        root.SetAnchorsPreset(Control.LayoutPreset.Center);
+        root.GrowHorizontal = Control.GrowDirection.Both;
+        root.GrowVertical = Control.GrowDirection.Both;
+        var box = new VBoxContainer();
+        box.AddThemeConstantOverride("separation", 10);
+        root.AddChild(box);
+        box.AddChild(Title(title));
+        return (root, box);
+    }
+
+    public static Label Title(string text, int size = 24)
+    {
+        var label = new Label { Text = text };
+        label.AddThemeFontSizeOverride("font_size", size);
+        return label;
+    }
+
+    /// <summary>Tastensymbol wie eine Taste auf der Tastatur, z. B. [E].</summary>
+    public static Control Key(string key)
+    {
+        var panel = new PanelContainer();
+        panel.AddThemeStyleboxOverride("panel", Box(Paper, border: 3, radius: 6, shadow: 3, pad: 6));
+        var label = new Label { Text = key, HorizontalAlignment = HorizontalAlignment.Center };
+        label.AddThemeFontSizeOverride("font_size", 15);
+        panel.AddChild(label);
+        return panel;
+    }
+
+    /// <summary>Taste plus Beschreibung nebeneinander.</summary>
+    public static HBoxContainer KeyHint(string key, string text, Color? textColor = null)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 6);
+        row.AddChild(Key(key));
+        var label = Label(text, textColor, wrap: false);
+        label.VerticalAlignment = VerticalAlignment.Center;
+        row.AddChild(label);
+        return row;
     }
 
     public static Button Button(string text, System.Action onPressed, bool enabled = true)
@@ -51,13 +201,18 @@ public static class Ui
     public static Label Label(string text, Color? color = null, bool wrap = true)
     {
         var label = new Label { Text = text, AutowrapMode = wrap ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off };
-        if (color is { } c) label.Modulate = c;
+        if (color is { } c) label.AddThemeColorOverride("font_color", c);
         return label;
     }
 
     public static ScrollContainer Scroll(Control child)
     {
-        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var scroll = new ScrollContainer
+        {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
         child.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         scroll.AddChild(child);
         return scroll;
@@ -65,10 +220,27 @@ public static class Ui
 
     public static void Clear(Node node)
     {
-        foreach (var child in node.GetChildren()) child.QueueFree();
+        foreach (var child in node.GetChildren())
+        {
+            node.RemoveChild(child);
+            child.QueueFree();
+        }
     }
 
-    public static readonly Color Good = new(0.55f, 0.9f, 0.55f);
-    public static readonly Color Bad = new(1f, 0.55f, 0.5f);
-    public static readonly Color Muted = new(1, 1, 1, 0.65f);
+    /// <summary>Farbiges Kärtchen (z. B. für Kacheln und Inserate).</summary>
+    public static PanelContainer Card(Color bg, Control content, int border = 3)
+    {
+        var card = new PanelContainer();
+        card.AddThemeStyleboxOverride("panel", Box(bg, border: border, radius: 10, shadow: 3, pad: 10));
+        card.AddChild(content);
+        return card;
+    }
+
+    /// <summary>Waagerechter Balken 0–1, z. B. Zustand.</summary>
+    public static ProgressBar Bar(double value, Color fill, float width = 120)
+    {
+        var bar = new ProgressBar { MinValue = 0, MaxValue = 1, Value = value, ShowPercentage = false, CustomMinimumSize = new Vector2(width, 14) };
+        bar.AddThemeStyleboxOverride("fill", Box(fill, border: 0, radius: 6, shadow: 0, pad: 0));
+        return bar;
+    }
 }

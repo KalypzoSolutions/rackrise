@@ -38,29 +38,50 @@ def build():
     gr, bk, au, pa = (c.mat(n) for n in ("platine_gruen", "plastik_schwarz", "gold", "papier"))
     F = T / 2  # +Z-Fläche der Platine
 
-    # Platine + Gold-Kontaktleiste mit außermittiger Kerbe (bei x = +0,012)
-    c.box("pcb", (0.133, 0.0295, T), (0, 0.0045, 0), gr, body, origin="bottom")
-    J("contacts", [c.box("p", (0.077, 0.0045, T), (-0.028, 0, 0), au, body, origin="bottom"),
-                   c.box("p", (0.053, 0.0045, T), (0.040, 0, 0), au, body, origin="bottom")])
+    def flat(quads, m, z, name="p"):
+        """Flache Aufdrucke (Vierecke in XY bei z, Normale zeigt von der Platine weg)."""
+        v = [(x, y, z) for q in quads for x, y in q]
+        o = c.mesh_from_pydata(name, v, [tuple(range(i * 4, i * 4 + 4)) for i in range(len(quads))], m, body)
+        for p in o.data.polygons:  # recalc_face_normals rät bei offenen Flächen
+            if p.normal.y * -z < 0:  # Blender −Y = glTF +Z
+                p.flip()
+        return o
 
-    # 8 Chips wie schief aufgelötete Zähne: verschieden hoch, dick und gekippt
-    hs = (0.016, 0.019, 0.014, 0.020, 0.015, 0.018, 0.013, 0.017)
-    y0 = (0.0085, 0.0095, 0.0105, 0.0085, 0.0100, 0.0090, 0.0105, 0.0095)
-    th = (0.0040, 0.0055, 0.0035, 0.0062, 0.0045, 0.0050, 0.0038, 0.0058)
-    ro = (3, -4, 2, -2, 5, -3, 4, -1)
-    chips = [c.box("p", (0.0105, hs[i], th[i]), (-0.057 + i * 0.0135, y0[i] + hs[i] / 2, F + th[i] / 2),
-                   bk, body, rot=(0, 0, ro[i]), bevel=0.0008) for i in range(8)]
-    chips.append(c.box("p", (0.007, 0.003, 0.002), (0.054, 0.0095, F + 0.001), bk, body))
+    def rect(x, y, w, h):
+        return [(x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x + w / 2, y + h / 2), (x - w / 2, y + h / 2)]
+
+    # Platine 133 × 33 mm als Umriss: Kerbe außermittig (x = +0,012), Rastkerben an beiden Enden
+    H, kx = 0.033, 0.012
+    out = [(-0.0665, 0), (kx - 0.0016, 0), (kx - 0.0016, 0.0040), (kx + 0.0016, 0.0040), (kx + 0.0016, 0), (0.0665, 0),
+           (0.0665, 0.0085), (0.0645, 0.0095), (0.0645, 0.0125), (0.0665, 0.0135), (0.0665, H - 0.0015), (0.0650, H),
+           (-0.0650, H), (-0.0665, H - 0.0015), (-0.0665, 0.0135), (-0.0645, 0.0125), (-0.0645, 0.0095), (-0.0665, 0.0085)]
+    n = len(out)
+    c.mesh_from_pydata("pcb", [(x, y, F) for x, y in out] + [(x, y, -F) for x, y in out],
+                       [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] +
+                       [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], gr, body)
+
+    # Kontaktleiste: Einzel-Pins als Goldstreifen auf beiden Seiten, Lücke an der Kerbe
+    pins = [rect(-0.0640 + i * 0.0032, 0.0023, 0.0020, 0.0040) for i in range(41) if abs(-0.0640 + i * 0.0032 - kx) > 0.0030]
+    J("contacts", [flat(pins, au, F + 0.0002), flat(pins, au, -F - 0.0002)])
+
+    # 8 gleich große Chips je Seite (vorn minimal schief aufgelötet), SPD-Baustein und Stützkondensatoren in der Mitte
+    xs = [s * (0.0115 + k * 0.0143) for s in (-1, 1) for k in range(4)]
+    ro = (1.5, -2, 0, 2, -1.5, 0, 2.5, -1)
+    chips = [c.box("p", (0.0108, 0.0145, 0.0030), (x, 0.0180, F + 0.0015), bk, body, rot=(0, 0, r))
+             for x, r in zip(xs, ro)]
+    chips += [c.box("p", (0.0108, 0.0145, 0.0030), (x, 0.0180, -F - 0.0015), bk, body) for x in xs]
+    chips.append(c.box("p", (0.0050, 0.0036, 0.0014), (0.0, 0.0130, F + 0.0007), bk, body))
+    chips += [c.box("p", (0.0016, 0.0030, 0.0012), (x, 0.0215, F + 0.0006), au, body) for x in (-0.0022, 0.0022)]
+    chips += [c.box("p", (0.0030, 0.0014, 0.0010), (x, 0.0290, F + 0.0005), bk, body) for x in (-0.040, -0.012, 0.018)]
     J("chips", chips)
 
-    # Runder Aufkleber mit Fragezeichen aus Klötzchen (keine Schrift)
-    sx, sy = 0.0545, 0.0215
-    c.cylinder("sticker", 0.0068, 0.0006, (sx, sy, F + 0.0003), pa, body, axis="z", segments=8)
-    q = [((0.0000, 0.0042), (0.0050, 0.0013)), ((-0.0019, 0.0032), (0.0013, 0.0018)),
-         ((0.0019, 0.0026), (0.0013, 0.0032)), ((0.0008, 0.0010), (0.0034, 0.0013)),
-         ((-0.0003, -0.0004), (0.0013, 0.0028)), ((-0.0003, -0.0038), (0.0016, 0.0016))]
-    J("question_mark", [c.box("p", (w, h, 0.0005), (sx + dx, sy + dy, F + 0.00085), bk, body)
-                        for (dx, dy), (w, h) in q])
+    # Runder Aufkleber mit Fragezeichen (keine Schrift), klebt quer über zwei Chips
+    sx, sy, sz = 0.0470, 0.0200, F + 0.0030
+    c.cylinder("sticker", 0.0078, 0.0005, (sx, sy, sz + 0.00025), pa, body, axis="z", segments=10)
+    q = [((0.0000, 0.0046), (0.0054, 0.0014)), ((-0.0021, 0.0035), (0.0014, 0.0020)),
+         ((0.0021, 0.0028), (0.0014, 0.0034)), ((0.0009, 0.0011), (0.0036, 0.0014)),
+         ((-0.0003, -0.0005), (0.0014, 0.0030)), ((-0.0003, -0.0042), (0.0017, 0.0017))]
+    flat([rect(sx + dx, sy + dy, w, h) for (dx, dy), (w, h) in q], bk, sz + 0.0007, "question_mark")
 
     bpy.context.view_layer.update()
     part_anims(body, tilt=(0, 0, 8))

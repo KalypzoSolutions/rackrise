@@ -53,6 +53,15 @@ public static class CustomerPool
                 "Unser Shop hat am Black Friday drei Server angezündet. Bildlich gesprochen. Wir hätten gern einen, der das aushält.",
                 "Wir möchten einen dedizierten Server. Was das genau ist, erklärt uns bestimmt Ihr Angebot.",
             ]),
+        [Product.CompanyCluster.Name] = (
+            ["Versandhaus Paketwunder AG", "Stadtwerke Kleinkleckersdorf", "Versicherung Sicher & Sorglos", "Logistik Kistenschieber GmbH", "Reisebüro Fernweh KG"],
+            [
+                "Sehr geehrte Damen und Herren, wir suchen einen Partner für drei Server. Unser letzter Partner war ein Hamster im Laufrad. Er hat gekündigt.",
+                "Unser Vorstand hat beschlossen, dass wir eine Cloud brauchen. Unser Praktikant hat Sie gefunden. Bitte enttäuschen Sie den Praktikanten nicht.",
+                "Wir brauchen drei Server, die niemals ausfallen. Niemals. Auch nicht am Wochenende. Besonders nicht am Wochenende.",
+                "Hochverfügbarkeit ist uns wichtig. Was das genau heißt, weiß bei uns keiner, aber es steht im Vertrag.",
+                "Wir haben gehört, in Garagen sind schon große Firmen entstanden. Wir wollen dabei sein, wenn es wieder passiert.",
+            ]),
     };
 
     public static string RandomName(Product product, GameRandom random) => random.Pick(ByProduct[product.Name].Names);

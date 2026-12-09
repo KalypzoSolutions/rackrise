@@ -36,6 +36,7 @@ public sealed partial class Terminal(Game game)
         ("journalctl [-u <dienst>]", "Systemprotokoll oder Meldungen eines Dienstes."),
         ("reboot", "Server neu starten (" + Tuning.RebootSeconds + " s nicht erreichbar)."),
         ("shutdown", "Server ausschalten. Anschalten geht dann nur noch in der Garage."),
+        ("uptime", "Wie lange der Server schon ohne Neustart läuft."),
     ];
 
     private static readonly CultureInfo En = CultureInfo.InvariantCulture;
@@ -73,10 +74,15 @@ public sealed partial class Terminal(Game game)
         var line = input.Trim();
         Log.Add($"{logPrompt} {line}");
         var args = line.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
-        if (args.Count > 0 && args[0] == "sudo") args.RemoveAt(0); // Wir sind eh root.
 
-        if (args.Count > 0)
-            output.Append(Dispatch(target, args, durationFactor));
+        if (VimTrapped) output.Append(Vim(line));
+        else if (Fun(target, line, args) is { } fun) output.Append(fun);
+        else
+        {
+            if (args.Count > 0 && args[0] == "sudo") args.RemoveAt(0); // Wir sind eh root.
+            if (args.Count > 0)
+                output.Append(Dispatch(target, args, durationFactor));
+        }
 
         var result = output.ToString().TrimEnd();
         if (result.Length > 0) Log.Add(result);
@@ -106,6 +112,7 @@ public sealed partial class Terminal(Game game)
         "journalctl" => RequireSession(target, s => Journalctl(s, args)),
         "reboot" => RequireSession(target, Reboot),
         "shutdown" or "poweroff" => RequireSession(target, Shutdown),
+        "uptime" => Uptime(target),
         _ => $"{args[0]}: command not found\nTipp: 'help' zeigt alle Befehle.",
     };
 
@@ -134,6 +141,7 @@ public sealed partial class Terminal(Game game)
         var server = game.FindServer(args[1]);
         if (server is null) return $"ssh: Could not resolve hostname {args[1]}: Name or service not known";
         if (!server.IsPoweredOn) return $"ssh: connect to host {server.Name} port 22: Connection timed out\nTipp: Ist der Server an?";
+        if (!server.NetworkConnected) return $"ssh: connect to host {server.Name} port 22: No route to host\nTipp: Steckt hinten das Netzwerkkabel?";
 
         if (server.IsBooting) return $"ssh: connect to host {server.Name} port 22: Connection refused\nTipp: Der Server startet gerade neu.";
 
@@ -159,7 +167,9 @@ public sealed partial class Terminal(Game game)
     {
         if (server.OsInstalled) return "Das System ist schon installiert.";
         var mirror = args.Contains("--raid1");
-        if (mirror && server.Drives.Count < 2) return "RAID 1 braucht mindestens 2 Platten.";
+        var connected = server.Drives.Count(server.IsDriveConnected);
+        if (connected == 0) return "Installer: no disks found.\nTipp: Stecken SATA-Daten- und -Stromkabel an der Platte?";
+        if (mirror && connected < 2) return "RAID 1 braucht mindestens 2 Platten." + (connected < server.Drives.Count ? " Eine ist nicht angeschlossen (lsblk)." : "");
         if (server.Drives.Any(d => d.IsBroken)) return "Installer: I/O error on disk. Eine Platte ist kaputt. Erst tauschen.";
 
         var seconds = Tuning.InstallOsSeconds * factor;
@@ -222,6 +232,8 @@ public sealed partial class Terminal(Game game)
         var load = game.CpuLoadPercent(server);
         var sb = new StringBuilder();
         sb.AppendLine($"{server.Name}: {server.Cores} cores, {server.RamGb} GB RAM, {server.StorageGb} GB disk, {server.LoadWatts} W");
+        sb.AppendLine($"Room: {game.RoomCelsius.ToString("0.0", En)} °C   CPU: {game.CpuCelsius(server).ToString("0", En)} °C" +
+                      (game.Throttling ? "   THROTTLED (hot garage)" : "") + (server.MissingPaste ? "   (no thermal paste?)" : ""));
         sb.AppendLine($"CPU load: {load.ToString("0", En)} %   ({allocated.ToString("0.#", En)}/{server.Cores} cores allocated)");
         if (load > Tuning.OverloadThresholdPercent)
             sb.AppendLine($"WARNING: overloaded! Customers only get {(game.AvailabilityFactor(server) * 100).ToString("0", En)} % of their uptime.");

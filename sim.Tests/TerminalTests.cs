@@ -7,8 +7,8 @@ public class TerminalTests
     [Fact]
     public void Unknown_command_gives_a_tip()
     {
-        var output = Game.NewGame().Terminal.Execute("vim");
-        Assert.StartsWith("vim: command not found", output);
+        var output = Game.NewGame().Terminal.Execute("frobnicate");
+        Assert.StartsWith("frobnicate: command not found", output);
         Assert.Contains("help", output);
     }
 

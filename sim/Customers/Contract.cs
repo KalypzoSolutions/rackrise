@@ -15,7 +15,12 @@ public sealed class Contract(string customerName, Product product, double accept
     public int DurationWeeks { get; } = durationWeeks;
 
     public ContractStatus Status { get; internal set; } = ContractStatus.WaitingForProvisioning;
-    public Server? Server { get; internal set; }
+
+    /// <summary>Server des Kunden; beim Firmen-Cluster drei (docs/features/customers/design.md, Regel 10).</summary>
+    public List<Server> Servers { get; } = [];
+
+    /// <summary>Erster (bei normalen Kunden einziger) Server.</summary>
+    public Server? Server => Servers.Count > 0 ? Servers[0] : null;
     public string? CancelReason { get; internal set; }
 
     /// <summary>Preis pro Woche. Bei dedizierten Servern erst bei der Bereitstellung fest.</summary>
@@ -46,7 +51,7 @@ public sealed class Contract(string customerName, Product product, double accept
 
     /// <summary>Dienst läuft so, wie der Kunde ihn braucht.</summary>
     public bool IsServed =>
-        Server is { IsUp: true } s && Product.RequiredServices.All(s.IsServiceRunning);
+        Servers.Count > 0 && Servers.All(s => s.IsUp && Product.RequiredServices.All(s.IsServiceRunning));
 }
 
 /// <summary>Eine Anfrage im Postfach, noch nicht angenommen.</summary>

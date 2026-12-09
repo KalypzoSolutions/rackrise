@@ -22,16 +22,9 @@ public partial class PauseMenu : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(new ColorRect { Color = new Color(0, 0, 0, 0.55f), AnchorRight = 1, AnchorBottom = 1 });
 
-        var box = new VBoxContainer();
-        box.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
-        box.CustomMinimumSize = new Vector2(320, 0);
-        box.OffsetLeft = -160; box.OffsetRight = 160; box.OffsetTop = -120; box.OffsetBottom = 120;
-        box.AddThemeConstantOverride("separation", 10);
-        AddChild(box);
-
-        var title = new Label { Text = "Pause", HorizontalAlignment = HorizontalAlignment.Center };
-        title.AddThemeFontSizeOverride("font_size", 28);
-        box.AddChild(title);
+        Theme = Ui.Theme;
+        var (root, box) = Ui.Dialog("Pause", 360);
+        AddChild(root);
         box.AddChild(Ui.Button("Weiter", _resume));
         box.AddChild(Ui.Button("Speichern", _save));
         _newGameButton = Ui.Button("Neues Spiel", OnNewGame);

@@ -1,11 +1,15 @@
 using Godot;
+using RackRise.Client.Desktop;
+using RackRise.Sim;
+using RackRise.Sim.Parts;
 using RackRise.Sim.Servers;
 
 namespace RackRise.Client;
 
 /// <summary>
 /// Die Garage mit den 3D-Modellen aus docs/MODELLE.md (Greybox, falls Modelle fehlen). Die Szene wird komplett per Code aufgebaut (siehe CLAUDE.md).
-/// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|postfach|server|pause] [--look=…] [--demo] [--demo-bau] [--demo-wachhund].
+/// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|regal|sicherung|kaffee|schlafen|laptop|pause] [--app=surfbrett|wachhund|…]
+/// [--url=bitbasar.gx] [--look=werkbank|regal|tor|nah] [--licht=aus] [--demo] [--demo-bau] [--demo-wachhund] [--demo-hitze] [--demo-schlaf].
 /// Mit --screenshot wird kein Spielstand gelesen oder geschrieben.
 /// </summary>
 public partial class Main : Node3D
@@ -13,6 +17,7 @@ public partial class Main : Node3D
     private static readonly Vector3 GarageSize = new(6f, 2.6f, 6f);
     private static readonly Vector3 WorkbenchPos = new(-1.5f, 0f, -2.5f);
     private static readonly Vector3 RackPos = new(1.8f, 0f, -2.6f);
+    private static readonly Vector3 MatPos = new(-2.3f, 0f, 1.6f);
     private Vector3 _adminPcPos = new(-1.5f, 1.2f, -2.75f);
 
     private const double AutosaveSeconds = 30;
@@ -22,14 +27,46 @@ public partial class Main : Node3D
     private double _autosaveTimer = AutosaveSeconds;
     private PauseMenu? _pauseMenu;
     private readonly Dictionary<Server, RackVisual> _rackServers = [];
+    private readonly Dictionary<Server, Node3D> _floorServers = [];
+    private readonly Dictionary<Part, Node3D> _benchParts = [];
     private Node3D? _workbench;
     private Node3D? _shelf;
     private Node3D? _workbenchServer;
     private string? _workbenchSignature;
     private Player _player = null!;
     private Hud _hud = null!;
+    private Sfx _sfx = null!;
     private CanvasLayer _ui = null!;
     private Control? _openPanel;
+    private Server? _shownCarried;
+
+    // Admin-PC: Desktop lebt in einem SubViewport; stehend als Textur auf dem Monitor, sitzend im Vollbild (D-013).
+    private SubViewport _desktopViewport = null!;
+    private SubViewportContainer _desktopContainer = null!;
+    private CanvasLayer _desktopLayer = null!;
+    private GaragixDesktop _desktop = null!;
+    private MeshInstance3D? _screen;
+    private bool _seated;
+
+    // Modelle mit Zuständen
+    private Node3D? _coffee;
+    private Node3D? _duck;
+    private Node3D? _flyers;
+    private Node3D? _laptop;
+    private AnimationPlayer? _roomAnim;
+    private bool _doorShownOpen;
+    private ColorRect _flash = null!;
+
+    // Licht: Schalter-Zustand ist nur Optik und wird nicht gespeichert.
+    private const float LampEnergy = 1.0f;
+    private const float FlickerSeconds = 1.2f;
+    private const string FlickerPattern = "100100110111"; // je 0,1 s: Neonröhre stottert sich an
+    private Node3D? _room;
+    private OmniLight3D _lamp = null!;
+    private SpotLight3D _workLamp = null!;
+    private bool _lampOn, _workLampOn;
+    private float _flickerLeft;
+    private bool _powerShown = true;
 
     private string? _screenshotPath;
     private int _framesUntilScreenshot = 30;
@@ -41,6 +78,10 @@ public partial class Main : Node3D
         if (_saveEnabled) _game = SaveSystem.LoadOrNew(out notice);
         else (_game, notice) = (Sim.Game.NewGame(), "");
         GetTree().AutoAcceptQuit = false;
+        GetTree().Root.Theme = Ui.Theme;
+
+        _sfx = new Sfx();
+        AddChild(_sfx);
 
         BuildGarage();
 
@@ -52,18 +93,75 @@ public partial class Main : Node3D
         AddChild(_hud);
         _ui = new CanvasLayer { Layer = 2 };
         AddChild(_ui);
+        _flash = new ColorRect { Color = new Color(1, 0.97f, 0.85f, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _flash.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var flashLayer = new CanvasLayer { Layer = 5 };
+        flashLayer.AddChild(_flash);
+        AddChild(flashLayer);
+
+        BuildDesktop();
+        HookEvents();
 
         Input.MouseMode = Input.MouseModeEnum.Captured;
         if (notice.Length > 0) _hud.Notify(notice, 6);
-        GD.Print($"{Sim.GameInfo.Title}: Garage geladen.");
+        GD.Print($"{GameInfo.Title}: garage loaded.");
         HandleCommandLine();
+    }
+
+    private void HookEvents()
+    {
+        _game.FuseBlown += () =>
+        {
+            Sfx.Play("klack", 0);
+            _hud.Notify("KLACK. Die Sicherung ist raus. Alles aus. Sicherungskasten neben dem Tor.", 6, critical: true);
+        };
+        _game.SunBlinded += () =>
+        {
+            _player.PlayArms("shield_eyes");
+            _flash.Color = _flash.Color with { A = 1 };
+            CreateTween().TweenProperty(_flash, "color:a", 0f, 1.6);
+            _hud.Notify("AAAH! Die Sonne! Du warst zu lange drin.", 4);
+        };
+        _game.CoffeeReady += () =>
+        {
+            Sfx.Play("ding", -6);
+            _player.PlayArms("drink");
+            _hud.Notify("Kaffee! Schlürf. Die Welt ist wieder scharf.", 3);
+        };
+        _game.CoffeeMachineBroke += () =>
+        {
+            Sfx.Play("klack", -10);
+            _hud.Notify("Die Kaffeemaschine röchelt, raucht und schweigt. Reparieren oder neu kaufen.", 5, critical: true);
+        };
+        _game.PassedOut += () =>
+        {
+            _flash.Color = new Color(0, 0, 0, 1);
+            CreateTween().TweenProperty(_flash, "color:a", 0f, 2.5);
+            _hud.Notify("Du bist am Schreibtisch eingeschlafen. Ein paar Stunden sind weg. Der Nacken auch.", 6, critical: true);
+        };
+        _game.ServerOverheated += (server, text) => _hud.Notify($"{server.Name}: {text}", 5, critical: true);
+        _game.PartFailed += (server, part) => Sfx.Play("beep3", -10);
     }
 
     public override void _Process(double delta)
     {
-        _game.Update(delta);
+        _game.Tick(delta);
         UpdateRack();
+        UpdateFloorAndCarried();
         UpdateWorkbenchModel();
+        UpdateProps();
+        if (_flickerLeft > 0)
+        {
+            _flickerLeft -= (float)delta;
+            ShowLamp(_flickerLeft <= 0 || FlickerPattern[Mathf.Clamp((int)((FlickerSeconds - _flickerLeft) * 10), 0, FlickerPattern.Length - 1)] == '1');
+        }
+        if (_powerShown == _game.FuseTripped)
+        {
+            // Sicherung raus: Licht aus; wieder drin: Licht wie geschaltet.
+            _powerShown = !_game.FuseTripped;
+            ShowLamp(_lampOn && _powerShown);
+            _workLamp.Visible = _workLampOn && _powerShown;
+        }
 
         if (_saveEnabled && (_autosaveTimer -= delta) <= 0)
         {
@@ -71,13 +169,18 @@ public partial class Main : Node3D
             Save(notify: false);
         }
 
-        var walking = _openPanel is null && _pauseMenu is null;
+        var walking = _openPanel is null && _pauseMenu is null && !_seated;
         _hud.SetPrompt(walking ? PromptFor(_player.FocusedInteractable) : null, walking);
 
         if (_screenshotPath is not null && --_framesUntilScreenshot == 0)
         {
-            GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
-            GD.Print($"Screenshot gespeichert: {_screenshotPath}");
+            // Ohne Grafik (--headless) gibt es kein Bild; dann nur beenden (für Laufzeit-Tests).
+            if (DisplayServer.GetName() != "headless" && GetViewport().GetTexture().GetImage() is { } image)
+            {
+                image.SavePng(_screenshotPath);
+                GD.Print($"Screenshot saved: {_screenshotPath}");
+            }
+            else GD.Print("Screenshot skipped (no renderer).");
             GetTree().Quit();
         }
     }
@@ -85,6 +188,8 @@ public partial class Main : Node3D
     public override void _UnhandledInput(InputEvent @event)
     {
         if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (_seated) return; // Am PC gehört die Tastatur dem Desktop (Esc halten = aufstehen)
+        if (_game.IsSleeping) return;
 
         if (key.Keycode == Key.Escape)
         {
@@ -92,9 +197,18 @@ public partial class Main : Node3D
             else if (_openPanel is not null) ClosePanel();
             else OpenPauseMenu();
         }
-        else if (key.Keycode == Key.E && _openPanel is null && _pauseMenu is null && _player.FocusedInteractable is { } target)
+        else if (_openPanel is LaptopPanel && key.Keycode == Key.L && !key.CtrlPressed) ClosePanel();
+        else if (_openPanel is not null || _pauseMenu is not null) return;
+        else if (key.Keycode == Key.E && _player.FocusedInteractable is { } target) Open(target);
+        else if (key.Keycode == Key.G && _game.CarriedServer is { } carried)
         {
-            Open(target);
+            _game.PutDown(carried);
+            _hud.Notify($"{carried.Name} steht auf dem Boden.");
+        }
+        else if (key.Keycode == Key.L)
+        {
+            if (_game.OwnsLaptop) Open("laptop");
+            else _hud.Notify("Du hast keinen Laptop. Die Blechbude hat einen „Klappkiste“.");
         }
     }
 
@@ -111,6 +225,7 @@ public partial class Main : Node3D
         try
         {
             SaveSystem.Save(_game);
+            _desktop.SaveState();
             if (notify) _hud.Notify("Gespeichert.");
         }
         catch (IOException e)
@@ -127,6 +242,7 @@ public partial class Main : Node3D
 
     private void OpenPauseMenu()
     {
+        if (_pauseMenu is not null) return;
         _pauseMenu = new PauseMenu(
             resume: ClosePauseMenu,
             save: () => Save(notify: true),
@@ -136,7 +252,9 @@ public partial class Main : Node3D
                 GetTree().ReloadCurrentScene();
             },
             quit: SaveAndQuit);
-        _ui.AddChild(_pauseMenu);
+        var layer = new CanvasLayer { Layer = 10 };
+        layer.AddChild(_pauseMenu);
+        AddChild(layer);
         _game.Clock.IsPaused = true;
         _player.ControlsEnabled = false;
         Input.MouseMode = Input.MouseModeEnum.Visible;
@@ -144,49 +262,96 @@ public partial class Main : Node3D
 
     private void ClosePauseMenu()
     {
-        _pauseMenu?.QueueFree();
+        _pauseMenu?.GetParent().QueueFree();
         _pauseMenu = null;
         _game.Clock.IsPaused = false;
-        if (_openPanel is null)
+        if (_openPanel is null && !_seated)
         {
             _player.ControlsEnabled = true;
             Input.MouseMode = Input.MouseModeEnum.Captured;
         }
     }
 
-    private static string? PromptFor(string? interactable) => interactable switch
+    private string? PromptFor(string? interactable)
     {
-        "werkbank" => "[E] Werkbank: Server zusammenbauen",
-        "admin" => "[E] Admin-PC: Konsole und Postfach",
-        "regal" => "[E] Regal: Server-Übersicht",
-        _ => null,
-    };
+        var carrying = _game.CarriedServer is { } c ? $";G|{c.Name} abstellen" : "";
+        var text = interactable switch
+        {
+            "werkbank" => _game.CarriedServer is not null ? "E|Server auf die Werkbank legen" : "E|Werkbank: Server zusammenbauen",
+            "admin" => _game.AdminPcOn ? "E|Hinsetzen: Admin-PC" : "E|Admin-PC einschalten",
+            "regal" => _game.CarriedServer is not null ? "E|Server ins Regal schieben" : "E|Regal: Kabel, Einschalten",
+            "licht_tor" => "E|Licht an/aus",
+            "licht_werkbank" => "E|Werkbanklicht an/aus",
+            "sicherung" => _game.FuseTripped ? "E|Sicherung wieder rein!" : "E|Sicherungskasten",
+            "tor" => _game.DoorOpen ? "E|Tor schließen" : "E|Tor öffnen (kühlt)",
+            "kaffee" => _game.CoffeeMachineBroken ? "E|Kaffeemaschine reparieren" : "E|Kaffee kochen",
+            "ente" => "E|Quietscheente fragen",
+            "schlafplatz" => "E|Hinlegen",
+            "flyer" => "E|Flyer ansehen",
+            { } s when s.StartsWith("boden:") => $"E|{s[6..]} aufheben",
+            _ => null,
+        };
+        if (text is null) return _game.CarriedServer is not null ? carrying.TrimStart(';') : null;
+        return text + carrying;
+    }
 
     private void Open(string target)
     {
-        if (target == "pause")
-        {
-            OpenPauseMenu();
-            return;
-        }
-        ClosePanel();
-        Control panel;
         switch (target)
         {
-            case "werkbank":
-                panel = new WorkbenchPanel(_game);
-                break;
-            default:
-                var admin = new AdminPcPanel(_game);
-                panel = admin;
-                _ui.AddChild(panel);
-                admin.ShowTab(target switch { "postfach" => 1, "regal" or "server" => 2, "markt" => 3, "wachhund" => 4, _ => 0 });
-                admin.FocusInput();
-                Activate(panel);
+            case "pause": OpenPauseMenu(); return;
+            case "licht_tor": SetLamp(!_lampOn); return;
+            case "licht_werkbank": SetWorkLamp(!_workLampOn); return;
+            case "admin": SitDown(); return;
+            case "tor":
+                _game.SetDoor(!_game.DoorOpen);
+                return;
+            case "ente":
+                Sfx.Play("squeak", -4);
+                PlayAnim(_duck, "squeak");
+                _hud.Notify(_game.DuckTip(), 6);
+                return;
+            case "flyer":
+                _hud.Notify(_game.FlyerJobsDone > 0
+                    ? $"Schon {_game.FlyerJobsDone}× Flyer verteilt. „{_game.CompanyName} – Hosting aus der Garage“."
+                    : "Ein Stapel Flyer. Verteilen kannst du sie als Nebenjob (nebenher.gx).", 5);
                 return;
         }
+        if (target.StartsWith("boden:"))
+        {
+            var server = _game.FindServer(target[6..]);
+            if (server is null) return;
+            var r = _game.PickUp(server);
+            if (r.Ok) _player.PlayArms("grab");
+            _hud.Notify(r.Ok ? $"{server.Name} ist in deinen Armen." : r.Reason!);
+            return;
+        }
+
+        ClosePanel();
+        Control panel = target switch
+        {
+            "werkbank" => OpenWorkbench(),
+            "regal" => new RackPanel(_game, _player.PlayArms),
+            "sicherung" => new FusePanel(_game),
+            "kaffee" => new CoffeePanel(_game),
+            "schlafplatz" => new SleepPanel(_game, Sleep),
+            "laptop" => new LaptopPanel(_game),
+            _ => new FusePanel(_game),
+        };
         _ui.AddChild(panel);
         Activate(panel);
+    }
+
+    private Control OpenWorkbench()
+    {
+        if (_game.CarriedServer is { } carried && _game.WorkbenchServer is null) _game.PutOnWorkbench(carried);
+        UpdateWorkbenchModel();
+        if (_workbench is not null && Models.Find(_workbench, "cam_closeup") is { } cam)
+            _player.MoveCameraTo(cam.GlobalTransform, 0.6f);
+        else if (_workbench is not null)
+            _player.MoveCameraTo(new Transform3D(Basis.LookingAt(new Vector3(0, -0.9f, -0.6f)), _workbench.GlobalPosition + new Vector3(0.55f, 1.6f, 0.6f)), 0.6f);
+        _hud.ShowHud(false);
+        return new WorkbenchView(_game, _workbench ?? this, _player.Camera, () => _benchParts, () => _workbenchServer, (t, s) => _hud.Notify(t, s), _player.PlayArms);
     }
 
     private void Activate(Control panel)
@@ -198,10 +363,163 @@ public partial class Main : Node3D
 
     private void ClosePanel()
     {
+        if (_openPanel is WorkbenchView)
+        {
+            _player.RestoreCamera();
+            _hud.ShowHud(true);
+        }
         _openPanel?.QueueFree();
         _openPanel = null;
         _player.ControlsEnabled = true;
         Input.MouseMode = Input.MouseModeEnum.Captured;
+    }
+
+    // ---------- Schlafen ----------
+
+    private void Sleep(SleepPlan plan)
+    {
+        var r = _game.LieDown(plan);
+        if (!r.Ok)
+        {
+            _hud.Notify(r.Reason!);
+            return;
+        }
+        ClosePanel();
+        var overlay = new SleepOverlay(_game);
+        var layer = new CanvasLayer { Layer = 6 };
+        layer.AddChild(overlay);
+        AddChild(layer);
+        _player.ControlsEnabled = false;
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+        overlay.Finished += () =>
+        {
+            layer.QueueFree();
+            _player.ControlsEnabled = true;
+            Input.MouseMode = Input.MouseModeEnum.Captured;
+        };
+    }
+
+    // ---------- Admin-PC (D-013) ----------
+
+    private void BuildDesktop()
+    {
+        _desktopViewport = new SubViewport
+        {
+            Size = new Vector2I(1280, 720),
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
+            GuiEmbedSubwindows = true,
+            HandleInputLocally = true,
+        };
+        _desktopContainer = new SubViewportContainer { Stretch = true, Visible = false };
+        _desktopContainer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _desktopContainer.AddChild(_desktopViewport);
+        _desktopLayer = new CanvasLayer { Layer = 4 };
+        _desktopLayer.AddChild(_desktopContainer);
+        AddChild(_desktopLayer);
+
+        _desktop = new GaragixDesktop(_game, StandUp, OpenPauseMenu);
+        _desktopViewport.AddChild(_desktop);
+        Callable.From(KeepDesktopRendering).CallDeferred();
+
+        if (_screen is not null)
+        {
+            var texture = _desktopViewport.GetTexture();
+            _screen.MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoTexture = texture,
+                EmissionEnabled = true,
+                EmissionTexture = texture,
+                EmissionEnergyMultiplier = 0.6f,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                Uv1Scale = new Vector3(-1, 1, 1), // Modell-UVs laufen gespiegelt
+            };
+        }
+    }
+
+    /// <summary>
+    /// Ein unsichtbarer SubViewportContainer schaltet seinen Viewport ab. Der Desktop soll aber weiter auf dem Monitor
+    /// zu sehen sein, also danach wieder einschalten.
+    /// </summary>
+    private void KeepDesktopRendering() => _desktopViewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
+
+    private void SitDown()
+    {
+        if (!_game.AdminPcOn && _game.FuseTripped)
+        {
+            _hud.Notify("Kein Strom. Die Sicherung ist raus.");
+            return;
+        }
+        if (!_game.AdminPcOn) _game.PowerOnAdminPc();
+        _seated = true;
+        _player.ControlsEnabled = false;
+        _hud.ShowHud(false);
+        _player.PlayArms("type_loop");
+        var target = _screen is not null ? ScreenView(_screen) : new Transform3D(Basis.LookingAt(Vector3.Forward), _adminPcPos + new Vector3(0, 0, 0.6f));
+        _player.MoveCameraTo(target, 0.6f);
+        GetTree().CreateTimer(0.6).Timeout += () =>
+        {
+            if (!_seated) return;
+            _desktopContainer.Visible = true;
+            _desktopContainer.Modulate = new Color(1, 1, 1, 0);
+            CreateTween().TweenProperty(_desktopContainer, "modulate:a", 1f, 0.15);
+            Input.MouseMode = Input.MouseModeEnum.Visible;
+            Input.SetCustomMouseCursor(Cursor, Input.CursorShape.Arrow, new Vector2(2, 2));
+            _desktop.SitDown();
+        };
+    }
+
+    /// <summary>Kamera so vor den Bildschirm, dass er das Bild füllt (Regel 0).</summary>
+    private Transform3D ScreenView(MeshInstance3D screen)
+    {
+        var aabb = screen.GetAabb();
+        var center = screen.GlobalTransform * aabb.GetCenter();
+        var height = aabb.Size.Y * screen.GlobalTransform.Basis.Scale.Y;
+        var normal = screen.GlobalTransform.Basis.Z.Normalized();
+        if (normal.Dot(_player.GlobalPosition - center) < 0) normal = -normal;
+        var distance = height / 2 / Mathf.Tan(Mathf.DegToRad(_player.Camera.Fov / 2));
+        var eye = center + normal * distance;
+        return new Transform3D(Basis.LookingAt(center - eye), eye);
+    }
+
+    private void StandUp()
+    {
+        if (!_seated) return;
+        _seated = false;
+        _desktop.StandUp();
+        _desktopContainer.Visible = false;
+        KeepDesktopRendering();
+        Input.SetCustomMouseCursor(null);
+        _player.RestoreCamera();
+        _player.PlayArms("idle_loop");
+        _hud.ShowHud(true);
+        if (_pauseMenu is null)
+        {
+            _player.ControlsEnabled = true;
+            Input.MouseMode = Input.MouseModeEnum.Captured;
+        }
+    }
+
+    private static ImageTexture? _cursor;
+
+    /// <summary>Eigener Comic-Mauszeiger (gelber Pfeil mit dunklem Rand), per Code gezeichnet.</summary>
+    private static ImageTexture Cursor
+    {
+        get
+        {
+            if (_cursor is not null) return _cursor;
+            const int size = 28;
+            var image = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+            Vector2[] arrow = [new(2, 2), new(2, 22), new(8, 17), new(12, 26), new(16, 24), new(12, 16), new(20, 16)];
+            for (var y = 0; y < size; y++)
+                for (var x = 0; x < size; x++)
+                {
+                    var p = new Vector2(x + 0.5f, y + 0.5f);
+                    if (!Geometry2D.IsPointInPolygon(p, arrow)) continue;
+                    var edge = arrow.Select((a, i) => Geometry2D.GetClosestPointToSegment(p, a, arrow[(i + 1) % arrow.Length]).DistanceTo(p)).Min();
+                    image.SetPixel(x, y, edge < 1.8f ? Ui.Ink : Ui.Yellow);
+                }
+            return _cursor = ImageTexture.CreateFromImage(image);
+        }
     }
 
     // ---------- Garage ----------
@@ -216,25 +534,29 @@ public partial class Main : Node3D
                 BackgroundColor = new Color(0.55f, 0.78f, 0.95f),
                 AmbientLightSource = Godot.Environment.AmbientSource.Color,
                 AmbientLightColor = new Color(0.75f, 0.72f, 0.7f),
-                AmbientLightEnergy = 0.55f,
+                AmbientLightEnergy = 0.3f, // niedrig, damit die Schalter etwas ausmachen; Tageslicht hält den Raum lesbar
                 TonemapMode = Godot.Environment.ToneMapper.Filmic,
                 GlowEnabled = true,
             },
         });
-        // Neonröhre an der Decke: Licht etwas darunter, damit die Decke nicht ausbrennt.
-        AddChild(new OmniLight3D { Position = new Vector3(0, 2.0f, 0), OmniRange = 7, OmniAttenuation = 0.8f, LightEnergy = 1.1f, ShadowEnabled = true, LightColor = new Color(1f, 0.96f, 0.88f) });
-
         // Kollision bleibt als unsichtbare Kästen, die Modelle sind nur Optik.
         var w = GarageSize;
         var room = Models.Spawn("garage/garage_room.glb", outline: false);
         if (room is not null) AddChild(room);
+        _room = room;
+        _roomAnim = room?.FindChild("AnimationPlayer", true, false) as AnimationPlayer;
+        BuildLights();
         var hidden = room is not null;
         AddSolid("Boden", new Vector3(w.X, 0.1f, w.Z), new Vector3(0, -0.05f, 0), new Color(0.35f, 0.35f, 0.35f), visible: !hidden);
         AddSolid("Decke", new Vector3(w.X, 0.1f, w.Z), new Vector3(0, w.Y + 0.05f, 0), new Color(0.4f, 0.4f, 0.42f), visible: !hidden);
         AddSolid("Rückwand", new Vector3(w.X, w.Y, 0.1f), new Vector3(0, w.Y / 2, -w.Z / 2), new Color(0.5f, 0.5f, 0.52f), visible: !hidden);
         AddSolid("Wand links", new Vector3(0.1f, w.Y, w.Z), new Vector3(-w.X / 2, w.Y / 2, 0), new Color(0.48f, 0.48f, 0.5f), visible: !hidden);
         AddSolid("Wand rechts", new Vector3(0.1f, w.Y, w.Z), new Vector3(w.X / 2, w.Y / 2, 0), new Color(0.48f, 0.48f, 0.5f), visible: !hidden);
-        AddSolid("Garagentor", new Vector3(w.X, w.Y, 0.1f), new Vector3(0, w.Y / 2, w.Z / 2), new Color(0.3f, 0.36f, 0.45f), visible: !hidden);
+        AddSolid("Garagentor", new Vector3(w.X, w.Y, 0.1f), new Vector3(0, w.Y / 2, w.Z / 2), new Color(0.3f, 0.36f, 0.45f), "tor", visible: !hidden);
+
+        // Sicherungskasten rechts neben dem Tor (MODELLE.md 8: fuse_box)
+        var fuse = RoomPos("fuse_box", new Vector3(2.4f, 1.5f, 2.9f));
+        AddSolid("Sicherungskasten", new Vector3(0.4f, 0.5f, 0.3f), fuse, new Color(0.85f, 0.85f, 0.8f), "sicherung", visible: !hidden);
 
         _workbench = Models.Spawn("furniture/workbench.glb");
         if (_workbench is not null)
@@ -245,25 +567,22 @@ public partial class Main : Node3D
             Models.Attach(_workbench, "anchor_keyboard", Models.Spawn("furniture/keyboard.glb"));
             Models.Attach(_workbench, "anchor_pc_tower", Models.Spawn("furniture/admin_pc_tower.glb"));
             Models.Attach(_workbench, "anchor_power_strip", Models.Spawn("props/power_strip.glb"));
-            Models.Attach(_workbench, "anchor_coffee", Models.Spawn("props/coffee_machine.glb"));
+            _coffee = Models.Attach(_workbench, "anchor_coffee", Models.Spawn("props/coffee_machine.glb"));
             Models.Attach(_workbench, "anchor_mug", Models.Spawn("props/coffee_mug.glb"));
-            Models.Attach(_workbench, "anchor_duck", Models.Spawn("props/rubber_duck.glb"));
+            _duck = Models.Attach(_workbench, "anchor_duck", Models.Spawn("props/rubber_duck.glb"));
             if (monitor is not null)
             {
-                if (Models.Find(monitor, "screen") is MeshInstance3D screen)
-                    screen.MaterialOverride = new StandardMaterial3D
-                    {
-                        AlbedoColor = new Color(0.05f, 0.15f, 0.08f),
-                        EmissionEnabled = true,
-                        Emission = new Color(0.15f, 0.6f, 0.3f),
-                        EmissionEnergyMultiplier = 0.6f,
-                    };
+                _screen = Models.Find(monitor, "screen") as MeshInstance3D;
                 Models.SetGlow(monitor, "led_power", true);
                 _adminPcPos = monitor.GlobalPosition + new Vector3(0, 0.25f, 0);
             }
         }
         AddSolid("Werkbank", new Vector3(1.8f, 0.9f, 0.7f), WorkbenchPos + new Vector3(0, 0.45f, 0), new Color(0.55f, 0.4f, 0.25f), "werkbank", visible: _workbench is null);
         AddSolid("Admin-PC", new Vector3(0.55f, 0.45f, 0.25f), _adminPcPos, new Color(0.1f, 0.1f, 0.12f), "admin", visible: _workbench is null);
+        var coffeePos = _coffee?.GlobalPosition + new Vector3(0, 0.18f, 0) ?? WorkbenchPos + new Vector3(-0.7f, 1.08f, -0.2f);
+        AddSolid("Kaffeemaschine", new Vector3(0.26f, 0.38f, 0.3f), coffeePos, new Color(0.7f, 0.2f, 0.2f), "kaffee", visible: _coffee is null);
+        var duckPos = _duck?.GlobalPosition + new Vector3(0, 0.05f, 0) ?? WorkbenchPos + new Vector3(-0.75f, 0.95f, 0.2f);
+        AddSolid("Ente", new Vector3(0.14f, 0.14f, 0.14f), duckPos, Ui.Yellow, "ente", visible: _duck is null);
 
         _shelf = Models.Spawn("furniture/heavy_shelf.glb");
         if (_shelf is not null)
@@ -273,6 +592,21 @@ public partial class Main : Node3D
         }
         AddSolid("Regal", new Vector3(1.0f, 1.8f, 0.5f), RackPos + new Vector3(0, 0.9f, 0), new Color(0.3f, 0.3f, 0.32f), "regal", visible: _shelf is null);
 
+        // Schlafplatz: Isomatte (Greybox, ein Modell gibt es noch nicht)
+        AddSolid("Schlafplatz", new Vector3(0.7f, 0.08f, 1.9f), MatPos + new Vector3(0, 0.04f, 0), new Color(0.25f, 0.55f, 0.75f), "schlafplatz");
+        var pillow = AddBox("Kissen", new Vector3(0.5f, 0.1f, 0.3f), MatPos + new Vector3(0, 0.12f, -0.75f), new Color(0.95f, 0.93f, 0.85f));
+        pillow.MaterialOverlay = null;
+
+        // Flyer-Stapel neben dem Tor
+        _flyers = Models.Spawn("props/flyer_stack.glb");
+        var flyerPos = new Vector3(-2.5f, 0.0f, 2.4f);
+        if (_flyers is not null)
+        {
+            _flyers.Position = flyerPos;
+            AddChild(_flyers);
+        }
+        AddSolid("Flyer", new Vector3(0.3f, 0.12f, 0.3f), flyerPos + new Vector3(0, 0.06f, 0), new Color(0.95f, 0.8f, 0.2f), "flyer", visible: _flyers is null);
+
         if (room is not null)
         {
             Models.Attach(room, "anchor_chair", Models.Spawn("furniture/office_chair.glb"));
@@ -280,6 +614,129 @@ public partial class Main : Node3D
             Models.Attach(room, "anchor_coffee_corner", Models.Spawn("props/cable_pile.glb"))?.Translate(new Vector3(0.6f, 0, 0.4f));
         }
         if (room is null) AddBox("Bildschirm", new Vector3(0.48f, 0.32f, 0.01f), _adminPcPos + new Vector3(0, 0, 0.13f), new Color(0.15f, 0.45f, 0.3f));
+    }
+
+    /// <summary>Position eines Nodes im Raum-Modell; fehlt er (altes glb), gilt die Position aus dem Modell-Auftrag.</summary>
+    private Vector3 RoomPos(string node, Vector3 fallback) =>
+        _room is not null && Models.Find(_room, node) is { } n ? n.GlobalPosition : fallback;
+
+    private static void PlayAnim(Node? root, string animation)
+    {
+        if (root?.FindChild("AnimationPlayer", true, false) is AnimationPlayer anim && anim.HasAnimation(animation)) anim.Play(animation);
+    }
+
+    /// <summary>Zustände der Modelle: Tor, Kaffeemaschine, Flyer, Laptop, Töne.</summary>
+    private void UpdateProps()
+    {
+        if (_doorShownOpen != _game.DoorOpen)
+        {
+            _doorShownOpen = _game.DoorOpen;
+            if (_roomAnim is not null && _roomAnim.HasAnimation(_doorShownOpen ? "door_open" : "door_close")) _roomAnim.Play(_doorShownOpen ? "door_open" : "door_close");
+            else if (_room is not null && Models.Find(_room, "door_panel") is { } door) door.RotationDegrees = door.RotationDegrees with { X = _doorShownOpen ? -90 : 0 };
+            Sfx.Play("whoosh", -6);
+        }
+
+        if (_coffee is not null)
+        {
+            if (Models.Find(_coffee, "state_ok") is { } ok) ok.Visible = !_game.CoffeeMachineBroken;
+            if (Models.Find(_coffee, "state_kaputt") is { } broken) broken.Visible = _game.CoffeeMachineBroken;
+            var anim = _coffee.FindChild("AnimationPlayer", true, false) as AnimationPlayer;
+            var wanted = _game.CoffeeBrewing ? "brew" : _game.CoffeeMachineBroken ? "broken_idle_loop" : null;
+            if (anim is not null && wanted is not null && anim.HasAnimation(wanted) && anim.CurrentAnimation != wanted) anim.Play(wanted);
+        }
+
+        if (_flyers is not null)
+        {
+            if (Models.Find(_flyers, "state_voll") is { } full) full.Visible = _game.FlyerJobsDone < 3;
+            if (Models.Find(_flyers, "state_wenig") is { } few) few.Visible = _game.FlyerJobsDone >= 3;
+        }
+
+        if (_game.OwnsLaptop && _laptop is null && _workbench is not null)
+        {
+            _laptop = Models.Spawn("props/laptop.glb");
+            if (_laptop is not null)
+            {
+                _workbench.AddChild(_laptop);
+                _laptop.Position = new Vector3(0.35f, 0.9f, 0.15f);
+                PlayAnim(_laptop, "lid_open");
+            }
+        }
+
+        // Lüfter werden lauter mit Servern und Staub; altes Netzteil fiept (wear Regel 5).
+        var running = _game.Servers.Where(s => s.IsPoweredOn).ToList();
+        var fan = running.Count == 0 ? 0 : Math.Min(1, running.Count / 6f + running.Average(s => 1 - (s.Psu?.ConditionPercent ?? 100) / 100f) * 0.5f);
+        var whine = running.Any(s => s.Psu is { ConditionPercent: < 30 }) ? 1 : 0;
+        _sfx.SetAmbience(_seated ? fan * 0.5f : fan, whine);
+    }
+
+    /// <summary>
+    /// Drei Lichter, nur die Deckenlampe wirft Schatten. Ausgeschaltete Lichter sind unsichtbar und kosten nichts;
+    /// die Distanz-Ausblendung (relativ zur Kamera) spart Licht und Schatten, sobald der Spieler weit weg ist.
+    /// </summary>
+    private void BuildLights()
+    {
+        _lamp = new OmniLight3D
+        {
+            Position = RoomPos("lamp", new Vector3(0, 2.555f, 0)) + new Vector3(0, -0.45f, 0),
+            OmniRange = 7, OmniAttenuation = 0.8f, LightEnergy = LampEnergy, LightColor = new Color(0.9f, 0.96f, 1f),
+            ShadowEnabled = true, OmniShadowMode = OmniLight3D.ShadowMode.Cube, ShadowBias = 0.06f,
+            DistanceFadeEnabled = true, DistanceFadeBegin = 12, DistanceFadeShadow = 9, DistanceFadeLength = 4,
+        };
+        AddChild(_lamp);
+
+        _workLamp = new SpotLight3D
+        {
+            Transform = new Transform3D(Basis.LookingAt(Vector3.Down, Vector3.Forward), RoomPos("work_lamp", new Vector3(-1.5f, 2.25f, -2.35f)) + new Vector3(0, -0.05f, 0)),
+            SpotRange = 3f, SpotAngle = 50, SpotAttenuation = 0.7f, LightEnergy = 2f, LightColor = new Color(1f, 0.97f, 0.9f),
+            DistanceFadeEnabled = true, DistanceFadeBegin = 8, DistanceFadeLength = 3,
+        };
+        AddChild(_workLamp);
+
+        var window = RoomPos("window", new Vector3(2.94f, 2.0f, -0.6f)) + new Vector3(-0.15f, 0, 0);
+        AddChild(new SpotLight3D
+        {
+            Transform = new Transform3D(Basis.LookingAt(new Vector3(0.5f, 0, window.Z) - window), window),
+            SpotRange = 7, SpotAngle = 50, SpotAttenuation = 0.5f, LightEnergy = 1.6f, LightSpecular = 0, LightColor = new Color(1f, 0.9f, 0.72f),
+            DistanceFadeEnabled = true, DistanceFadeBegin = 10, DistanceFadeLength = 4,
+        });
+
+        var size = new Vector3(0.28f, 0.3f, 0.3f);
+        AddSolid("Lichtschalter Tor", size, RoomPos("light_switch_door", new Vector3(1.76f, 1.22f, 2.92f)), Colors.White, "licht_tor", visible: false);
+        AddSolid("Lichtschalter Werkbank", size, RoomPos("light_switch_bench", new Vector3(-0.6f, 1.1f, -2.98f)), Colors.White, "licht_werkbank", visible: false);
+
+        SetLamp(true, flicker: false);
+        SetWorkLamp(true);
+    }
+
+    private void SetLamp(bool on, bool flicker = true)
+    {
+        _lampOn = on;
+        _flickerLeft = on && flicker ? FlickerSeconds : 0;
+        if (on && flicker && _roomAnim is not null && _roomAnim.HasAnimation("lamp_flicker")) _roomAnim.Play("lamp_flicker");
+        ShowLamp(on && (!flicker || FlickerPattern[0] == '1'));
+        TiltRocker("light_switch_door_rocker", on);
+        Sfx.Play("click", -10);
+    }
+
+    private void ShowLamp(bool lit)
+    {
+        lit &= !_game?.FuseTripped ?? true;
+        _lamp.Visible = lit;
+        if (_room is not null) Models.SetGlow(_room, "lamp", lit);
+    }
+
+    private void SetWorkLamp(bool on)
+    {
+        _workLampOn = on;
+        _workLamp.Visible = on;
+        if (_room is not null) Models.SetGlow(_room, "work_lamp", on);
+        TiltRocker("light_switch_bench_rocker", on);
+    }
+
+    private void TiltRocker(string node, bool on)
+    {
+        if (_room is not null && Models.Find(_room, node) is { } rocker)
+            rocker.RotationDegrees = rocker.RotationDegrees with { X = on ? -12 : 12 };
     }
 
     private MeshInstance3D AddBox(string name, Vector3 size, Vector3 position, Color color)
@@ -295,7 +752,7 @@ public partial class Main : Node3D
         return mesh;
     }
 
-    private void AddSolid(string name, Vector3 size, Vector3 position, Color color, string? interact = null, bool visible = true)
+    private StaticBody3D AddSolid(string name, Vector3 size, Vector3 position, Color color, string? interact = null, bool visible = true)
     {
         var body = new StaticBody3D { Name = name, Position = position };
         body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size } });
@@ -303,34 +760,39 @@ public partial class Main : Node3D
             body.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = size }, MaterialOverride = new StandardMaterial3D { AlbedoColor = color } });
         if (interact is not null) body.SetMeta("interact", interact);
         AddChild(body);
+        return body;
     }
 
-    /// <summary>Reihenfolge der Regalplätze: erst Hüfthöhe, dann darüber, dann unten.</summary>
-    private static readonly string[] ShelfSlots =
-        [.. new[] { 1, 2, 0, 3 }.SelectMany(level => Enumerable.Range(0, 3).Select(place => $"shelf_slot_{level}_{place}"))];
+    // ---------- Server im Regal, auf dem Boden, in den Armen ----------
 
-    /// <summary>Jeder vollständige Server steht im Regal; die LEDs zeigen den Zustand (MODELLE.md 4.7).</summary>
+    /// <summary>Regalplätze 0–11: Ebene 0–3 von unten, je 3 Plätze (shelf_slot_ebene_platz).</summary>
+    private static string ShelfSlotName(int slot) => $"shelf_slot_{slot / 3}_{slot % 3}";
+
     private void UpdateRack()
     {
-        var index = 0;
-        foreach (var server in _game.Servers.Where(s => s.IsComplete))
+        foreach (var gone in _rackServers.Keys.Where(s => s.Location != ServerLocation.Rack || !_game.Servers.Contains(s)).ToList())
         {
-            if (!_rackServers.TryGetValue(server, out var visual))
+            _rackServers[gone].Node.QueueFree();
+            _rackServers.Remove(gone);
+        }
+        foreach (var server in _game.Servers.Where(s => s.Location == ServerLocation.Rack))
+        {
+            if (!_rackServers.TryGetValue(server, out var visual) || visual.Slot != server.RackSlot)
             {
-                visual = new RackVisual(SpawnServer(server, index));
+                visual?.Node.QueueFree();
+                visual = new RackVisual(SpawnServer(server), server.RackSlot);
                 _rackServers[server] = visual;
             }
 
             var state = !server.IsPoweredOn ? RackState.Off
-                : server.IsBooting || !server.OsInstalled ? RackState.Busy
+                : server.IsBooting || !server.OsInstalled || !server.NetworkConnected ? RackState.Busy
                 : RackState.Up;
             if (state != visual.State)
             {
-                var anim = visual.Node.FindChild("AnimationPlayer", true, false) as AnimationPlayer;
-                if (anim is not null && visual.State is not null)
+                if (visual.State is not null)
                 {
-                    if (state == RackState.Off && anim.HasAnimation("power_off")) anim.Play("power_off");
-                    else if (visual.State == RackState.Off && anim.HasAnimation("power_on")) anim.Play("power_on");
+                    if (state == RackState.Off) PlayAnim(visual.Node, "power_off");
+                    else if (visual.State == RackState.Off) PlayAnim(visual.Node, "power_on");
                 }
                 visual.State = state;
             }
@@ -351,90 +813,146 @@ public partial class Main : Node3D
                 Models.SetGlow(visual.Node, "led_disk", diskBusy);
                 Models.SetGlow(visual.Node, "led_error", error);
             }
-            index++;
+
+            // Uptime-Altar (Eastereggs): erscheint nach 7 Tagen ohne Neustart, verschwindet beim Neustart.
+            var altar = Sim.Game.HasAltar(server);
+            if (altar && visual.Altar is null)
+            {
+                visual.Altar = Models.Attach(visual.Node, "anchor_altar", Models.Spawn("props/server_altar.glb"));
+                PlayAnim(visual.Altar, "appear");
+                if (visual.Altar is not null) visual.Altar.Visible = true;
+            }
+            else if (!altar && visual.Altar is not null)
+            {
+                visual.Altar.QueueFree();
+                visual.Altar = null;
+            }
         }
     }
 
     private enum RackState { Off, Busy, Up }
 
-    private sealed class RackVisual(Node3D node, StandardMaterial3D? greybox = null)
+    private sealed class RackVisual((Node3D Node, StandardMaterial3D? Led) v, int? slot)
     {
-        public RackVisual((Node3D Node, StandardMaterial3D? Led) v) : this(v.Node, v.Led) { }
-        public Node3D Node { get; } = node;
-        public StandardMaterial3D? Greybox { get; } = greybox;
+        public Node3D Node { get; } = v.Node;
+        public StandardMaterial3D? Greybox { get; } = v.Led;
+        public int? Slot { get; } = slot;
         public RackState? State { get; set; }
+        public Node3D? Altar { get; set; }
     }
 
-    private (Node3D, StandardMaterial3D?) SpawnServer(Server server, int index)
+    private (Node3D, StandardMaterial3D?) SpawnServer(Server server)
     {
-        if (_shelf is not null && index < ShelfSlots.Length && Models.Spawn("servers/server_blechkiste_2000.glb") is { } model)
+        var slot = server.RackSlot ?? 0;
+        if (_shelf is not null && Models.Spawn("servers/server_blechkiste_2000.glb") is { } model)
         {
             model.Name = $"Server {server.Name}";
-            Models.Attach(_shelf, ShelfSlots[index], model);
+            Models.Attach(_shelf, ShelfSlotName(slot), model);
             return (model, null);
         }
-
-        // Greybox, falls Modelle fehlen oder das Regal voll ist.
-        var box = AddBox($"Server {server.Name}", new Vector3(0.45f, 0.18f, 0.4f), Vector3.Zero, new Color(0.2f, 0.2f, 0.22f));
-        box.Position = RackPos + new Vector3(index % 2 == 0 ? -0.24f : 0.24f, 0.35f + index / 2 * 0.45f, 0.3f);
+        var box = AddBox($"Server {server.Name}", new Vector3(0.3f, 0.18f, 0.4f), Vector3.Zero, new Color(0.2f, 0.2f, 0.22f));
+        box.Position = RackPos + new Vector3(-0.32f + slot % 3 * 0.32f, 0.12f + slot / 3 * 0.45f, 0.05f);
         var led = new StandardMaterial3D { EmissionEnabled = true };
         box.AddChild(new MeshInstance3D
         {
             Mesh = new BoxMesh { Size = new Vector3(0.03f, 0.03f, 0.01f) },
-            Position = new Vector3(0.17f, 0.04f, 0.205f),
+            Position = new Vector3(0.1f, 0.04f, 0.205f),
             MaterialOverride = led,
         });
         return (box, led);
     }
 
+    private Node3D SpawnServerModel(Server server) =>
+        (server.Chassis is not null ? Models.SpawnPart(server.Chassis) : null)
+        ?? new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.22f, 0.45f, 0.45f) }, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.4f, 0.42f, 0.45f) } };
+
+    private void UpdateFloorAndCarried()
+    {
+        foreach (var gone in _floorServers.Keys.Where(s => s.Location != ServerLocation.Floor || !_game.Servers.Contains(s)).ToList())
+        {
+            _floorServers[gone].QueueFree();
+            _floorServers.Remove(gone);
+        }
+        var index = 0;
+        foreach (var server in _game.Servers.Where(s => s.Location == ServerLocation.Floor))
+        {
+            if (!_floorServers.ContainsKey(server))
+            {
+                var body = AddSolid($"Boden {server.Name}", new Vector3(0.3f, 0.5f, 0.5f), RackPos + new Vector3(-1.4f + index * 0.45f, 0.25f, 1.1f), Colors.Gray, $"boden:{server.Name}", visible: false);
+                var model = SpawnServerModel(server);
+                body.AddChild(model);
+                model.Position = new Vector3(0, -0.25f, 0);
+                _floorServers[server] = body;
+            }
+            index++;
+        }
+
+        var carried = _game.CarriedServer;
+        if (carried != _shownCarried)
+        {
+            _shownCarried = carried;
+            _player.Hold(carried is null ? null : SpawnServerModel(carried));
+        }
+    }
+
     /// <summary>
     /// Auf der Werkbank liegt der Server, der gerade gebaut wird, offen mit allen eingebauten Teilen in ihren Slots.
-    /// Wird nur neu gebaut, wenn sich die Teile ändern.
+    /// Wird nur neu gebaut, wenn sich Teile oder Seitenteil ändern.
     /// </summary>
     private void UpdateWorkbenchModel()
     {
         if (_workbench is null) return;
-        var server = _game.Servers.FirstOrDefault(s => !s.IsComplete);
-        var signature = server is null ? "" : server.Name + ":" + string.Join(",", server.Parts.Select(p => p.Name));
+        var server = _game.WorkbenchServer;
+        var signature = server is null ? "" : server.Name + ":" + string.Join(",", server.Parts.Select(p => p.Name)) + ":" + server.SidePanelOn;
         if (signature == _workbenchSignature) return;
         _workbenchSignature = signature;
 
         _workbenchServer?.QueueFree();
         _workbenchServer = null;
+        _benchParts.Clear();
         if (server?.Chassis is null) return;
 
         var chassis = Models.SpawnPart(server.Chassis);
         if (chassis is null) return;
         Models.Attach(_workbench, "anchor_server", chassis);
         chassis.RotationDegrees = new Vector3(0, 90, 0); // offene Seite (−X) zum Spieler
-        if (Models.Find(chassis, "side_panel") is { } side) side.Visible = false; // beim Schrauben offen
+        if (Models.Find(chassis, "side_panel") is { } side) side.Visible = server.SidePanelOn;
         _workbenchServer = chassis;
+        _benchParts[server.Chassis] = chassis;
 
-        var board = server.Board is null ? null : Models.Attach(chassis, "slot_board", Models.SpawnPart(server.Board));
-        if (server.Psu is not null) Models.Attach(chassis, "slot_psu", Models.SpawnPart(server.Psu));
-        for (var i = 0; i < server.Drives.Count; i++) Models.Attach(chassis, $"bay_{i}", Models.SpawnPart(server.Drives[i]));
-        if (board is null) return;
-        for (var i = 0; i < server.Cpus.Count; i++) Models.Attach(board, $"slot_cpu_{i}", Models.SpawnPart(server.Cpus[i]));
-        for (var i = 0; i < server.RamModules.Count; i++) Models.Attach(board, $"slot_ram_{i}", Models.SpawnPart(server.RamModules[i]));
-        if (server.Nic is not null) Models.Attach(board, "slot_nic", Models.SpawnPart(server.Nic));
+        void Put(Node3D parent, string slot, Part part)
+        {
+            if (Models.Attach(parent, slot, Models.SpawnPart(part)) is { } model) _benchParts[part] = model;
+        }
+        if (server.Board is not null) Put(chassis, "slot_board", server.Board);
+        if (server.Psu is not null) Put(chassis, "slot_psu", server.Psu);
+        for (var i = 0; i < server.Drives.Count; i++) Put(chassis, $"bay_{i}", server.Drives[i]);
+        if (server.Board is null || !_benchParts.TryGetValue(server.Board, out var board)) return;
+        for (var i = 0; i < server.Cpus.Count; i++) Put(board, $"slot_cpu_{i}", server.Cpus[i]);
+        for (var i = 0; i < server.RamModules.Count; i++) Put(board, $"slot_ram_{i}", server.RamModules[i]);
+        if (server.Nic is not null) Put(board, "slot_nic", server.Nic);
     }
 
     // ---------- Kommandozeile (Screenshots für Tests) ----------
 
     private void HandleCommandLine()
     {
-        foreach (var arg in OS.GetCmdlineUserArgs())
+        var args = OS.GetCmdlineUserArgs();
+        foreach (var arg in args)
         {
             if (arg.StartsWith("--screenshot=")) _screenshotPath = arg["--screenshot=".Length..];
+            else if (arg.StartsWith("--frames=")) _framesUntilScreenshot = int.Parse(arg["--frames=".Length..]);
+            else if (arg == "--licht=aus") { SetLamp(false); SetWorkLamp(false); }
             else if (arg == "--demo") Demo();
             else if (arg == "--demo-bau") DemoHalfBuilt();
             else if (arg == "--demo-wachhund") DemoWatchdog();
+            else if (arg == "--demo-hitze") DemoHeat();
+            else if (arg == "--demo-schlaf") { _game.Tick(600); Sleep(SleepPlan.UntilMorning); }
         }
-        foreach (var arg in OS.GetCmdlineUserArgs())
+        foreach (var arg in args)
             if (arg.StartsWith("--open=")) Open(arg["--open=".Length..]);
             else if (arg == "--look=nah")
             {
-                // Nahansicht auf das Gehäuse auf der Werkbank (für Screenshots)
                 _player.Position = WorkbenchPos + new Vector3(0.9f, 0.05f, 0.9f);
                 _player.LookAtPoint(WorkbenchPos + new Vector3(0.5f, 1.1f, 0));
             }
@@ -442,15 +960,29 @@ public partial class Main : Node3D
             {
                 "werkbank" => WorkbenchPos + new Vector3(0, 0.9f, 0),
                 "regal" => RackPos + new Vector3(0, 0.6f, 0),
+                "tor" => new Vector3(0, 1.2f, 3f),
+                "schlafplatz" => MatPos,
                 _ => _adminPcPos,
             });
+        // Desktop-Apps erst nach dem Hinsetzen öffnen
+        var apps = args.Where(a => a.StartsWith("--app=")).Select(a => a["--app=".Length..]).ToList();
+        var url = args.FirstOrDefault(a => a.StartsWith("--url="))?["--url=".Length..];
+        if (apps.Count > 0 || url is not null)
+            GetTree().CreateTimer(0.8).Timeout += () =>
+            {
+                foreach (var app in apps) _desktop.Open(app);
+                if (url is not null && (_desktop.Open("surfbrett")?.Content is BrowserApp browser)) browser.Navigate(url);
+            };
     }
 
-    /// <summary>Halb gebauter Server auf der Werkbank (Gehäuse, Board, CPU, RAM, Netzteil, noch keine Platte) für Screenshots.</summary>
+    /// <summary>Halb gebauter Server auf der Werkbank (Gehäuse offen, Board, CPU, RAM, Netzteil, noch keine Platte) für Screenshots.</summary>
     private void DemoHalfBuilt()
     {
-        var server = _game.AddServer("kiste1");
-        foreach (var part in _game.Inventory.Where(p => p is not Sim.Parts.Drive).ToList()) _game.InstallPart(server, part);
+        var server = _game.StartServerOnWorkbench("kiste1").Value!;
+        var chassis = _game.Inventory.OfType<Chassis>().First();
+        _game.InstallPart(server, chassis, handsOn: true);
+        foreach (var step in new[] { Assembly.PanelScrew + 1, Assembly.PanelScrew + 2, Assembly.Panel }) _game.ToggleStep(server, chassis, step, undo: true);
+        foreach (var part in _game.Inventory.Where(p => p is not Drive).OrderBy(p => p is Motherboard ? 0 : 1).ToList()) _game.InstallPart(server, part, handsOn: true);
     }
 
     /// <summary>Spielt den M1-Ablauf im Schnelldurchlauf durch, damit Screenshots etwas zeigen.</summary>
@@ -458,15 +990,15 @@ public partial class Main : Node3D
     {
         var server = _game.AddServer("kiste1");
         foreach (var part in _game.Inventory.ToList()) _game.InstallPart(server, part);
-        server.PowerOn();
+        _game.PowerOn(server);
         _game.Terminal.Execute("ssh kiste1");
         _game.Terminal.Execute("install-os --raid1");
-        _game.Update(Sim.Tuning.InstallOsSeconds);
+        _game.Update(Tuning.InstallOsSeconds);
         _game.Terminal.Execute("df -h");
         _game.Terminal.Execute("smartctl -a /dev/sda");
         var contract = _game.AcceptInquiry(_game.Inquiries.First());
         _game.Provision(contract, server);
-        _game.Update(Sim.Tuning.RealSecondsPerDay * 1.4); // Tag 2, 08:00 ist vorbei: neue Anfragen im Postfach
+        _game.Update(Tuning.RealSecondsPerDay * 1.4); // Tag 2, 08:00 ist vorbei: neue Anfragen im Postfach
         _game.Terminal.Execute("top");
     }
 
@@ -475,9 +1007,22 @@ public partial class Main : Node3D
     {
         Demo();
         _game.Terminal.Execute("apt install node-exporter");
-        _game.Update(Sim.Tuning.AptInstallSeconds + 1);
+        _game.Update(Tuning.AptInstallSeconds + 1);
         _game.FindServer("kiste1")!.Drives[1].ConditionPercent = 0;
-        _game.Update(Sim.Tuning.RealSecondsPerDay);
+        _game.Update(Tuning.RealSecondsPerDay);
         _game.Terminal.Execute("mdadm --detail /dev/md0");
+    }
+
+    /// <summary>Demo für Strom und Wärme: viele Server, warme Garage, Verlauf im Wachhund.</summary>
+    private void DemoHeat()
+    {
+        DemoWatchdog();
+        for (var i = 2; i <= 8; i++)
+        {
+            var s = _game.AddServer($"kiste{i}");
+            foreach (var part in Catalog.StarterKit()) s.TryInstall(part);
+            if (_game.TotalWatts + s.LoadWatts < Tuning.FuseLimitWatts) _game.PowerOn(s);
+        }
+        _game.Update(Tuning.RealSecondsPerDay);
     }
 }
