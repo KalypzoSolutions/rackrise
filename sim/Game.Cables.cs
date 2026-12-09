@@ -168,8 +168,8 @@ public sealed partial class Game
     {
         foreach (var s in _servers)
         {
-            if (s.PowerPlugged && s.PowerPort is null) s.PowerPort = FreePorts(true).FirstOrDefault(p => p.DeviceId != WallId);
-            if (s.NetworkPlugged && s.NetworkPort is null) s.NetworkPort = FreePorts(false).FirstOrDefault();
+            if (s.PowerPlugged && s.PowerPort is null) s.PowerPort = FreePorts(true).Where(p => p.DeviceId != WallId).OrderByDescending(p => DeviceById(p.DeviceId)!.Live).FirstOrDefault();
+            if (s.NetworkPlugged && s.NetworkPort is null) s.NetworkPort = FreePorts(false).OrderByDescending(p => DeviceById(p.DeviceId)!.Live).FirstOrDefault();
         }
         RefreshLinks();
     }

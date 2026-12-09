@@ -271,8 +271,10 @@ public sealed class Server(string name)
         if (IsPoweredOn) return ActionResult.Fail("Der Server läuft schon.");
         if (!IsComplete)
             return ActionResult.Fail("Es fehlt noch etwas: Gehäuse, Board, CPU, RAM, Platte und Netzteil sind Pflicht.");
-        if (!PowerConnected)
+        if (!PowerPlugged)
             return ActionResult.Fail("Kein Strom am Server. Erst das Stromkabel in die Steckdosenleiste stecken.");
+        if (!PowerConnected)
+            return ActionResult.Fail("Das Kabel steckt, aber die Leiste hat selbst keinen Strom. Ihr Kabel muss in die Wand oder in eine Leiste mit Strom.");
         // Fehlerbilder beim Einschalten (Regel 10): erst der Knopf, dann der Strom.
         if (!IsDone(Board!, Assembly.Frontpanel))
             return ActionResult.Fail("Du drückst den Einschaltknopf. Nichts. Gar nichts. Nicht mal ein Klicken.");

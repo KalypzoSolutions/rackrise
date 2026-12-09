@@ -94,6 +94,11 @@ public partial class Main
     private void TakeCable(Server server, bool power)
     {
         ClosePanel();
+        if (_game.CarriedServer is not null || _game.CarriedDevice is not null)
+        {
+            _hud.Notify("Hände voll. Erst abstellen, dann Kabel.");
+            return;
+        }
         _hand = new CableHand(server, null, power);
         _player.PlayArms("grab");
         _hud.Notify(power
@@ -104,6 +109,11 @@ public partial class Main
     private void TakeDeviceCable(GarageDevice device)
     {
         ClosePanel();
+        if (_game.CarriedServer is not null || _game.CarriedDevice is not null)
+        {
+            _hud.Notify("Hände voll. Erst abstellen, dann Kabel.");
+            return;
+        }
         _hand = new CableHand(null, device, device.Kind == DeviceKind.PowerStrip);
         _player.PlayArms("grab");
         _hud.Notify(device.Kind == DeviceKind.PowerStrip
