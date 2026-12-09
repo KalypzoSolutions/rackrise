@@ -13,7 +13,7 @@ Diese Liste sammelt alle Icons und Menüs, die das Spiel für die Phasen 1–20 
 | Stil | Comic wie die Modelle (D-008): dicke dunkle Umrisslinie (4 px bei 64 px, Farbe `Ui.Ink`), flache Füllung aus der Theme-Palette (`Ui.Yellow`, `Ui.Blue`, `Ui.Orange` …), leicht schief und rund, keine Verläufe, keine Schrift im Icon |
 | Zustände | Icons sind einfarbig gefüllt; Hover, gedrückt, deaktiviert und Alarm färbt das Spiel per `Modulate` bzw. Theme, nicht per eigener Datei |
 | Marken | Nur fiktive Logos (D-003); keine echten Betriebssystem-, Browser- oder Firmenlogos, auch nicht angelehnt |
-| Einbau | `Ui.Icon(name, größe)` in `game/scripts/Ui.cs` liest das SVG zur Laufzeit und rastert es doppelt so groß wie angezeigt (scharf bei jeder UI-Skalierung); dazu `Ui.IconRect`, `Ui.IconLabel` und `Ui.Button(…, icon:)`. Der Icon-Ordner hat eine `.gdignore`, Godot legt also keine `.import`-Dateien an. Fehlt eine Datei, zeigt der Knopf nur Text und Godot warnt. Beim ersten Export `assets/ui/icons/*` als Include-Filter eintragen. |
+| Einbau | `Ui.Icon(name, größe)` in `game/scripts/Ui.cs` liest das SVG zur Laufzeit und rastert es doppelt so groß wie angezeigt (scharf bei jeder UI-Skalierung); dazu `Ui.IconRect`, `Ui.IconLabel` und `Ui.Button(…, icon:)`. Der Icon-Ordner hat eine `.gdignore`, Godot legt also keine `.import`-Dateien an. Fehlt eine Datei, zeigt der Knopf nur Text und Godot warnt. Deshalb steht `assets/ui/icons/*` als Include-Filter in `game/export_presets.cfg`; die Release-Pipeline bricht ab, wenn die Icons im Export fehlen. |
 
 ## 2. Icon-Liste
 
