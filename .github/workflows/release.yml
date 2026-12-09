@@ -57,6 +57,8 @@ jobs:
           test -f build/linux/RackRise.x86_64
           # ohne diese Ordner fehlt der C#-Code und das Spiel startet nicht
           ls -d build/windows/data_RackRise_* build/linux/data_RackRise_*
+          # Ui.Icon liest die SVGs roh (importer="keep"); fehlen sie, hat das Spiel keine Icons
+          n=$(grep -ao "<svg" build/windows/RackRise.exe | wc -l); echo "SVG-Icons im Export: $n"; test "$n" -gt 0
           test -f build/macos/RackRise.zip
           v="${GITHUB_REF_NAME//\//-}"
           (cd build/windows && zip -qr "../../dist/RackRise-$v-windows.zip" .)
@@ -66,7 +68,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: RackRise-${{ github.ref_name }}
+          name: RackRise-${{ github.run_number }}
           path: dist/*
 
       - name: GitHub-Release anlegen

@@ -254,7 +254,7 @@ public static class Ui
     /// Icon aus docs/UI-ICONS.md (game/assets/ui/icons/&lt;name&gt;.svg), doppelt so groß gerastert wie angezeigt,
     /// damit es auch bei hochskalierter Oberfläche scharf bleibt. Fehlt die Datei, null (Knopf zeigt dann nur Text).
     /// </summary>
-    // shortcut: SVGs werden zur Laufzeit gelesen (Ordner hat .gdignore, keine .import-Dateien); beim ersten Export „assets/ui/icons/*“ als Include-Filter eintragen.
+    // SVGs werden zur Laufzeit gelesen; ihre .import-Dateien (importer="keep", von make_icons.py) packen sie unverändert in den Export.
     public static Texture2D? Icon(string name, int size = IconSize)
     {
         if (IconCache.TryGetValue((name, size), out var cached)) return cached;
