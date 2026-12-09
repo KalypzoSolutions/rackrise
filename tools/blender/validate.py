@@ -69,6 +69,13 @@ SPEC = {
                             {"fan_spin_loop", "led_disk_blink_loop"} |
                             {f"bay_door_{n}_{oc}" for n in range(4) for oc in ("open", "close")}, set()),
     "laptop": ("props", (0.34, 0.025, 0.24), 1500, set(), {"lid_open", "lid_close"}, set()),
+    # Lager-Ecke (MODELLE.md 4.8)
+    "storage_shelf": ("furniture", (1.2, 1.9, 0.55), 3000,
+                      {f"server_slot_{i}" for i in range(6)} | {f"box_slot_{i}" for i in range(4)}
+                      | {f"carton_slot_{i}" for i in range(3)}, set(), set()),
+    "moving_box": ("props", (0.36, 0.30, 0.45), 1500, {"label"}, set(), set()),
+    "parts_bin": ("props", (0.25, 0.18, 0.40), 1500, {"label"}, set(), set()),
+    "bed": ("furniture", (0.95, 0.75, 2.05), 3000, set(), set(), set()),
 }
 
 

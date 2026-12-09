@@ -69,6 +69,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             "findefix.gx" => ("Findefix", Findefix(query)),
             "bitbasar.gx" => ("Bitbasar", Bitbasar(path, query)),
             "blechbude.gx" => ("Blechbude", Blechbude(path)),
+            "packpferd.gx" => ("Packpferd", Packpferd(path)),
             "sparschwein.gx" => ("Sparschwein", Bank()),
             "nebenher.gx" => ("nebenher", SideJobs(path)),
             "nerdpedia.gx" => ("Nerdpedia", Nerdpedia(path)),
@@ -189,6 +190,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
     {
         yield return ("bitbasar.gx", "Bitbasar – Kleinanzeigen");
         yield return ("blechbude.gx", "Blechbude – Neuware & Werkzeug");
+        yield return ("packpferd.gx", "Packpferd – alles, übermorgen da");
         yield return ("sparschwein.gx", "Sparschwein Bank");
         yield return ("nebenher.gx", "nebenher – Jobbörse");
         yield return ("nerdpedia.gx", "Nerdpedia – Lexikon");
@@ -715,7 +717,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
     private void MyPurchases(VBoxContainer body)
     {
         body.AddChild(Ui.Title("Meine Käufe", 24));
-        body.AddChild(Ui.Label("Bitbasar und Blechbude zusammen. Zugestellte Pakete stehen als Karton vor dem Tor, die Teile liegen schon im Lager.", Ui.Muted));
+        body.AddChild(Ui.Label("Bitbasar, Blechbude und Packpferd zusammen. Zugestellte Pakete stehen als Karton vor dem Tor, die Teile liegen schon im Lager.", Ui.Muted));
         var now = game.Clock.TotalDays;
         var feedback = Feedback();
         body.AddChild(feedback);
@@ -738,7 +740,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         var head = new HBoxContainer();
         var title = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         title.AddChild(Ui.Title(p.Title, 20));
-        title.AddChild(Ui.Label($"{(p.Shop == Shop.Blechbude ? "Blechbude" : $"Bitbasar · {p.From}")}{(p.FromAuction ? " · Auktion" : "")} · {ShippingName(p.Shipping)}", Ui.Muted));
+        title.AddChild(Ui.Label($"{(p.Shop switch { Shop.Blechbude => "Blechbude", Shop.Packpferd => "Packpferd", _ => $"Bitbasar · {p.From}" })}{(p.FromAuction ? " · Auktion" : "")} · {ShippingName(p.Shipping)}", Ui.Muted));
         head.AddChild(title);
         head.AddChild(Ui.Title(Ui.Euro(p.ItemsEuro + p.ShippingEuro), 20));
         box.AddChild(head);
@@ -819,6 +821,49 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
                 () => { Show(feedback, game.BuyEquipment(o.Item), $"{o.Name} gehört jetzt dir."); browser.Rerender(); }, !owned && game.Wallet.CanBuy, owned ? "state/ok" : "web/cart"));
             body.AddChild(Ui.Card(Colors.White, box));
         }
+    }
+
+    // ---------- Packpferd (Gebrauchtmarkt Regel 14): alles zum Listenpreis, 1-Klick ----------
+
+    private Control Packpferd(string path)
+    {
+        var body = Body(new Color("fdf3e3"), Header("Packpferd", "Alles. Neu. Zum Listenpreis. Übermorgen da. Wiehern inklusive.", new Color("3b2a1e"), new Color("ffb347")));
+        var kinds = Sim.Game.PackpferdOffers.Select(e => e.Kind).Distinct().ToList();
+        var tabs = new HFlowContainer();
+        tabs.AddChild(Ui.Button("Meine Käufe", () => browser.Navigate("packpferd.gx/kaeufe"), icon: "web/cart"));
+        foreach (var kind in kinds)
+        {
+            var k = kind;
+            tabs.AddChild(Ui.Button(k, () => browser.Navigate("packpferd.gx/" + Uri.EscapeDataString(k)), path != Uri.EscapeDataString(k) && path != k));
+        }
+        body.AddChild(tabs);
+        body.AddChild(MoneyHint());
+        if (path == "kaeufe")
+        {
+            MyPurchases(body);
+            return body.GetParent().GetParent<Control>();
+        }
+        var shown = Uri.UnescapeDataString(path) is { Length: > 0 } wanted && kinds.Contains(wanted) ? wanted : kinds[0];
+        var feedback = Feedback();
+        body.AddChild(feedback);
+        body.AddChild(Ui.Label($"Versand: übermorgen 08:00, ab {Ui.Euro(Tuning.PackpferdFreeFromEuro)} gratis, sonst {Ui.Euro(Tuning.PackpferdStandardEuro)}. „Galopp“ morgen 08:00 für {Ui.Euro(Tuning.PackpferdGallopEuro)}. Billiger geht's auf bitbasar.gx, schneller bei der Blechbude.", Ui.Muted));
+        body.AddChild(Ui.Title(shown, 22));
+        foreach (var entry in Sim.Game.PackpferdOffers.Where(e => e.Kind == shown).OrderBy(Catalog.ListPrice))
+        {
+            var e = entry;
+            var row = new HBoxContainer();
+            var info = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            info.AddChild(Ui.Label(e.Name, wrap: false));
+            info.AddChild(Ui.Label($"{Catalog.Describe(e.Create(100))} · ★★★★☆ ({(e.Name.Length * 137) % 900 + 12} Bewertungen)", Ui.Muted, wrap: false));
+            row.AddChild(info);
+            row.AddChild(Ui.Title(Ui.Euro(Catalog.ListPrice(e)), 18));
+            var buttons = new VBoxContainer();
+            buttons.AddChild(Ui.Button("Jetzt kaufen mit 1-Klick", () => { Show(feedback, game.BuyPackpferd(e), $"Bestellt: {e.Name}. Kommt übermorgen."); Sfx.Play("ding", -14); }, game.Wallet.CanBuy, "web/cart"));
+            buttons.AddChild(Ui.Button("Galopp: morgen da", () => { Show(feedback, game.BuyPackpferd(e, gallop: true), $"Galopp! {e.Name} kommt morgen."); Sfx.Play("ding", -14); }, game.Wallet.CanBuy, "web/cart_add"));
+            row.AddChild(buttons);
+            body.AddChild(Ui.Card(Colors.White, row));
+        }
+        return body.GetParent().GetParent<Control>();
     }
 
     // ---------- Blechbude ----------

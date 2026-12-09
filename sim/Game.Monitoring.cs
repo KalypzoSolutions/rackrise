@@ -54,7 +54,7 @@ public sealed partial class Game
     /// <summary>Alarme prüfen (nach jedem Simulationsschritt). Ohne Monitoring gibt es keine Alarme (Regel 4).</summary>
     internal void CheckAlerts()
     {
-        foreach (var server in _servers.Where(IsMonitored))
+        foreach (var server in _servers.Where(s => IsMonitored(s) && s.Location != ServerLocation.Storage)) // eingelagert = bewusst aus
         {
             Raise($"down:{server.Name}", !server.IsUp && !server.IsBooting, server.Name, $"{server.Name} ist nicht erreichbar!", critical: true);
             Raise($"raid:{server.Name}", server.IsUp && server.IsDegraded, server.Name, $"{server.Name}: RAID 1 degraded, eine Platte fehlt oder ist kaputt.", critical: true);

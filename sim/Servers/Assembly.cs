@@ -95,7 +95,7 @@ public sealed record AssemblyIssue(Part Part, string Step)
 }
 
 /// <summary>Wo ein Server gerade ist (Regel 12). Floor = frei im Raum abgestellt (D-018), Ort siehe <see cref="Placement"/>.</summary>
-public enum ServerLocation { Rack, Workbench, Carried, Floor }
+public enum ServerLocation { Rack, Workbench, Carried, Floor, Storage }
 
 /// <summary>Freier Aufstellort in Garagen-Koordinaten (Meter, Y oben) und Drehung um die senkrechte Achse in Grad.</summary>
 public sealed record Placement(double X, double Y, double Z, double YawDegrees);

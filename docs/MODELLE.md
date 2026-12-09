@@ -488,6 +488,20 @@ Details und Zahlen: [Grafik & Umgebung](features/graphics/design.md).
 - [GEÄNDERT] **Port-LEDs der 19″-Geräte** sind kleine Quader (je `led_port_<n>` + `_glow`, auch bei 48 Ports einzeln statt einer Leuchtreihe); bei 48/32 Ports sind nur die Buchsen je Reihe ein Mesh (`ports_<rj45|sfp>_<start>_row_<r>`). Die Empties `port_<n>` gibt es für jeden Port.
 - [GEÄNDERT] **Turm 8** ist kein Turm-Gehäuse, sondern ein flaches Kästchen (Maße oben) mit vier langen Antennen als „Turm“.
 
+### 4.8 Lager-Ecke (Lager-Update)
+
+#### 34 · `storage_shelf` – Lagerregal
+- Verzinktes Steckregal mit schiefem Pappschild „LAGER“, 1,2 × 1,9 × 0,55 m, Pivot Mitte unten. Böden-Oberkanten 0,05 / 0,62 / 1,19 / 1,76. Anker `server_slot_0`–`5` (Böden 1–2, x −0,38/0/+0,38), `box_slot_0`–`3` (Boden 3, x −0,42/−0,14/+0,14/+0,42), `carton_slot_0`–`2` (Boden 4). *Stand: gebaut (`tools/blender/models/storage_shelf.py`, ca. 3 400 Dreiecke).*
+
+#### 35 · `moving_box` – Umzugskarton
+- Brauner Karton mit Grifflöchern und Klebeband, 0,36 × 0,30 × 0,45 m, Anker `label` vorne (Godot setzt ein Label3D mit Art und Anzahl). *Stand: gebaut (ca. 150 Dreiecke).*
+
+#### 36 · `parts_bin` – Kleinteilekiste
+- Blauer Sichtlagerkasten, 0,25 × 0,18 × 0,40 m, Anker `label` am Etikettenhalter. *Stand: gebaut (ca. 240 Dreiecke).*
+
+#### 37 · `bed` – Einzelbett
+- Holzrahmen, Matratze, zerknüllte Decke, Kissen, 0,95 × 0,75 × 2,05 m, Kopfende −Z. Steht in der Ecke links vorn (Schlafen Regel 1). *Stand: gebaut (ca. 2 700 Dreiecke).*
+
 ## 5. Abnahmekriterien (je Modell abhaken)
 
 **Für jedes Modell:**

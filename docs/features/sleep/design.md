@@ -5,7 +5,7 @@
 In der Garage steht ein Schlafplatz. Wer müde ist, legt sich hin und überspringt die Nacht, während die Server weiterlaufen. Das ist der freiwillige Gegenpart zum Einschlafen auf der Tastatur ([Kaffee & Energie](../coffee/design.md) Regel 4) und macht das Monitoring wertvoll: Was nachts kaputtgeht, merkt nur der Wachhund (D-012).
 
 ## Rules
-1. **Schlafplatz:** Zum Start liegen eine Isomatte und ein Schlafsack in der Garage (linke Wand, vorne). Im Bitbasar gibt es ein Feldbett, später in der Blechbude ein Klappsofa. Besseres Bett = mehr Energie pro Stunde.
+1. **Schlafplatz:** Zum Start steht ein altes Einzelbett in der Ecke links vorn (Modell `bed`). Im Bitbasar gibt es eine bessere Matratze, später in der Blechbude einen Matratzen-Topper; das Bett sieht gleich aus, nur die Werte steigen. Besseres Bett = mehr Energie pro Stunde.
 2. **Hinlegen:** Mit E am Schlafplatz öffnet sich eine Auswahl: „Bis morgen 07:00“, „Nickerchen (2 Std.)“ oder „Doch nicht“. Ist die Energie ≥ 80, kommt nur der Hinweis: „Du bist nicht müde. Du willst nur nicht arbeiten.“
 3. **Schlafen:** Das Bild blendet ab, die Spieluhr läuft im Zeitraffer, eine kleine Uhr zeigt die Zeit. Die Simulation rechnet dabei normal weiter: Aufträge, Verschleiß, Ausfälle, Lieferungen um 08:00, Kundenmails.
 4. **Energie:** Pro geschlafener Spielstunde steigt sie um den Wert des Betts (siehe Numbers), höchstens auf 100.
@@ -18,8 +18,8 @@ In der Garage steht ein Schlafplatz. Wer müde ist, legt sich hin und übersprin
 | Name | Value | Unit | What to watch in playtests |
 |---|---|---|---|
 | Energie Isomatte | +12 [ASSUMPTION] | pro Spielstunde | Reicht eine Nacht (8 h) nicht ganz für 100? Gewollt. |
-| Energie Feldbett | +18 [ASSUMPTION], 40 € | pro Spielstunde | |
-| Energie Klappsofa | +25 [ASSUMPTION], 120 € | pro Spielstunde | |
+| Energie Matratze | +18 [ASSUMPTION], 40 € | pro Spielstunde | |
+| Energie Topper | +25 [ASSUMPTION], 120 € | pro Spielstunde | |
 | Hinlegen erlaubt unter | 80 | Energie | |
 | Nachtfaktor Energie-Abbau | 2 | × | Nervt das oder macht es den Tag rund? |
 | Zeitraffer beim Schlafen | 1 Spielstunde pro 0,5 s [ASSUMPTION] | Echtzeit | Muss sich kurz anfühlen, Alarme aber noch sichtbar sein |

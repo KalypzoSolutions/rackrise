@@ -118,7 +118,7 @@ public sealed partial class Game
             server.RestoreAssembly(sd.Assembly);
             server.Location = sd.Location;
             // Ältere Stände kennen keine Plätze: dann bleibt der Platz aus AddServer.
-            server.RackSlot = sd.Location == ServerLocation.Rack ? sd.RackSlot ?? server.RackSlot : null;
+            server.RackSlot = sd.Location is ServerLocation.Rack or ServerLocation.Storage ? sd.RackSlot ?? server.RackSlot : null;
             server.Position = sd.Location == ServerLocation.Floor ? sd.Position : null;
             server.PowerConnected = sd.PowerConnected;
             server.NetworkConnected = sd.NetworkConnected;
