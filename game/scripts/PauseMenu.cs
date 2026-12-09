@@ -30,7 +30,41 @@ public partial class PauseMenu : Control
         _newGameButton = Ui.Button("Neues Spiel", OnNewGame);
         box.AddChild(_newGameButton);
         box.AddChild(Ui.Button("Speichern und beenden", _quit));
+        box.AddChild(new HSeparator());
+        box.AddChild(Ui.Title("Grafik", 18));
+        box.AddChild(Choice("Kantenglättung", GraphicsSettings.MsaaNames, GraphicsSettings.Msaa, i => GraphicsSettings.Msaa = i));
+        box.AddChild(Choice("Schatten", GraphicsSettings.ShadowNames, GraphicsSettings.Shadows, i => GraphicsSettings.Shadows = i));
+        var full = new CheckButton { Text = "Vollbild", ButtonPressed = GraphicsSettings.Fullscreen };
+        full.Toggled += on => Change(() => GraphicsSettings.Fullscreen = on);
+        box.AddChild(full);
+        box.AddChild(Ui.Button("Grafik niedrig (schwacher Rechner)", () =>
+        {
+            Change(GraphicsSettings.Low);
+            Ui.Clear(this);
+            _confirmNewGame = false; // Rückfrage für „Neues Spiel“ gilt nach dem Neuaufbau wieder
+            _Ready(); // Auswahl neu anzeigen
+        }));
         box.AddChild(Ui.Label("Das Spiel speichert auch automatisch alle 30 Sekunden.", Ui.Muted));
+    }
+
+    private void Change(Action set)
+    {
+        set();
+        GraphicsSettings.Apply(GetViewport());
+        GraphicsSettings.Save();
+    }
+
+    private Control Choice(string label, string[] names, int selected, Action<int> set)
+    {
+        var row = new HBoxContainer();
+        row.AddChild(Ui.Label(label, wrap: false));
+        row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        var options = new OptionButton();
+        foreach (var name in names) options.AddItem(name);
+        options.Selected = selected;
+        options.ItemSelected += i => Change(() => set((int)i));
+        row.AddChild(options);
+        return row;
     }
 
     private void OnNewGame()

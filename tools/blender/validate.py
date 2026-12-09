@@ -46,6 +46,11 @@ SPEC = {
     "netzflitzer_1g": ("parts", (0.020, 0.100, 0.125), 800, set(), PARTS_ANIMS, set()),
     "office_chair": ("furniture", (0.60, 1.00, 0.60), 2500, set(), {"spin", "sag"}, set()),
     "power_strip": ("props", None, 600, {"fx_spark"}, {"overload_shake"}, set()),
+    # Neue Modelle (D-022): Budget hier /3, weil unten mit BUDGET_FACTOR multipliziert wird.
+    "router": ("props", None, 1000, {"port_0", "port_3"}, set(), set()),
+    "switch_8": ("props", None, 1000, {"port_0", "port_7"}, set(), set()),
+    "player_body": ("player", None, 2700, {"eye", "grip_r"}, {"idle_loop", "walk_loop", "carry_loop", "sit_loop", "type_loop"}, set()),
+    "street_scene": ("garage", None, 20000, {"anchor_parcel", "anchor_sun", "bound_walk", "lights_night"}, set(), set()),
     "cable_power_1m": ("props", (1.0, 0.03, 0.25), 600, set(), set(), set()),
     "cable_pile": ("props", (0.50, 0.15, 0.40), 1500, set(), set(), set()),
     "coffee_machine": ("props", (0.22, 0.36, 0.28), 1500, {"anchor_cup", "fx_steam", "fx_smoke"},
@@ -128,6 +133,7 @@ def check_model(name, spec):
             if abs(a - b) > b * 0.05 + 1e-4:
                 errs.append(f"Maß {'XYZ'[i]} {a:.3f}≠{b}")
     tris = c.tri_count()
+    budget *= c.BUDGET_FACTOR  # D-022: höhere Auflösung
     if tris > budget:
         errs.append(f"Dreiecke {tris}>{budget}")
     if missing := (empties | states) - names:

@@ -501,7 +501,7 @@ def bake(name):
     assert _same(first, last if name.endswith("_loop") else first), name
     if not name.endswith("_loop"):
         assert _same(last, _snapshot()), f"{name} endet nicht in Ruhelage"
-    for fc in act.fcurves:
+    for fc in c.action_fcurves(act):
         for kp in fc.keyframe_points:
             kp.interpolation = "LINEAR"
     track = rig.animation_data.nla_tracks.new()
@@ -625,7 +625,7 @@ def main():
     assert _same(rest, _snapshot()), "IK-Ruhepose weicht ab"
 
     frames = {name: bake(name) for name in ANIMS}
-    c.check(NAME, size=(0.70, 0.40, 0.65), budget=6000)
+    c.check(NAME, size=(0.70, 0.40, 0.65), budget=6000 * c.BUDGET_FACTOR)
     out = c.export(NAME, "player")
     verify(out, frames)
 
