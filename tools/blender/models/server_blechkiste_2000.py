@@ -22,10 +22,6 @@ def build():
         c.box("psu_switch", (0.016, 0.022, 0.005), (0.06, 0.44, zb - 0.004), schw, body, rot=(12, 0, 0)),
         c.cylinder("fan_hole", 0.037, 0.002, (-0.045, 0.25, zb - 0.0005), schw, body, axis="z", segments=10),
     ])
-    # krummes gelbes Netzwerkkabel-Stück, 0,1 m, steckt in der Buchse der I/O-Blende
-    c.tube("net_cable", [(0.074, 0.285, -0.2340), (0.08, 0.27, -0.2395), (0.062, 0.24, -0.2390),
-                         (0.084, 0.21, -0.2395), (0.072, 0.19, -0.2390)], 0.004, material=c.mat("kaese"),
-           parent_obj=body, segments=6, smooth_steps=2)
     bk.feet(body, lift, R, seg=6)
     glows = bk.front_details(body, leds=("power", "disk", "error"), seg=12, rows=3)
     fan_0 = bk.fan(body, pos=(-0.045, 0.25, -0.2375), seg=10, ring_z=-0.238, ring_depth=0.012, plate=grau,
@@ -33,6 +29,7 @@ def build():
 
     c.empty("anchor_altar", (0, 0.47, 0.24), body)
     c.empty("fx_top", (0, 0.50, 0), body)
+    bk.jacks(body, zb)  # das echte LAN-Kabel steckt das Spiel hier ein (früher: festes gelbes Kabelstück)
 
     key = lambda a, t, **kw: bk.body_key(a, body, lift, t, **kw)
     led = glows["power"]

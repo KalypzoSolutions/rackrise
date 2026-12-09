@@ -131,11 +131,11 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [x] Rückseiten-Ansicht an jedem frei stehenden Server (Kamera schwenkt hinter den Server)
 - [x] Kabelende an der Hand: Kabel rollt sich beim Gehen ab, liegt als Kurve auf dem Boden (Rohr-Mesh entlang Stützpunkten, Comic-Wellen)
 - [x] Freie Plätze an Leiste, Wandsteckdose, Router, Switch leuchten auf; Einstecken, Abziehen; Geräte-Fenster für Leiste/Router/Switch
-- [ ] Kabel an Wände und Kabelkanäle clipsen, Kabelbinder (nur Optik); mehr Kalle-Kommentare *(einer für „Leiste in Leiste“ ist drin)*
+- [x] Kabel an Wände und Kabelkanäle clipsen, Kabelbinder (nur Optik); mehr Kalle-Kommentare *(Kabel in der Hand: E an Wand oder Decke clipst; teilen sich Kabel einen Clip, kommt ein Kabelbinder drum; Playtest offen)*
 - [x] Hochheben eines verkabelten Servers zieht die Kabel ab; Kabel verlieren nicht beim Laden
-- [ ] Kabel neu verlegen, ohne es erst abzuziehen; Kabel bleibt beim Abziehen am Server hängen
+- [x] Kabel neu verlegen, ohne es erst abzuziehen; Kabel bleibt beim Abziehen am Server hängen *(„Neu verlegen“ im Fenster; anderer Platz = umstecken)*
 - [x] Router und Switch (Modell 31, in Phase 18 gebaut)
-- [ ] Stecker, Clip, Kabelbinder (Modell 31) aus [MODELLE.md](MODELLE.md); Buchsen als Empties im Servermodell statt fester Lage
+- [x] Stecker, Clip, Kabelbinder (Modell 31) aus [MODELLE.md](MODELLE.md); Buchsen als Empties im Servermodell statt fester Lage *(`port_power`, `port_network` in Blechkiste und Schnellwechsler)*
 
 ### Phase 16: Einkauf wie im echten Netz ([Gebrauchtmarkt](features/used-market/design.md) Regeln 10–12, D-020, D-025)
 **Marktplatz (Sim, mit Tests)**

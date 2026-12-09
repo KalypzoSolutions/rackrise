@@ -253,6 +253,12 @@ def tray_interior(body, material):
     return parts
 
 
+def jacks(body, z=-0.24):
+    """Buchsen hinten als Empties (Zusammenbau Regel 13): Stecker kommen hier an, lokale +Z zeigt nach hinten aus dem Gehäuse."""
+    c.empty("port_power", (0.06, 0.375, z - 0.004), body, fwd=(0, 0, -1), size=0.02)
+    c.empty("port_network", (0.074, 0.285, z - 0.003), body, fwd=(0, 0, -1), size=0.02)
+
+
 def back_details(body, material, z=-0.24, closed=False):
     """Rückseite: 7 Slotblenden (Teilung 22 mm; offen bleibt der Platz der Netzwerkkarte frei),
     Rahmen am I/O-Ausschnitt, 4 Schrauben am Netzteil-Ausschnitt.

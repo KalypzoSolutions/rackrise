@@ -198,7 +198,7 @@ Board-Koordinaten: Platine liegt flach in der XZ-Ebene, Bauteile zeigen nach +Y.
 | 4 | `parts/gedaechtnisstuetze_4gb_ddr3.glb` | M1 | 0,133 × 0,034 × 0,008 | 600 | – | – |
 | 5 | `parts/drehscheibe_500.glb` | M1 | 0,102 × 0,026 × 0,147 | 800 | `state_ok`, `state_defekt` | `fx_smoke` |
 | 6 | `parts/volt_o_mat_300.glb` | M1 | 0,150 × 0,086 × 0,140 | 1 200 | – | `fx_smoke` |
-| 7 | `servers/server_blechkiste_2000.glb` | M1 | 0,22 × 0,50 × 0,48 | 1 500 | an/aus/Fehler über LEDs | `anchor_altar`, `fx_top` |
+| 7 | `servers/server_blechkiste_2000.glb` | M1 | 0,22 × 0,50 × 0,48 | 1 500 | an/aus/Fehler über LEDs | `anchor_altar`, `fx_top`, `port_power`, `port_network` |
 | 8 | `garage/garage_room.glb` | M1 | 6,0 × 2,6 × 6,0 innen | 6 000 | Tor zu/offen (Animation) | `anchor_workbench`, `anchor_shelf`, `anchor_chair`, `anchor_spawn`, `anchor_coffee_corner` |
 | 9 | `furniture/workbench.glb` | M1 | 1,8 × 0,9 × 0,7 | 3 000 | – | `anchor_server`, `anchor_monitor`, `anchor_keyboard`, `anchor_duck`, `anchor_mug`, `anchor_coffee`, `anchor_pc_tower`, `anchor_power_strip`, `cam_closeup` |
 | 10 | `furniture/heavy_shelf.glb` | M1 | 1,0 × 1,8 × 0,5 | 2 500 | – | `shelf_slot_0_0` … `shelf_slot_3_2` (12) |
@@ -217,7 +217,7 @@ Board-Koordinaten: Platine liegt flach in der XZ-Ebene, Bauteile zeigen nach +Y.
 | 23 | `props/flyer_stack.glb` | M2 | 0,15 × 0,05 × 0,21 | 400 | `state_voll`, `state_wenig` | – |
 | 24 | `props/pizza_box.glb` | M2 | 0,33 × 0,05 × 0,33 (zu) | 800 | Deckel zu/offen (Animation) | – |
 | 25 | `player/fp_arms.glb` | M2 | ca. 0,70 × 0,40 × 0,65 | 6 000 | – | `grip_r` |
-| 26 | `parts/schnellwechsler_hs4.glb` (Hot-Swap) | später | 0,22 × 0,50 × 0,48 `[ANNAHME]` | 3 000 | – | `slot_board`, `slot_psu`, `bay_0`–`bay_3`, `fx_top` |
+| 26 | `parts/schnellwechsler_hs4.glb` (Hot-Swap) | später | 0,22 × 0,50 × 0,48 `[ANNAHME]` | 3 000 | – | `slot_board`, `slot_psu`, `bay_0`–`bay_3`, `fx_top`, `port_power`, `port_network` |
 | 27 | `props/laptop.glb` (D-005) | später | 0,34 × 0,025 × 0,24 (zu) `[ANNAHME]` | 1 500 | Deckel zu/offen (Animation) | Mesh `screen` |
 
 Summe: **13 × M1, 12 × M2, 2 × später = 27 Modelle.**
@@ -288,7 +288,7 @@ Alle Einbauteile bekommen dieselben zwei Animationen. Bewegt wird immer `body`, 
 ### 4.2 Fertiger Server im Regal
 
 #### 7 · `server_blechkiste_2000` – zusammengebauter Server (M1)
-- **Aussehen:** Wie `blechkiste_2000`, aber **geschlossen und vereinfacht**: kein Innenleben, Seitenteil fest, gleiche Beule, gleiches Grinse-Gitter, gleicher Bierdeckel-Fuß. Front mit Power-Knopf und drei LEDs: `led_power` (grün), `led_disk` (orange), `led_error` (rot), je mit `_glow`. Hinten der Lüfter `fan_0`, das Netzteil-Ende und ein krummes gelbes Netzwerkkabel-Stück (`kaese`), 0,1 m. Steht in großer Zahl im Regal, deshalb sparsam.
+- **Aussehen:** Wie `blechkiste_2000`, aber **geschlossen und vereinfacht**: kein Innenleben, Seitenteil fest, gleiche Beule, gleiches Grinse-Gitter, gleicher Bierdeckel-Fuß. Front mit Power-Knopf und drei LEDs: `led_power` (grün), `led_disk` (orange), `led_error` (rot), je mit `_glow`. Hinten der Lüfter `fan_0`, das Netzteil-Ende und die I/O-Blende; die Buchsen sind Empties `port_power` (Kaltgerätebuchse) und `port_network` (Netzwerkbuchse), lokale +Z zeigt nach hinten raus. Das Kabel steckt das Spiel dort ein (früher: festes gelbes Kabelstück). Steht in großer Zahl im Regal, deshalb sparsam.
 - **Ein/aus/Fehler:** Das Spiel setzt Emission der LED-Materialien und skaliert `*_glow`. Aus: alle Glows 0. An: `led_power_glow` 1. Fehler: `led_error_glow` blinkt.
 - **Maße/Pivot:** 0,22 × 0,50 × 0,48 m, Pivot Mitte unten, Front +Z. `anchor_altar` an der Frontoberkante (0, 0,47, +0,24), `fx_top` oben mittig (0, 0,50, 0).
 - **Animationen:**
@@ -471,8 +471,8 @@ Details und Zahlen: [Grafik & Umgebung](features/graphics/design.md).
 - **Maße/Pivot:** 0,40 × 0,30 × 0,30 m, Pivot Mitte unten. Budget 1 500. *Stand: gebaut (`tools/blender/models/parcel_box.py`, ca. 450 Dreiecke).*
 
 #### 31 · Kabel-Bauteile für verlegte Kabel (D-019)
-- `props/cable_plug_power.glb` (Kaltgerätestecker und Schuko-Stecker), `props/cable_plug_lan.glb` (RJ45 mit Knickschutz), `props/cable_clip.glb` (Wandclip), `props/cable_tie.glb` (Kabelbinder). Je ≤ 1 500 Dreiecke. Das Kabel selbst baut das Spiel als Rohr entlang einer Kurve; Materialien `mat_plastik_schwarz` (Strom) und `mat_kabel_blau` (LAN, neue Palettenfarbe `#3E7CCF` `[ANNAHME]`).
-- `props/switch_8.glb` (8-Port-Switch mit `port_<n>` und LED `led_port_<n>` mit `_glow`) und `props/router.glb` (4 Ports wie oben, 2 Antennen). Je ≤ 3 000 Dreiecke. *Stand: Router und Switch gebaut (je ca. 1 500 Dreiecke), die Kabel-Teile noch nicht (Phase 15).*
+- `props/cable_plug_power.glb` (Kaltgerätestecker und Schuko-Stecker), `props/cable_plug_lan.glb` (RJ45 mit Knickschutz), `props/cable_clip.glb` (Wandclip), `props/cable_tie.glb` (Kabelbinder). Je ≤ 1 500 Dreiecke. Pivots: Stecker an der Steckfläche, Stecker zeigt nach −Z, Kabel kommt bei +Z heraus; `cable_plug_power` hat die Zustände `state_kaltgeraet` (Server-Ende) und `state_schuko` (Leiste/Wand). Clip: Rückseite auf der Wand, +Z von der Wand weg, Kabel entlang X bei z = 0,0075. Kabelbinder: Ringmitte, Ring um die X-Achse. Das Kabel selbst baut das Spiel als Rohr entlang einer Kurve; Materialien `mat_plastik_schwarz` (Strom) und `mat_kabel_blau` (LAN, neue Palettenfarbe `#3E7CCF` `[ANNAHME]`).
+- `props/switch_8.glb` (8-Port-Switch mit `port_<n>` und LED `led_port_<n>` mit `_glow`) und `props/router.glb` (4 Ports wie oben, 2 Antennen). Je ≤ 3 000 Dreiecke. *Stand: Router und Switch gebaut (je ca. 1 500 Dreiecke); Stecker, Clip und Kabelbinder gebaut (Phase 15, je ≤ 800 Dreiecke).*
 
 #### 33 · Netzwerkgeräte (D-029)
 - **Aussehen:** je Modell aus dem [Hardware-Katalog](features/hardware-catalog/design.md) „Netzwerkgeräte“ ein eigenes Modell, Comic-Look, Hersteller an Farbe erkennbar: Funkloch weiß-orange mit nutzlosen Antennen, Weichensteller dunkelblau, Knotenpunkt anthrazit mit gelben Griffen. Ports als Reihe mit `port_<n>` und LED `led_port_<n>` (+ `_glow`) wie `switch_8`; Power-LED `led_power`. 19″-Geräte: 0,44 × 0,044 × 0,30 m mit Rack-Ohren, Lüftungsgittern und Typenschild.
