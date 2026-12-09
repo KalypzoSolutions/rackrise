@@ -28,4 +28,4 @@ Der Desktop (`GaragixDesktop`) lebt im Stehen in einem `SubViewport` (1920 × 10
 
 ## History
 - 2026-12-09: gebaut.
-- 2026-12-09: Phase 17 (D-021, D-027): volle Auflösung, Windows-artige Taskleiste, Startmenü, Raster, Menüs, Andocken; neue Apps.
+- 2026-12-09: Phase 17 (D-021, D-028): volle Auflösung, Windows-artige Taskleiste, Startmenü, Raster, Menüs, Andocken; neue Apps.

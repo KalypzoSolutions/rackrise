@@ -34,7 +34,7 @@ Am Admin-PC öffnet sich „Garagix Desktop“: ein eigener, hübscher Desktop i
    - **Weniger Klicks:** Benachrichtigungen haben Aktions-Knöpfe („Annehmen“, „Zum Server“, „Ansehen“); Doppelklick auf einen Server in Serverliste oder Wachhund öffnet direkt eine Konsole mit `ssh` darauf.
    - **Taskleiste:** größere Symbole mit Vorschau beim Darüberfahren, Infobereich mit Geld, Energie und Spieluhr.
    - Was am jetzigen Desktop konkret stört, wird im nächsten eigenen Durchspielen gesammelt und hier ergänzt (Open questions).
-8. **Wie ein gewohnter PC** (D-027). Bedienung und Aufbau wie bei Windows, Aussehen im eigenen Comic-Stil:
+8. **Wie ein gewohnter PC** (D-028). Bedienung und Aufbau wie bei Windows, Aussehen im eigenen Comic-Stil:
    - **Taskleiste unten:** Startknopf (Logo), Suchfeld (öffnet das Startmenü), je App ein Symbol: angeheftet (Dateien, Surfbrett, Konsole, Briefkasten, Wachhund) oder offen. Strich darunter = läuft, langer gelber Strich = aktives Fenster. Klick öffnet, holt nach vorn oder minimiert; mehrere Fenster einer App reihum. Rechtsklick: Fensterliste, „Neues Fenster“, „Fenster schließen“. Rechts Geld, Watt, Netz, Lautstärke (Klick: Regler), Uhr mit Tag (Klick: Kalender), ganz rechts der Streifen „Desktop anzeigen“.
    - **Startmenü:** Suchfeld oben (Apps, Webseiten, Server; Enter startet den ersten Treffer, sonst Findefix), darunter alle Apps als Kacheln, unten Benutzer „admin“, „Aufstehen“ und Ein/Aus-Menü (Spiel, Aufstehen, Herunterfahren). Die Super-Taste öffnet es beim Loslassen.
    - **Desktop:** Symbole spaltenweise im Raster (Papierkorb, Dateien, Übersicht · Konsole, Serverliste, Wachhund · Briefkasten, Quassel · Surfbrett, Einkaufen). Klick wählt aus, Doppelklick oder Enter öffnet. Rechtsklick ins Leere: Aktualisieren, Anzeigeeinstellungen, Hintergrund ändern, Übersicht, Konsole.
@@ -70,4 +70,4 @@ Am Admin-PC öffnet sich „Garagix Desktop“: ein eigener, hübscher Desktop i
 - 2026-12-09: Vollbild wie ein echter PC (Regel 0, D-013); Browser statt einzelner Apps für Markt, Bank, Jobbörse (D-014).
 - 2026-12-09: gebaut (Simulation mit Tests, Godot-Client); Playtest offen.
 - 2026-12-09: Überarbeitung entworfen (Regel 7, D-021): volle Auflösung, Übersicht, aufgeräumtes Layout, weniger Klicks.
-- 2026-12-09: Regel 7 umgesetzt (Phase 17) und Regel 8 ergänzt (D-027): Bedienung wie ein gewohnter Windows-PC, Apps Dateien, Editor, Rechner, Task-Manager; Spielstand Version 9 (eigene Dokumente).
+- 2026-12-09: Regel 7 umgesetzt (Phase 17) und Regel 8 ergänzt (D-028): Bedienung wie ein gewohnter Windows-PC, Apps Dateien, Editor, Rechner, Task-Manager; Spielstand Version 9 (eigene Dokumente).
