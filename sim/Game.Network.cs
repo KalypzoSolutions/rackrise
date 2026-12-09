@@ -14,7 +14,7 @@ public sealed partial class Game
     public IEnumerable<GarageDevice> NetworkDevices => _devices.Where(d => d.Hardware is not null);
 
     /// <summary>Verbrauch aller heilen Netzwerkgeräte (sie hängen ohne eigenen Schalter immer am Strom).</summary>
-    public int NetworkWatts => NetworkDevices.Where(d => !d.IsBroken).Sum(d => d.Model!.Watts);
+    public int NetworkWatts => NetworkDevices.Where(d => !d.IsBroken && !d.Unpowered).Sum(d => d.Model!.Watts);
 
     /// <summary>Lärm-Pegel: laute und sehr laute Geräte, die laufen (Abschnitt 8 Regel 4, Abschnitt 10).</summary>
     public int NoiseLevel => FuseTripped ? 0 : NetworkDevices.Count(d => !d.IsBroken && d.Model!.IsLoud);

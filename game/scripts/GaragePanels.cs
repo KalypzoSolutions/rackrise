@@ -173,17 +173,24 @@ public partial class FusePanel(Sim.Game game) : GarageDialog("Sicherungskasten",
         Content.AddChild(Ui.Label($"Verbrauch: {watts} W von {Tuning.FuseLimitWatts} W"));
         Content.AddChild(Ui.Bar((double)watts / Tuning.FuseLimitWatts, watts > Tuning.FuseLimitWatts * Tuning.PowerAlertPercent / 100 ? Ui.Red : Ui.Green, 400));
         Content.AddChild(Ui.Label($"Raum {game.RoomCelsius:0.0} °C · Ziel {game.TargetCelsius:0.0} °C · Sicherung schon {game.FuseTrips}× geflogen", Ui.Muted));
-        if (game.FuseTripped)
+        Content.AddChild(Ui.Label($"Stromzähler: {game.MeterKwh:0000.0} kWh", wrap: false));
+        if (game.FuseTripped) Content.AddChild(Ui.Label("Der Hauptschalter ist unten. Alles ist aus.", Ui.Red));
+        else Content.AddChild(Ui.Label("Alles oben. Alles gut. Noch.", Ui.Green));
+        // Sicherungen einzeln rein und raus (power-heat Regel 8)
+        var grid = new GridContainer { Columns = 2 };
+        grid.AddThemeConstantOverride("h_separation", 16);
+        foreach (var b in Enum.GetValues<Breaker>())
         {
-            Content.AddChild(Ui.Label("Der Hebel ist unten. Alles ist aus.", Ui.Red));
-            Content.AddChild(Ui.Button("Hebel hochdrücken", () =>
+            var on = game.IsBreakerOn(b);
+            grid.AddChild(Ui.Label(Sim.Game.BreakerName(b), on ? Ui.Ink : Ui.Red, wrap: false));
+            grid.AddChild(Ui.Button(on ? "Rausmachen" : "Rein (Hebel hoch)", () =>
             {
-                var r = game.ResetFuse();
+                var r = game.SetBreaker(b, !on);
                 if (r.Ok) Sfx.Play("klack", -4);
-                Say(r, "Klack. Licht ist wieder da. Server einzeln wieder einschalten, sonst fliegt sie gleich wieder.");
-            }));
+                Say(r, b == Breaker.Main && !on ? "Klack. Licht ist wieder da. Server einzeln wieder einschalten, sonst fliegt sie gleich wieder." : r.Reason ?? "Klack.");
+            }, b == Breaker.Main || !game.FuseTripped));
         }
-        else Content.AddChild(Ui.Label("Der Hebel ist oben. Alles gut. Noch.", Ui.Green));
+        Content.AddChild(grid);
         var climate = new HFlowContainer();
         climate.AddChild(Ui.Button(game.DoorOpen ? "Tor schließen" : "Tor öffnen", () => game.SetDoor(!game.DoorOpen), icon: "device/garage_door"));
         if (game.OwnsFan) climate.AddChild(Ui.Button(game.FanOn ? "Ventilator aus" : "Ventilator an", () => Say(game.SetFan(!game.FanOn), "Ok."), icon: "device/fan"));

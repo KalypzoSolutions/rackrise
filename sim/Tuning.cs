@@ -264,6 +264,19 @@ public static class Tuning
 
     // docs/features/server-assembly/design.md Regel 16 (Lagerregal) und docs/features/used-market/design.md Regel 14 (Packpferd)
     public const int StorageServerSlots = 6;
+
+    /// <summary>Zählerstand bei Spielbeginn (power-heat Regel 9): der Vormieter hat schon ordentlich verbraucht.</summary>
+    public const double MeterStartKwh = 4711.0;
+
+    // docs/features/bank/design.md (D-031)
+    public const decimal LoanInterestPerWeek = 0.03m, LoanStepEuro = 50m, LoanLateFeeEuro = 10m, OverdraftInterestPerDay = 0.005m;
+    public const int MaxLoans = 2, LoanBlockAfterMisses = 3, DailyStatementsKept = 7;
+    public static readonly int[] LoanWeeks = [1, 2, 4];
+    public static decimal CreditLimit(int reputation) => reputation >= 60 ? 6000m : reputation >= 30 ? 2000m : 500m;
+
+    // docs/features/customers/design.md Regeln 16–17 (D-031)
+    public const double MigrationBaseMinutes = 30, MigrationMinutesPer10Gb = 1;
+    public const int ReputationLossPlayerCancel = 10;
     public const decimal PackpferdStandardEuro = 3.99m, PackpferdFreeFromEuro = 39m, PackpferdGallopEuro = 6.99m;
     public const int PackpferdStandardDays = 2, PackpferdGallopDays = 1;
 }

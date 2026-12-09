@@ -172,16 +172,17 @@ public partial class Main : Node3D
         UpdateCables();
         UpdateWorkbenchModel();
         UpdateProps();
+        UpdateMeter(delta);
         UpdateOutdoors();
         if (_flickerLeft > 0)
         {
             _flickerLeft -= (float)delta;
             ShowLamp(_flickerLeft <= 0 || FlickerPattern[Mathf.Clamp((int)((FlickerSeconds - _flickerLeft) * 10), 0, FlickerPattern.Length - 1)] == '1');
         }
-        if (_powerShown == _game.FuseTripped)
+        if (_powerShown != _game.CircuitLive(Breaker.Light))
         {
-            // Sicherung raus: Licht aus; wieder drin: Licht wie geschaltet.
-            _powerShown = !_game.FuseTripped;
+            // Sicherung raus (Hauptschalter oder „Licht“): Licht aus; wieder drin: Licht wie geschaltet.
+            _powerShown = _game.CircuitLive(Breaker.Light);
             ShowLamp(_lampOn && _powerShown);
             _workLamp.Visible = _workLampOn && _powerShown;
         }
@@ -662,6 +663,7 @@ public partial class Main : Node3D
         AddSolid("Schlafplatz", new Vector3(0.95f, 0.5f, 2.05f), BedPos + new Vector3(0, 0.25f, 0), new Color(0.25f, 0.55f, 0.75f), "schlafplatz", visible: bed is null);
 
         BuildStorage();
+        BuildMeter();
 
         // Flyer-Stapel neben dem Tor
         _flyers = Models.Spawn("props/flyer_stack.glb");
@@ -787,7 +789,7 @@ public partial class Main : Node3D
 
     private void ShowLamp(bool lit)
     {
-        lit &= !_game?.FuseTripped ?? true;
+        lit &= _game?.CircuitLive(Breaker.Light) ?? true;
         _lamp.Visible = lit;
         if (_room is not null) Models.SetGlow(_room, "lamp", lit);
     }
@@ -1276,6 +1278,7 @@ public partial class Main : Node3D
                 "tor" => new Vector3(0, 1.2f, 3f),
                 "schlafplatz" => BedPos,
                 "lager" => StoragePos + new Vector3(0, 1.0f, 0),
+                "ecke" => new Vector3(-2.9f, 1.3f, -2.9f), // hintere linke Ecke (Lichtfehler-Kontrolle)
                 _ => _adminPcPos,
             });
         // Desktop-Apps erst nach dem Hinsetzen öffnen
@@ -1312,7 +1315,7 @@ public partial class Main : Node3D
             _game.StoreServer(server);
         }
         _player.Position = StoragePos + new Vector3(-2.2f, 0.05f, 0);
-        _player.LookAtPoint(StoragePos + new Vector3(0, 1.0f, 0));
+        _player.LookAtPoint(StoragePos + new Vector3(0, 1.6f, 0));
     }
 
     /// <summary>UX-Update: halb gebauter Server von der Werkbank geholt und offen auf den Boden gestellt.</summary>

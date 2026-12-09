@@ -19,6 +19,7 @@ public sealed partial class Game
     {
         Wallet = new Wallet(startCash) { Today = () => Clock.Day };
         Random = random ?? GameRandom.FromTime();
+        Clock.DayEnded += BillDay;
         Clock.WeekEnded += BillWeek;
         Terminal = new Terminal(this);
         AlertRaised += OnAlertWhileSleeping;
@@ -323,9 +324,9 @@ public sealed partial class Game
         // Auch Aufträge, die diese Woche geendet haben, zahlen ihren Anteil.
         foreach (var contract in _contracts.Where(c => c.ActiveSecondsThisWeek > 0))
         {
+            // Bezahlt wird täglich (BillDay); hier nur SLA, Ruf und Gutschrift (Kunden Regeln 5–6).
             var price = contract.WeeklyPriceEuro * (decimal)(contract.ActiveSecondsThisWeek / weekSeconds);
             var availability = contract.UpSecondsThisWeek / contract.ActiveSecondsThisWeek * 100;
-            income += price;
 
             if (availability >= contract.Product.SlaPercent)
             {
@@ -350,12 +351,12 @@ public sealed partial class Game
 
         var repChange = Math.Min(repGain, Tuning.MaxReputationGainPerWeek) - repLoss;
         var electricity = decimal.Round(_electricityThisWeek, 2);
-        income = decimal.Round(income, 2);
+        income = _incomeThisWeek;
         credits = decimal.Round(credits, 2);
         _electricityThisWeek = 0;
+        _incomeThisWeek = 0;
 
-        if (income - credits > 0) Wallet.Earn(income - credits, $"Kunden Woche {week}" + (credits > 0 ? $" (abzgl. {credits:0.00} € Gutschrift)" : ""));
-        Wallet.Charge(electricity, $"Stadtwerke: Strom Woche {week}");
+        if (credits > 0) Wallet.Charge(credits, $"SLA-Gutschriften Woche {week}");
         Reputation.Change(repChange);
 
         LastStatement = new WeeklyStatement(week, income, credits, electricity, repChange, cancelled);

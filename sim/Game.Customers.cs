@@ -113,6 +113,7 @@ public sealed partial class Game
         if (termEnds && !renewed) counted = Math.Max(0, untilEnd);
 
         contract.ActiveSecondsThisWeek += counted;
+        contract.ActiveSecondsToday += counted;
         SimulateReachability(contract, counted);
         if (IsOnline(contract))
         {
@@ -148,7 +149,7 @@ public sealed partial class Game
         }
     }
 
-    private bool RollRenewal(Contract contract) =>
+    private bool RollRenewal(Contract contract) => !contract.NoRenewal &&
         Random.Chance(contract.SlaMissedThisTerm ? Tuning.RenewalChanceAfterSlaMiss : Tuning.RenewalChanceClean);
 
     private void AddMail(string from, string subject, string body)

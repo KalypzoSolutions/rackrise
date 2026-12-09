@@ -49,6 +49,19 @@ public partial class Main
         if (room is not null)
             foreach (var mesh in room.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
                 mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
+        // Dünne Wände (10 cm) lassen flache Morgensonne in die hintere linke Ecke lecken: dicke, unsichtbare Schattenwerfer außen
+        // an linker und hinterer Wand und auf dem Dach (rechte Wand mit Fenster und Torseite bleiben offen).
+        foreach (var (size, center) in new[]
+                 {
+                     (new Vector3(0.6f, 3.2f, 6.8f), new Vector3(-3.35f, 1.5f, -0.1f)),
+                     (new Vector3(7.2f, 3.2f, 0.6f), new Vector3(0, 1.5f, -3.4f)),
+                     (new Vector3(7.2f, 0.4f, 6.8f), new Vector3(0, 2.95f, -0.1f)),
+                 })
+            AddChild(new MeshInstance3D
+            {
+                Name = "Schattenwand", Mesh = new BoxMesh { Size = size }, Position = center,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly,
+            });
 
         _sun = new DirectionalLight3D
         {

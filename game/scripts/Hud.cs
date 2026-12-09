@@ -28,6 +28,7 @@ public partial class Hud : CanvasLayer
     {
         _game = game;
         _game.WeekBilled += ShowStatement;
+        _game.DayBilled += d => Notify($"Tagesabrechnung Tag {d.Day}: {Ui.Euro(d.Net)} (Kunden {Ui.Euro(d.Income)}, Strom {Ui.Euro(-d.Electricity)})", seconds: 6);
         _game.MailArrived += text => Notify(text, 4);
         _game.AlertRaised += alert => Notify($"Wachhund: {alert.Text}", 5, alert.Critical);
         _game.BuddyMessage += m => Notify($"{m.From}: {m.Text}", 5);
@@ -152,7 +153,7 @@ public partial class Hud : CanvasLayer
     private void ShowStatement(WeeklyStatement s)
     {
         var box = new VBoxContainer();
-        box.AddChild(Ui.Title($"Abrechnung Woche {s.Week}", 20));
+        box.AddChild(Ui.Title($"Wochenbericht Woche {s.Week}", 20));
         var grid = new GridContainer { Columns = 2 };
         grid.AddThemeConstantOverride("h_separation", 24);
         void Row(string name, decimal value)

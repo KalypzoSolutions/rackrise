@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using RackRise.Sim.Servers;
+using RackRise.Sim.Customers;
 
 namespace RackRise.Sim.Console;
 
@@ -24,6 +25,9 @@ public sealed partial class Terminal(Game game)
         ("wipe", "Alte Daten vom Vorbesitzer löschen (gebrauchter Server, dauert ein paar Minuten)."),
         ("apt install <paket> [...]", "Dienste installieren und starten (auch mehrere auf einmal): " + string.Join(", ", KnownPackages) + "."),
         ("hostnamectl set-hostname <name>", "Server umbenennen."),
+        ("contracts", "Alle Aufträge: Einnahmen, SLA, Restlaufzeit."),
+        ("migrate <kunde> <server>", "Kunden auf einen anderen Server umziehen (Dienst ist so lange weg)."),
+        ("cancel <kunde>", "Auftrag sofort kündigen (Ruf −" + Tuning.ReputationLossPlayerCancel + "). Zum Laufzeitende: in der App „Aufträge“."),
         ("systemctl <status|start|stop|restart> <dienst>", "Dienste steuern."),
         ("top", "Auslastung und Kunden auf diesem Server."),
         ("ls [pfad]", "Dateien und Ordner anzeigen."),
@@ -132,6 +136,9 @@ public sealed partial class Terminal(Game game)
         "uptime" => Uptime(target),
         "hostnamectl" => RequireSession(target, s => Hostnamectl(s, args)),
         "switch" => SwitchStatus(args),
+        "contracts" => Contracts(),
+        "migrate" => Migrate(args),
+        "cancel" => CancelContract(args),
         _ => $"{args[0]}: command not found\nTipp: 'help' zeigt alle Befehle.",
     };
 
@@ -181,6 +188,43 @@ public sealed partial class Terminal(Game game)
 
     private static string RequireSession(Server? target, Func<Server, string> action) =>
         target is null ? "Du bist nicht mit einem Server verbunden. Erst: ssh <server>" : action(target);
+
+    private string Contracts()
+    {
+        var rows = game.Contracts.Where(c => c.Status is ContractStatus.Active or ContractStatus.WaitingForProvisioning).ToList();
+        if (rows.Count == 0) return "No contracts. Check your mailbox.";
+        var sb = new StringBuilder($"{"CUSTOMER",-28} {"PRODUCT",-14} {"SERVER",-10} {"EUR/DAY",8} {"SLA",12} {"LEFT",8}\n");
+        foreach (var c in rows)
+        {
+            var sla = game.WeekAvailabilityPercent(c) is { } a ? $"{a:0.0}/{c.Product.SlaPercent}%" : "-";
+            var left = c.TermEndDay is { } end ? $"{Math.Max(0, end - game.Clock.TotalDays):0.0}d" : "waiting";
+            var server = c.MigrationEndsAt > game.Clock.TotalDays ? "migrating" : c.Server?.Name ?? "-";
+            sb.Append($"{Cut(c.CustomerName, 28),-28} {Cut(c.Product.Name, 14),-14} {server,-10} {(c.WeeklyPriceEuro / Tuning.DaysPerWeek).ToString("0.00", En),8} {sla,12} {left,8}");
+            if (c.NoRenewal) sb.Append("  (ends)");
+            sb.Append('\n');
+        }
+        sb.Append($"Today so far: {game.EarnedToday.ToString("0.00", En)} EUR, power {game.ElectricityToday.ToString("0.00", En)} EUR.");
+        return sb.ToString();
+    }
+
+    private static string Cut(string text, int length) => text.Length <= length ? text : text[..(length - 1)] + "…";
+
+    private string Migrate(List<string> args)
+    {
+        if (args.Count < 3) return "usage: migrate <customer> <server>";
+        if (game.FindContract(string.Join(' ', args[1..^1])) is not { } contract) return $"migrate: no such customer: {string.Join(' ', args[1..^1])}";
+        if (game.FindServer(args[^1]) is not { } target) return $"migrate: no such server: {args[^1]}";
+        var r = game.Migrate(contract, target);
+        return r.Ok ? $"Migrating {contract.CustomerName} to {target.Name} ... ETA {Sim.Game.MigrationMinutes(contract).ToString("0", En)} min" : $"migrate: {r.Reason}";
+    }
+
+    private string CancelContract(List<string> args)
+    {
+        if (args.Count < 2) return "usage: cancel <customer>";
+        if (game.FindContract(string.Join(' ', args[1..])) is not { } contract) return $"cancel: no such customer: {string.Join(' ', args[1..])}";
+        var r = game.CancelContract(contract);
+        return r.Ok ? $"Contract with {contract.CustomerName} cancelled. Reputation -{Tuning.ReputationLossPlayerCancel}." : $"cancel: {r.Reason}";
+    }
 
     private string Hostnamectl(Server server, List<string> args)
     {

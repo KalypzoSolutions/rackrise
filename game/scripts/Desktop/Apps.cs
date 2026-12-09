@@ -396,6 +396,10 @@ public partial class ServerListApp(Sim.Game game, GaragixDesktop desktop) : List
             if (s.IsUp && game.SetupPackages(s) is { Count: > 0 } setup)
                 row.AddChild(Ui.Button($"Einrichten: {string.Join(", ", setup)}", () => Click(s, "apt install " + string.Join(' ', setup)), s.Job is null));
             row.AddChild(Ui.Button("Umbenennen", () => { _renaming = s; Refresh(); }, _renaming is null));
+            // Umziehen (Kunden Regel 16): je Kunde auf den passenden Server mit dem meisten freien RAM
+            foreach (var c in game.ContractsOn(s).Where(c => c.Product.ServerCount == 1))
+                if (game.Servers.Where(t => game.CanMigrate(c, t).Ok).MaxBy(game.FreeRamGb) is { } target)
+                    row.AddChild(Ui.Button($"{c.CustomerName} → {target.Name}", () => Report(game.Migrate(c, target), $"{c.CustomerName} zieht auf {target.Name} um.")));
             foreach (var pkg in new[] { "nginx", "mariadb", "minecraft-server" })
                 if (s.IsUp && !s.IsServiceInstalled(pkg))
                 {

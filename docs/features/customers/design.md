@@ -86,4 +86,5 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
 - 2026-12-08: M2-Regeln 9–14 gebaut außer Firmen-Cluster (Phase 5).
 - 2026-12-08: M2-Regeln 9–14 entworfen (Anfragen-Generator, Ruf-Stufen, Laufzeit, Überlast, Mails, Seed) nach Playtest-Feedback (D-011).
 - 2026-12-09: Tägliche Abrechnung statt wöchentlich, Auftragsübersicht, Umziehen und Kündigen (Regeln 5, 15–17, D-031).
+- 2026-12-09: Regeln 5, 15–17 gebaut (Phase 28, `sim/Game.Bank.cs`): Tagespreis wird je Kunde auf Cent gerundet. Ein Cluster zieht nicht um. Die Umzugszeit hängt am Speicherbedarf des Produkts. Ganze Server kann man nicht verkaufen, deshalb greift der Edge case „Server mit Kunden verkaufen“ noch nicht.
 - 2026-12-09: Firmen-Cluster gebaut: Annehmen nur mit 3 freien, laufenden Servern; Bereitstellen auf alle drei; Ausfall eines Servers = Ausfall des Clusters (`sim.Tests/PlayerTests.cs` › Cluster_*).

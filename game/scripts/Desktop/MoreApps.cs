@@ -13,7 +13,7 @@ public partial class OverviewApp(Sim.Game game, GaragixDesktop desktop) : ListAp
     protected override string Signature =>
         $"{game.Wallet.Balance}/{game.Inquiries.Count}/{game.Contracts.Count(c => c.Status == ContractStatus.WaitingForProvisioning)}/" +
         $"{game.Alerts.Count(a => !a.Acknowledged)}/{string.Join(",", game.Servers.Select(s => $"{s.Name}{Led(s)}"))}/" +
-        $"{game.Parcels.Count(p => !p.Delivered && !p.Cancelled)}/{(int)(game.HourOfDay * 4)}/{(int)game.RoomCelsius}/{game.TotalWatts / 50}";
+        $"{game.Parcels.Count(p => !p.Delivered && !p.Cancelled)}/{(int)(game.HourOfDay * 4)}/{game.EarnedToday}/{game.Loans.Count}/{(int)game.RoomCelsius}/{game.TotalWatts / 50}";
 
     protected override void Build()
     {
@@ -25,11 +25,15 @@ public partial class OverviewApp(Sim.Game game, GaragixDesktop desktop) : ListAp
         grid.AddThemeConstantOverride("v_separation", 12);
         List.AddChild(grid);
 
-        var nextBilling = (int)Math.Ceiling((double)game.Clock.Day / Sim.Tuning.DaysPerWeek) * Sim.Tuning.DaysPerWeek;
-        var hours = Math.Max(0, (nextBilling - game.Clock.TotalDays) * 24);
+        var hours = game.Clock.SecondsUntilNextDay / Sim.Tuning.RealSecondsPerDay * 24;
         grid.AddChild(Tile("hud/money", "Kontostand", Ui.Euro(game.Wallet.Balance),
-            $"Abrechnung Tag {nextBilling} um Mitternacht (in {hours:0} Std.)", game.Wallet.Balance < 0 ? Ui.Red : Ui.Green,
-            () => desktop.OpenUrl("sparschwein.gx")));
+            $"Nächste Abrechnung um Mitternacht (in {hours:0} Std.)" + (game.Loans.Count > 0 ? $" · {game.Loans.Count} Kredit(e)" : ""),
+            game.Wallet.Balance < 0 ? Ui.Red : Ui.Green, () => desktop.OpenUrl("sparschwein.gx")));
+
+        var running = game.Contracts.Where(c => c.Status == ContractStatus.Active).ToList();
+        grid.AddChild(Tile("app/contracts", "Aufträge", $"heute {Ui.Euro(game.EarnedToday)}",
+            running.Count == 0 ? "Noch keiner läuft." : $"{running.Count} laufen · {Ui.Euro(running.Sum(c => c.WeeklyPriceEuro) / Sim.Tuning.DaysPerWeek)} pro Tag",
+            running.Any(c => !game.IsOnline(c)) ? Ui.Red : Ui.Green, () => desktop.Open("auftraege")));
 
         var waiting = game.Contracts.Count(c => c.Status == ContractStatus.WaitingForProvisioning);
         grid.AddChild(Tile("app/mail", "Anfragen", $"{game.Inquiries.Count} neu",

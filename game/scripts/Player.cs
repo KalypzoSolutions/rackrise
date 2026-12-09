@@ -6,6 +6,11 @@ namespace RackRise.Client;
 public partial class Player : CharacterBody3D
 {
     private const float WalkSpeed = 2.5f;
+    // Sprinten, Springen, Schleichen (docs/features/controls/design.md): nicht mit einem Server in den Armen
+    private const float SprintSpeed = 4.5f;
+    private const float SneakSpeed = 1.2f;
+    private const float JumpVelocity = 3.6f;
+    private const float SneakEyeHeight = 1.15f;
     private const float MouseSensitivity = 0.0025f;
     private const float EyeHeight = 1.7f;
     private const float Gravity = 9.8f;
@@ -188,10 +193,19 @@ public partial class Player : CharacterBody3D
             else direction = to.Normalized();
         }
         var velocity = Velocity;
-        var speed = WalkSpeed * (Carrying ? (float)Sim.Tuning.CarrySpeedFactor : 1f);
+        var sneak = ControlsEnabled && !Seated && Input.IsActionPressed("schleichen");
+        var sprint = ControlsEnabled && !Carrying && !sneak && Input.IsActionPressed("sprinten");
+        var speed = (sneak ? SneakSpeed : sprint ? SprintSpeed : WalkSpeed) * (Carrying ? (float)Sim.Tuning.CarrySpeedFactor : 1f);
         velocity.X = direction.X * speed;
         velocity.Z = direction.Z * speed;
-        velocity.Y = IsOnFloor() ? 0 : velocity.Y - Gravity * (float)delta;
+        var jump = ControlsEnabled && !Carrying && !Seated && !sneak && Input.IsActionJustPressed("springen");
+        velocity.Y = IsOnFloor() ? (jump ? JumpVelocity : 0) : velocity.Y - Gravity * (float)delta;
+        // shortcut: beim Schleichen geht nur die Kamera runter, die Kollision bleibt stehend hoch; reicht, solange es nichts zum Druntherkriechen gibt
+        if (!_cameraAway)
+        {
+            var eye = Mathf.Lerp(_camera.Position.Y, sneak ? SneakEyeHeight : EyeHeight, 1 - Mathf.Exp(-12 * (float)delta));
+            _camera.Position = _camera.Position with { Y = eye };
+        }
         Velocity = velocity;
         MoveAndSlide();
         if (_walkTarget is not null)

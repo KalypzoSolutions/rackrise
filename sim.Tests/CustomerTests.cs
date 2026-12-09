@@ -83,7 +83,7 @@ public class CustomerTests
     }
 
     [Fact]
-    public void Weekly_billing_pays_pro_rata_charges_electricity_and_raises_reputation()
+    public void Weekly_report_sums_daily_pay_and_electricity_and_raises_reputation()
     {
         var game = Game.NewGame();
         var server = ReadyServer(game); // läuft seit Sekunde 0, Provisionierung nach install-os
@@ -98,11 +98,13 @@ public class CustomerTests
         var expectedPower = decimal.Round((decimal)((server.LoadWatts + Tuning.AdminPcWatts + NetworkCatalog.Kistchen4.Watts) * 24 * 7 / 1000.0) * Tuning.ElectricityEuroPerKwh, 2);
 
         Assert.Equal(1, statement.Week);
-        Assert.Equal(expectedIncome, statement.Income);
+        // Täglich auf Cent gerundet: Summe weicht höchstens ein paar Cent von der Wochenrechnung ab.
+        Assert.InRange(statement.Income, expectedIncome - 0.07m, expectedIncome);
         Assert.Equal(0m, statement.SlaCredits);
         Assert.Equal(expectedPower, statement.Electricity);
         Assert.Equal(Tuning.ReputationPerGoodWeek, statement.ReputationChange);
-        Assert.Equal(GameInfo.StartingCashEuro + statement.Net, game.Wallet.Balance);
+        Assert.InRange(game.Wallet.Balance, GameInfo.StartingCashEuro + statement.Net - 0.05m, GameInfo.StartingCashEuro + statement.Net + 0.05m);
+        Assert.Equal(7, game.Wallet.Transactions.Count(t => t.Text.StartsWith("Kunden Tag")));
     }
 
     [Fact]
@@ -115,7 +117,7 @@ public class CustomerTests
         server.PowerOff(); // ganze Woche offline
 
         game.Update(WeekSeconds - Tuning.InstallOsSeconds);
-        Assert.Equal(game.LastStatement!.Income * Tuning.SlaMissCreditFactor, game.LastStatement.SlaCredits, 2);
+        Assert.InRange(game.LastStatement!.SlaCredits, game.LastStatement.Income * Tuning.SlaMissCreditFactor - 0.05m, game.LastStatement.Income * Tuning.SlaMissCreditFactor + 0.05m);
         Assert.Equal(-Tuning.ReputationLossSlaMiss, game.LastStatement.ReputationChange);
         Assert.Equal(ContractStatus.Active, contract.Status);
 

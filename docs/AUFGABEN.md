@@ -312,15 +312,17 @@ Reihenfolge so, dass nach jedem Schritt etwas Sichtbares im Spiel ist. Modelle a
 - [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter; alte Spielstände laufen (Adressen, DNS = Router, Funkloch-Freigaben für bestehende Kunden)
 
 ### Phase 28: Geld, Aufträge und Bank ([Kunden](features/customers/design.md) Regeln 5, 15–17, [Bank](features/bank/design.md), D-031)
-- [ ] Sim: Tagesabrechnung um Mitternacht (Tagespreis anteilig zur aktiven Zeit, Strom des Tages, Raten, Dispozinsen); Wochenbericht mit SLA, Ruf und Gutschriften bleibt wöchentlich; Spielstand-Version erhöhen (Tests)
-- [ ] Tagesabrechnung als kurze Mail und auf `sparschwein.gx`; Übersicht-Kachel „nächste Abrechnung“ auf Mitternacht; Kalle erklärt die erste
-- [ ] Sim: `migrate <kunde> <server>` mit Prüfung wie Bereitstellung, Dauer nach Speicher, Ausfallzeit zählt (Tests)
-- [ ] Sim: `cancel <kunde>` (Ruf −10, Abschiedsmail) und „nicht verlängern“ ohne Ruf-Verlust; Server mit Kunden verkaufen nur nach Umzug oder Kündigung (Tests)
-- [ ] Konsole `contracts` (Liste mit Einnahmen, SLA, Restlaufzeit)
-- [ ] App „Aufträge“ (Desktop, Startmenü, Kachel in der Übersicht): Summen heute/Tag/Woche, Strom, Gewinn; Zeilen mit Status, SLA-Ampel, Restlaufzeit; Umziehen, Kündigen, Nicht verlängern; Umziehen auch in der Serverliste
-- [ ] Sim: Kredite nach Ruf (Rahmen, max. 2, Zins je Woche, tägliche Rate, früh zurückzahlen ohne Strafe), geplatzte Raten mit Mahngebühr und Sperre, Dispozinsen (Tests)
-- [ ] `sparschwein.gx`: Seiten Konto (Umsätze 7 Tage, Tagesabrechnungen), Kredit (Rechner, Rückfrage, Bonitäts-Gag, Schweinchen-Score), laufende Kredite mit „Zurückzahlen“; Mahnungen im Briefkasten
-- [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter; Vergleich mit und ohne Kredit; alte Spielstände laden
+- [x] Sim: Tagesabrechnung um Mitternacht (Tagespreis anteilig zur aktiven Zeit, Strom des Tages, Raten, Dispozinsen); Wochenbericht mit SLA, Ruf und Gutschriften bleibt wöchentlich; Spielstand-Version erhöhen (Tests)
+- [x] Tagesabrechnung als kurze Mail und auf `sparschwein.gx`; Übersicht-Kachel „nächste Abrechnung“ auf Mitternacht; Kalle erklärt die erste
+- [x] Sim: `migrate <kunde> <server>` mit Prüfung wie Bereitstellung, Dauer nach Speicher, Ausfallzeit zählt (Tests)
+- [x] Sim: `cancel <kunde>` (Ruf −10, Abschiedsmail) und „nicht verlängern“ ohne Ruf-Verlust; Server mit Kunden verkaufen nur nach Umzug oder Kündigung (Tests). *Ganze Server kann man nicht verkaufen; einlagern geht mit Kunden schon heute nicht (Lager-Update).*
+- [x] Konsole `contracts` (Liste mit Einnahmen, SLA, Restlaufzeit)
+- [x] App „Aufträge“ (Desktop, Startmenü, Kachel in der Übersicht): Summen heute/Tag/Woche, Strom, Gewinn; Zeilen mit Status, SLA-Ampel, Restlaufzeit; Umziehen, Kündigen, Nicht verlängern; Umziehen auch in der Serverliste
+- [x] Sim: Kredite nach Ruf (Rahmen, max. 2, Zins je Woche, tägliche Rate, früh zurückzahlen ohne Strafe), geplatzte Raten mit Mahngebühr und Sperre, Dispozinsen (Tests)
+- [x] `sparschwein.gx`: Seiten Konto (Umsätze 7 Tage, Tagesabrechnungen), Kredit (Rechner, Rückfrage, Bonitäts-Gag, Schweinchen-Score), laufende Kredite mit „Zurückzahlen“; Mahnungen im Briefkasten
+- [x] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter; alte Spielstände laden (`BankTests`)
+- [ ] Bot-Durchlauf mit und ohne Kredit vergleichen (Bank, offene Frage)
+- [ ] Handtest im Spiel: Tagesabrechnung um Mitternacht, App „Aufträge“ (Umziehen, Kündigen, nicht verlängern), Kredit aufnehmen und zurückzahlen
 
 ### UX-Update: weniger Klicks, bessere Serververwaltung
 - [x] Sim: Server auch offen oder halb gebaut tragen ([Server-Bau](features/server-assembly/design.md) Regel 12); offen abgestellt zeigt das Innenleben

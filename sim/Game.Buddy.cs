@@ -42,8 +42,10 @@ public sealed partial class Game
         ["first_ssh"] = [("Du bist drin. Erst mal ein System drauf. Mit RAID 1 überlebt er eine tote Platte:", "install-os --raid1"),
                          ("Danach Dienste mit apt install, z. B. nginx, und mit systemctl status schauen, ob sie laufen.", "systemctl status nginx")],
         ["first_inquiry"] = [("Im Briefkasten wartet Kundschaft! Annehmen, dann innerhalb eines Spieltags bereitstellen, sonst sind sie sauer.", null)],
-        ["first_customer"] = [("Erster Kunde läuft. Ab jetzt gibt's jede Woche Geld. Und jede Woche eine Stromrechnung. So ist das Leben.", null)],
-        ["first_statement"] = [("Wochenabrechnung! Einnahmen minus Strom. Jeder Server frisst Watt, auch wenn keiner drauf ist. Und läuft alles stabil, steigt dein Ruf.", null)],
+        ["first_customer"] = [("Erster Kunde läuft. Ab jetzt gibt's jeden Tag um Mitternacht Geld. Und jeden Tag eine Stromrechnung. So ist das Leben.", null)],
+        ["first_daily"] = [("Tagesabrechnung im Briefkasten! Kunden zahlen jeden Tag ihren Anteil, der Strom geht gleich wieder ab. Alles im Blick: App „Aufträge“ oder sparschwein.gx.", null)],
+        ["first_loan"] = [("Schulden machen ist wie Server übertakten: geht gut, bis es nicht mehr geht. Die Rate geht jede Nacht ab, also Geld drauf lassen!", null)],
+        ["first_statement"] = [("Wochenbericht! Da steht, ob die Kunden zufrieden waren (SLA). Läuft alles stabil, steigt dein Ruf; war wer zu oft offline, gibt's eine Gutschrift.", null)],
         ["disk_60"] = [("Eine Platte schwächelt (60 % oder weniger). Schau mal rein:", "smartctl -a /dev/sda"),
                        ("Mit RAID 1 tauschst du sie in Ruhe und machst danach mdadm --add. Ohne RAID … na ja. Backups hast du ja. Oder?", "mdadm --detail /dev/md0")],
         ["first_outage"] = [("Autsch, da ist was ausgefallen. Mit node-exporter und dem Wachhund hättest du's vor dem Kunden gewusst. Nur so ein Gedanke.", "apt install node-exporter")],
@@ -97,6 +99,7 @@ public sealed partial class Game
         if (_servers.Any(s => s.OsInstalled) && _inquiries.Count > 0) BuddyTrigger("first_inquiry");
         if (_contracts.Any(c => c.Status == ContractStatus.Active)) BuddyTrigger("first_customer");
         if (LastStatement is not null) BuddyTrigger("first_statement");
+        if (LastDailyStatement is { Customers.Count: > 0 }) BuddyTrigger("first_daily");
         if (_servers.Any(s => s.IsPoweredOn && s.Drives.Any(d => d.ConditionPercent <= Tuning.SmartWarnPercent))) BuddyTrigger("disk_60");
         if (_contracts.Any(c => c.Status == ContractStatus.Active && !IsOnline(c)) || _servers.Any(s => s.HasBrokenPart)) BuddyTrigger("first_outage");
         if (FuseTrips > 0) BuddyTrigger("fuse");

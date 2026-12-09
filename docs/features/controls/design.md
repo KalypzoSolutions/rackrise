@@ -29,6 +29,9 @@ Intuitiv und mausfreundlich: Man soll ohne Anleitung erraten können, was ein Kl
 | Gehen | Getragenes drehen | – | Mausrad, Kreismenü |
 | Gehen | Laptop | L | Kreismenü ins Leere |
 | Gehen | Zum Admin-PC laufen und hinsetzen | T | Doppelklick auf den PC |
+| Gehen | Sprinten (halten, 4,5 statt 2,5 m/s) | Umschalt | – |
+| Gehen | Springen | Leertaste | – |
+| Gehen | Schleichen (halten, 1,2 m/s, Blick tiefer) | Strg | – |
 | überall | Pause, zurück | Esc | Kreismenü „Pause“, Maus 4 |
 | Nahansicht | Umschauen | – | Rechts halten |
 | Nahansicht | Zoomen | – | Mausrad |
@@ -66,3 +69,4 @@ Intuitiv und mausfreundlich: Man soll ohne Anleitung erraten können, was ein Kl
 
 ## History
 - 2026-12-09: Notiz angelegt und umgesetzt (Phase 20): Eingabe-Schicht, Linksklick, Kreismenü, Daumentasten, Klick-zum-Laufen, Ziehen grün/rot, Maus-/Tastensymbole.
+- 2026-12-09: Sprinten, Springen, Schleichen; mit einem Server in den Armen geht keins davon außer Schleichen.

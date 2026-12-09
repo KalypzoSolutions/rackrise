@@ -67,7 +67,8 @@ public sealed partial class Game
             c.CustomerName, c.Product.Name, c.AcceptedAtDay, c.Status, c.Server?.Name, c.CancelReason,
             c.SlaMissesInARow, c.ActiveSecondsThisWeek, c.UpSecondsThisWeek,
             c.DurationWeeks, c.WeeklyPriceEuro, c.TermStartDay, c.Renewals, c.SlaMissedThisTerm, c.OfflineSeconds, c.ComplaintSent,
-            c.Servers.Skip(1).Select(x => x.Name).ToList(), c.OwnNetwork, c.UnreachableSeconds)).ToList(),
+            c.Servers.Skip(1).Select(x => x.Name).ToList(), c.OwnNetwork, c.UnreachableSeconds,
+            c.ActiveSecondsToday, c.NoRenewal, c.MigrationEndsAt)).ToList(),
         _inquiries.Select(i => new InquiryData(i.CustomerName, i.Product.Name, i.Message, i.DurationWeeks, i.ExpiresAtDay, i.OwnNetwork)).ToList(),
         new TerminalData(Terminal.Session?.Name, Terminal.Cwd, Terminal.Log.TakeLast(SavedLogLines).ToList()),
         LastStatement is { } st
@@ -82,7 +83,8 @@ public sealed partial class Game
         _alerts.Select(a => new AlertData(a.Id, a.Day, a.Server, a.Text, a.Acknowledged, a.Critical)).ToList(),
         _activeAlertKeys.Order().ToList(),
         _nextAlertId,
-        new PowerData(RoomCelsius, DoorOpen, OwnsFan, FanOn, OwnsAirConditioner, AirConditionerOn, AdminPcOn, FuseTripped, FuseTrips, _historyTimer, LastDoorOpenDay),
+        new PowerData(RoomCelsius, DoorOpen, OwnsFan, FanOn, OwnsAirConditioner, AirConditionerOn, AdminPcOn, FuseTripped, FuseTrips, _historyTimer, LastDoorOpenDay,
+            BreakersOff.ToList(), MeterKwh),
         PlayerToData(),
         BuddyToData(),
         WebToData(),
@@ -94,7 +96,12 @@ public sealed partial class Game
         Wallet.Transactions.Select(t => new TransactionData(t.Day, t.Text, t.Amount)).ToList(),
         _history.Select(h => new HistoryData(h.Day, h.RoomCelsius, h.Watts)).ToList(),
         MarketToData(),
-        new Dictionary<string, string>(_documents));
+        new Dictionary<string, string>(_documents),
+        new BankData(_electricityToday, _incomeThisWeek,
+            _loans.Select(l => new LoanData(l.Id, l.Amount, l.Weeks, l.Interest, l.TakenDay, l.DaysPaid, l.Overdue)).ToList(),
+            MissedLoanRates, _nextLoanId,
+            _dailyStatements.Select(d => new DailyStatementData(d.Day, d.Customers.Select(c => new CustomerLineData(c.Customer, c.Amount)).ToList(),
+                d.Electricity, d.LoanRates, d.LateFees, d.OverdraftInterest)).ToList()));
 
     private static Game FromSaveData(SaveData data)
     {
@@ -153,6 +160,10 @@ public sealed partial class Game
                 SlaMissesInARow = cd.SlaMissesInARow,
                 ActiveSecondsThisWeek = cd.ActiveSecondsThisWeek,
                 UpSecondsThisWeek = cd.UpSecondsThisWeek,
+                // vor Version 14 wurde wöchentlich bezahlt: die bisherige Woche kommt mit der nächsten Tagesabrechnung
+                ActiveSecondsToday = data.Bank is null ? cd.ActiveSecondsThisWeek : cd.ActiveSecondsToday,
+                NoRenewal = cd.NoRenewal,
+                MigrationEndsAt = cd.MigrationEndsAt,
             };
             foreach (var name in (cd.Server is null ? [] : new[] { cd.Server }).Concat(cd.ExtraServers ?? []))
                 contract.Servers.Add(game.FindServer(name) ?? throw new InvalidDataException($"Spielstand: Server {name} fehlt."));
@@ -188,6 +199,7 @@ public sealed partial class Game
             game.FuseTrips = pw.FuseTrips;
             game._historyTimer = pw.HistoryTimer;
             game.LastDoorOpenDay = pw.LastDoorOpenDay;
+            game.RestoreBreakers(pw.BreakersOff, pw.MeterKwh);
         }
         else game.LastDoorOpenDay = game.Clock.TotalDays; // alte Stände: nicht gleich geblendet
         game._history.AddRange((data.History ?? []).Select(h => new HistoryPoint(h.Day, h.RoomCelsius, h.Watts)));
@@ -257,6 +269,18 @@ public sealed partial class Game
         }
         else game.OfferSideJobs();
         game.Wallet.RestoreTransactions((data.Transactions ?? []).Select(t => new Economy.Transaction(t.Day, t.Text, t.Amount)));
+
+        if (data.Bank is { } bank)
+        {
+            game._electricityToday = bank.ElectricityToday;
+            game._incomeThisWeek = bank.IncomeThisWeek;
+            game._loans.AddRange(bank.Loans.Select(l => new Economy.Loan(l.Id, l.Amount, l.Weeks, l.Interest, l.TakenDay) { DaysPaid = l.DaysPaid, Overdue = l.Overdue }));
+            game.MissedLoanRates = bank.MissedLoanRates;
+            game._nextLoanId = bank.NextLoanId;
+            game._dailyStatements.AddRange(bank.Statements.Select(d => new Economy.DailyStatement(d.Day,
+                d.Customers.Select(c => (c.Customer, c.Amount)).ToList(), d.Electricity, d.LoanRates, d.LateFees, d.OverdraftInterest)));
+        }
+        else game._electricityToday = data.ElectricityThisWeek; // alter Stand: Strom der Woche kommt mit der nächsten Tagesabrechnung
 
         if (data.LastStatement is { } st)
             game.LastStatement = new WeeklyStatement(st.Week, st.Income, st.SlaCredits, st.Electricity, st.ReputationChange, st.CancelledCustomers);

@@ -27,6 +27,8 @@ public sealed class GameClock
     public double SecondsUntilNextDay => Tuning.RealSecondsPerDay - _secondsIntoDay;
 
     public event Action<int>? DayStarted;
+    /// <summary>Mitternacht: der Tag <c>day</c> ist vorbei (vor <see cref="WeekEnded"/>, für die Tagesabrechnung).</summary>
+    public event Action<int>? DayEnded;
     public event Action<int>? WeekEnded;
 
     public void Advance(double realSeconds)
@@ -37,6 +39,7 @@ public sealed class GameClock
         {
             _secondsIntoDay -= Tuning.RealSecondsPerDay;
             var endingWeek = Week;
+            DayEnded?.Invoke(Day);
             Day++;
             if ((Day - 1) % Tuning.DaysPerWeek == 0) WeekEnded?.Invoke(endingWeek);
             DayStarted?.Invoke(Day);

@@ -43,6 +43,14 @@ public sealed class Contract(string customerName, Product product, double accept
     // Messung für die laufende Woche
     internal double ActiveSecondsThisWeek;
     internal double UpSecondsThisWeek;
+    /// <summary>Aktive Zeit seit Mitternacht (Tagesabrechnung, Regel 5).</summary>
+    internal double ActiveSecondsToday;
+
+    /// <summary>„Nicht verlängern“: endet zum Laufzeitende ohne Ruf-Verlust (Regel 17).</summary>
+    public bool NoRenewal { get; internal set; }
+
+    /// <summary>Umzug läuft bis zu diesem Zeitpunkt (Spieltage); so lange ist der Dienst weg (Regel 16).</summary>
+    public double? MigrationEndsAt { get; internal set; }
 
     /// <summary>Echtzeit-Sekunden seit dem letzten Mal, als der Dienst lief.</summary>
     internal double OfflineSeconds;
