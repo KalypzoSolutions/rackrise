@@ -321,10 +321,54 @@ Reihenfolge so, dass nach jedem Schritt etwas Sichtbares im Spiel ist. Modelle a
 - [ ] `sparschwein.gx`: Seiten Konto (Umsätze 7 Tage, Tagesabrechnungen), Kredit (Rechner, Rückfrage, Bonitäts-Gag, Schweinchen-Score), laufende Kredite mit „Zurückzahlen“; Mahnungen im Briefkasten
 - [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter; Vergleich mit und ohne Kredit; alte Spielstände laden
 
+## M-Koop: Mehrspieler ([Notiz](features/multiplayer/design.md), D-032)
+Reihenfolge ist Pflicht: Phase 29 zuerst, und zwar möglichst früh, weil jedes neue Feature weitere direkte Aufrufe aus `game/` in die Simulation bringt. Phase 29 ändert am Einzelspieler nichts Sichtbares.
+
+### Phase 29: Fundament im Einzelspieler (Technik 1, 3)
+- [ ] Sim: `GameCommand`-Records für alle ändernden Aktionen (Kaufen, Einbauen, Tragen, Kabel, Konsole, Kaffee, Schlafen …) mit Spieler-Id; `Game.Execute(cmd)` gibt das `ActionResult` zurück; Befehle als JSON speicherbar (Tests: jeder Befehl hin und zurück)
+- [ ] Client: alle ändernden `Game`-Aufrufe in `game/scripts` auf `Execute` umstellen; Prüfung im CI, dass `game/` keine ändernden Methoden mehr direkt ruft (Liste erlaubter Lese-Methoden)
+- [ ] Sim: Spieler-Zustand je Spieler (`PlayerState`: Name, Farbe, Ort, Energie, Müdigkeit, Bett/Schlaf, getragenes Ding, Laptop, Konsolen-Sitzungen); Einzelspieler = Spieler 1; Spielstand-Version erhöhen, ältere Stände werden Spieler 1 (Tests)
+- [ ] Sim: feste Ids für alles, worauf Befehle zeigen (Teile, Server, Geräte, Inserate, Aufträge, Kabel), statt Objekt-Verweisen oder Listen-Platz
+- [ ] Sim: Prüfsumme der Welt (`Game.StateHash()`, Kommazahlen gerundet); Reihenfolge-Prüfung: kein Würfeln oder Ausgeben in Schleifen über `HashSet`/`Dictionary` mit String-Schlüsseln (deren Reihenfolge ist je Prozess anders); Test: zwei Prozesse spielen denselben Bot-Durchlauf mit denselben Befehlen, Prüfsummen stündlich gleich
+- [ ] Prüfen: alle Tests grün, Bot-Durchlauf unverändert, Einzelspieler fühlt sich gleich an
+
+### Phase 30: Sitzung und Netz (Technik 2–5)
+- [ ] Sim `sim/Net/`: Nachrichten (Hallo mit Version und Name, Willkommen mit Stand, Befehl, Befehl bestätigt mit Nummer und Zeitpunkt, Zeit bis t, Prüfsumme, Abgleich, Figur, Chat, Tschüss); Host-Sitzung und Client-Sitzung; Test-Leitung im Speicher mit Verzögerung (Tests: zwei und vier Spieler, gleiche Prüfsummen nach 3 Spieltagen Bot-Durchlauf)
+- [ ] Sim: Abgleich bei abweichender Prüfsumme und beim Beitritt (Tests: absichtlich verfälschter Client wird repariert)
+- [ ] Client: ENet-Anbindung (Host auf Port, Beitritt per Adresse), Befehle mit „…“-Zustand bis zur Bestätigung, Meldungen für falsche Version, volles Spiel, falsches Passwort, Abbruch
+- [ ] Prüfen: zwei Spiele auf einem Rechner (localhost), dann zwei Rechner im LAN
+
+### Phase 31: Mitspieler sehen
+- [ ] Modell Spielfigur mit Farbe (Latzhose, Kappe) und Namensschild, Lauf-, Trage-, Sitz-, Schlaf- und Winke-Animation ([MODELLE](MODELLE.md))
+- [ ] Figuren aus den 20-Hz-Updates mit Glättung; Getragenes in der Hand des anderen; gezogenes Kabel sichtbar
+- [ ] Belegt-Anzeige: Stuhl am Admin-PC, Werkbank, Server in Wartung; Hinweis mit Name (Regel 5); Monitor eines belegten PCs zeigt „Ludo arbeitet“ statt des fremden Desktops [ASSUMPTION]
+- [ ] Figuren schieben sich sanft weg (Edge case)
+
+### Phase 32: Zusammen arbeiten (Regeln 4–6, 9, 10, 12)
+- [ ] Sim: Belegungen (Stuhl, Werkbank, Wartung, Tragen, Kabel) mit Freigabe bei Abbruch (Tests)
+- [ ] Sim: Konsole je Spieler; `who`, `wall`, `last`; Log-Zeilen mit Spielername; Kontoauszug und Käufe mit Name (Tests)
+- [ ] Zweiter Admin-PC mit Tisch im Blechbude-Shop, frei aufstellbar; Fensteranordnung je Spieler, Dateien gemeinsam
+- [ ] Team-Chat (Enter) und Quassel-Kanal „Team“; Markierung „Hier gucken!“ im Kreismenü
+- [ ] Wochenbericht-Abschnitt „Team“ mit Gag-Titeln; Gags aus Regel 12
+
+### Phase 33: Zeit, Schlaf, Pause (Regeln 7, 8, 11)
+- [ ] Sim: Zeitraffer nur, wenn alle schlafen; allein schlafen in Echtzeit; Alarme wecken alle Schlafenden (Tests)
+- [ ] Pausemenü ohne Anhalten, „Pause für alle“ nur beim Host; Speichern/Beenden nur Host
+- [ ] Verbindung weg: Figur 2 min „Zzz“, Getragenes fällt, Belegungen frei; Wiederkommen holt den alten Zustand (Tests in `sim/Net`)
+
+### Phase 34: Menüs und Beitreten (Regeln 2, 3)
+- [ ] Hauptmenü „Mitspielen“: Hosten (Spielstand, Port, Passwort, max. Spieler), Beitreten (Adresse:Port, Name, Farbe); letzte Adressen merken; Profil (Name, Farbe) in `user://profile.json`
+- [ ] Spielerliste mit Ping (Tab gedrückt halten), Host kann Spieler entfernen
+- [ ] Hilfe-Seite in der Nerdpedia: Portfreigabe und VPN erklärt, mit Witz
+
+### Phase 35: Koop-Test
+- [ ] Zwei Rechner im LAN, dann über Internet (Portfreigabe), gemischt Windows und Linux; Abgleiche zählen (sollten fast nie nötig sein), Bandbreite messen
+- [ ] Koop-Playtest mit 2–3 Leuten *(braucht echte Menschen)*; Zahlen aus der Notiz nachziehen, Frage „mehr Kunden mit mehr Spielern?“ entscheiden
+
 ## Später: Playtests (nach dem Merge von M2)
 - [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade). *Stand 2026-12-09: Bot-Durchlauf `sim.Tests/PlaythroughTests.cs` (3 Seeds) kommt mit 800 € in 13–14 Spieltagen auf 5 laufende Server mit Plattenausfall, Tiefststand 310–340 €. Ersetzt nicht das eigene Durchspielen.*
 - [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen *(braucht echte Menschen)*
 - [ ] Selbst spielen, dann 1–2 Freunde ohne Erklärung; Zahlen in den Feature-Notizen nachziehen *(braucht echte Menschen; Vorarbeit: Bot-Durchlauf siehe oben, alle neuen Werte sind in den Feature-Notizen als [ASSUMPTION] markiert)*
 
 ## Später (M3+, noch nicht planen)
-Spezialisierung · Standorte · Netzwerk & Racks · Automatisierung · Personal · Ereignisse
+Spezialisierung · Standorte · Netzwerk & Racks · Automatisierung · Personal · Ereignisse · Versus-Mehrspieler · Einladungscode/Spieleplattform
