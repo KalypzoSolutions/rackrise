@@ -240,6 +240,16 @@ Reihenfolge so, dass nach jedem Schritt etwas Sichtbares im Spiel ist. Modelle a
 - [ ] Im Spiel prüfen: Import der drei glb, Glanz/Glanzstreifen, Lichtkegel durchscheinend, Server-Licht nachts, Probes, Sichtweite der Haus-Details
 - [ ] Bildrate messen: offenes Tor bei Nacht mit 20 Servern, Ziel 60 fps auf „Mittel“; Budgets in der Notiz nachziehen
 
+### Phase 23: Listenpreise und Komplettserver ([Hardware-Katalog](features/hardware-catalog/design.md) Abschnitt 7 Regel 5, [Gebrauchtmarkt](features/used-market/design.md) Regel 13, D-027)
+- [ ] Sim: Listenpreis = Marktwert × Listenfaktor der Stufe, gerundet auf 5 €, Mindestpreis je Kategorie (Tests: Q4 mit Marktwert 30 € kostet neu 150 €; eine CPU mit Marktwert 10 € kostet neu 80 €)
+- [ ] Blechbude und Bausätze zum Listenpreis; Hersteller-Datenblatt zeigt „UVP“; Bitbasar und Verkaufen bleiben beim Marktwert
+- [ ] Sim: Komplettserver-Inserate (~8 %) mit Teileliste, Zustand je Teil, fehlendem Teil / Bonus, Preis mit Ausschlacht-Faktor; ungetestet mit 20 % Defekt je Teil; E1-Leasing-Server darüber abbilden
+- [ ] Sim: Kauf liefert einen fertigen Server (ohne System für Kunden), zerlegbar an der Werkbank; Spielstand-Version erhöhen
+- [ ] Inserat: volle Teileliste ab 4 Sternen, sonst grobe Angabe; Teile werden beim Aufschrauben aufgedeckt
+- [ ] Großer Lieferkarton (Modell 30, doppelte Größe)
+- [ ] Gag-Funde auf nicht gelöschten Platten mit `wipe` in der Konsole
+- [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter
+
 ## Später: Playtests (nach dem Merge von M2)
 - [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade). *Stand 2026-12-09: Bot-Durchlauf `sim.Tests/PlaythroughTests.cs` (3 Seeds) kommt mit 800 € in 13–14 Spieltagen auf 5 laufende Server mit Plattenausfall, Tiefststand 310–340 €. Ersetzt nicht das eigene Durchspielen.*
 - [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen *(braucht echte Menschen)*
