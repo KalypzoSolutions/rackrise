@@ -111,7 +111,7 @@
 - Zeitraffer beim Schlafen: Inserate laufen weiter ab und kommen nach; Schnäppchen sind morgens oft weg. Gewollt.
 - Mehrere Pakete am selben Morgen: ein Kartonstapel vor dem Tor statt vieler einzelner Kartons.
 - Spitzen-Hardware gekauft, aber nichts passt (z. B. E2-CPU ohne S2-Board): Kauf ist erlaubt; „Passt zu“ im Warenkorb warnt rot, verhindert aber nichts.
-- Spielstand: Laufende Inserate, Gebote, Warenkörbe und Pakete werden gespeichert (Spielstand Version 7).
+- Spielstand: Laufende Inserate, Gebote, Warenkörbe und Pakete werden gespeichert (Spielstand Version 8).
 
 ## Open questions
 - ~~Betrügerische Inserate~~ geklärt in Regel 11 (Sterne und „ungetestet“).
@@ -124,3 +124,4 @@
 - 2026-12-09: Neue Oberfläche als Webseite im Browser entworfen (Regel 9, D-014); Blechbude als eigener Shop.
 - 2026-12-09: Einkauf vereinfacht (Regel 10, D-020): gemeinsamer Warenkorb, Kaufen in der Liste, „Passt zu“-Filter, Bausätze, Ersatz suchen, Paket vor dem Tor.
 - 2026-12-09: Großer Marktplatz statt Tagesangebot, Auktionen, alle Hardware-Stufen von Anfang an (nur Geld begrenzt), eigene Warenkörbe je Shop und Versandarten (Regeln 11 und 12, D-025).
+- 2026-12-09: Regeln 11 und 12 gebaut (Phase 16, Spielstand Version 8). Abweichungen: Gewonnene Auktionen gehen immer mit Standardversand raus; Werkzeug der Blechbude kauft man direkt (nicht über den Warenkorb); der Karton vor dem Tor ist Optik, die Teile liegen bei Zustellung schon im Lager. Noch offen: Bieten direkt in der Liste, Gebotsverlauf, „Passt zu“ als Listenfilter, feste Bausätze der Blechbude, „Ersatz suchen“, Desktop-Verknüpfung „Einkaufen“.

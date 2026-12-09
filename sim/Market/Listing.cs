@@ -2,17 +2,45 @@ using RackRise.Sim.Parts;
 
 namespace RackRise.Sim.Market;
 
-/// <summary>Ein Inserat im Bitbasar (docs/features/used-market/design.md, Regel 2).</summary>
-public sealed class Listing(int id, Part part, decimal priceEuro, string seller, string text)
+public enum ListingKind { FixedPrice, Auction }
+
+/// <summary>Ein Inserat im Bitbasar (docs/features/used-market/design.md, Regeln 2 und 11). Felder ohne „public get“ sind verdeckt (Gespür).</summary>
+public sealed class Listing(int id, IReadOnlyList<Part> parts, decimal priceEuro, string seller, string text)
 {
+    public Listing(int id, Part part, decimal priceEuro, string seller, string text) : this(id, [part], priceEuro, seller, text) { }
+
     public int Id { get; } = id;
-    public Part Part { get; } = part;
+    public IReadOnlyList<Part> Parts { get; } = parts;
+    public Part Part => Parts[0];
+    public bool IsBundle => Parts.Count > 1;
+    public string Title { get; init; } = parts.Count > 1 ? "Server komplett" : parts[0].Name;
+    /// <summary>Festpreis bzw. bei Auktionen der Startpreis.</summary>
     public decimal PriceEuro { get; internal set; } = priceEuro;
     public string Seller { get; } = seller;
     public string Text { get; } = text;
 
+    public ListingKind Kind { get; init; } = ListingKind.FixedPrice;
+    public double PostedAt { get; init; }
+    public double EndsAt { get; init; }
+    public int Stars { get; init; } = 3;
+    /// <summary>Zustand laut Verkäufer; der echte steckt im Teil (Sterne-Lüge, Regel 11).</summary>
+    public int StatedCondition { get; init; } = parts[0].ConditionPercent;
+    public bool Untested { get; init; }
+    public bool ExpressOffered { get; init; } = true;
+    public bool PickupOnly { get; init; }
+
     /// <summary>Pro Inserat nur einmal feilschen (Regel 4).</summary>
     public bool Haggled { get; internal set; }
+
+    // verdeckt
+    internal bool BrokenOnArrival { get; init; }
+    internal double? GoneAt { get; init; }
+    internal decimal NpcLimit { get; init; }
+    internal decimal ValueEuro { get; init; }
+    /// <summary>Höchstgebot des Spielers (Bietagent), 0 = nicht geboten.</summary>
+    public decimal PlayerMaxBid { get; internal set; }
+    internal bool OutbidNotified { get; set; }
+    internal bool EndingNotified { get; set; }
 }
 
 /// <summary>Gekauftes Teil auf dem Weg in die Garage.</summary>
@@ -23,6 +51,39 @@ public enum HaggleOutcome { Accepted, Countered, Rejected, NotAllowed }
 /// <summary>Ergebnis eines Gebots.</summary>
 public sealed record HaggleResult(HaggleOutcome Outcome, string Message);
 
+public enum Shop { Bitbasar, Blechbude }
+
+/// <summary>Versandarten (Regel 12). Spar und Express Bitbasar, Kurier nur Blechbude.</summary>
+public enum Shipping { Spar, Standard, Express, Courier }
+
+public enum ParcelStatus { Ordered, Shipped, OnTheWay, Delivered }
+
+/// <summary>Ein Paket: ein Verkäufer bzw. eine Blechbude-Bestellung, mit Versandart und Lieferzeit (Regel 12).</summary>
+public sealed class Parcel(int id, Shop shop, string from, IReadOnlyList<Part> parts, Shipping shipping)
+{
+    public int Id { get; } = id;
+    public Shop Shop { get; } = shop;
+    public string From { get; } = from;
+    public IReadOnlyList<Part> Parts { get; } = parts;
+    public Shipping Shipping { get; } = shipping;
+    public decimal ItemsEuro { get; init; }
+    public decimal ShippingEuro { get; init; }
+    public double OrderedAt { get; init; }
+    public double ShipAt { get; init; }
+    public double ArriveAt { get; init; }
+    public bool FromAuction { get; init; }
+    public bool Dented { get; init; }
+    public bool Delivered { get; internal set; }
+    public bool Cancelled { get; internal set; }
+    public string Title => Parts.Count == 1 ? Parts[0].Name : $"{Parts.Count} Teile";
+
+    public ParcelStatus StatusAt(double now) =>
+        Delivered ? ParcelStatus.Delivered
+        : now < ShipAt ? ParcelStatus.Ordered
+        : now < ShipAt + (ArriveAt - ShipAt) * 0.25 ? ParcelStatus.Shipped
+        : ParcelStatus.OnTheWay;
+}
+
 /// <summary>Verkäufernamen und Inseratstexte, alles fiktiv (D-003) und mit Humor (Pillar 5).</summary>
 public static class MarketPool
 {
@@ -30,6 +91,7 @@ public static class MarketPool
     [
         "ServerSchorsch", "Bastel-Bernd", "OmaHildeVerkauft", "Kabelkalle", "xX_Lüfter_Xx", "Nachlass Onkel Herbert",
         "FirmaAuflösungMüller", "RetroRita", "SchraubSchrauber", "Dachbodenfund_Detlef", "DerMitDemKeller", "Lötkolben-Lothar",
+        "Hardware_Harald", "KellerKönigin", "Pixel-Paule", "RZ-Resterampe", "BitSchnäppchenBert", "Tante_Trude_IT",
     ];
 
     public static readonly string[] Texts =
@@ -49,4 +111,20 @@ public static class MarketPool
         "Original verpackt. Also, in irgendeiner Verpackung.",
         "Der Lüfter macht ein Geräusch wie eine Katze. Ist aber keine drin.",
     ];
+
+    public static readonly string[] UntestedTexts =
+    [
+        "Ungetestet, für Bastler. Hab keinen Rechner zum Ausprobieren.",
+        "Defekt? Keine Ahnung. Lag in einer Kiste mit Kabeln.",
+        "Für Bastler. Wer bastelt, gewinnt (vielleicht).",
+    ];
+
+    public static readonly string[] BundleTexts =
+    [
+        "Server komplett, lief bis gestern. Heute auch, ich hab nur keine Lust mehr.",
+        "Alles drin, alles dran. Seitenteil klemmt ein bisschen.",
+        "Aus Büroauflösung. Der Aufkleber „Nicht ausschalten!“ ist gratis.",
+    ];
+
+    public static readonly string[] Bidders = ["Kevin", "Hardware_Harald", "Schnäppchen-Sabine", "Bieter4711", "Kalle (nicht der Kalle)"];
 }

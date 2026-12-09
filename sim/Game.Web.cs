@@ -2,10 +2,8 @@ using RackRise.Sim.Market;
 
 namespace RackRise.Sim;
 
-/// <summary>Ein Kauf im Bitbasar für „Meine Käufe“ (docs/features/used-market/design.md, Regel 9).</summary>
+/// <summary>Kauf aus Version 5–7 („Meine Käufe“). Seit Version 8 zeigen Pakete den Verlauf; bleibt nur fürs Laden alter Stände.</summary>
 public sealed record Purchase(int ListingId, string Name, decimal Price, string Seller, int OrderedDay, int ArrivesOnDay);
-
-public enum PurchaseStatus { Ordered, OnTheWay, Delivered }
 
 /// <summary>Gemerktes Inserat; verschwundene bleiben durchgestrichen stehen.</summary>
 public sealed record WatchItem(int ListingId, string Title, decimal Price);
@@ -16,16 +14,12 @@ public sealed record Forecast(int Day, string Sky, double Celsius, string Commen
 /// <summary>Daten für die Webseiten im Browser „Surfbrett“ (docs/features/browser/design.md).</summary>
 public sealed partial class Game
 {
-    private readonly List<Purchase> _purchases = [];
     private readonly List<WatchItem> _watchlist = [];
     private readonly List<string> _bookmarks = [.. DefaultBookmarks];
 
     /// <summary>Lesezeichen zum Start (Browser Regel 6).</summary>
     public static readonly string[] DefaultBookmarks = ["findefix.gx", "bitbasar.gx", "sparschwein.gx", "nerdpedia.gx"];
 
-    public const int MaxPurchases = 50;
-
-    public IReadOnlyList<Purchase> Purchases => _purchases;
     public IReadOnlyList<WatchItem> Watchlist => _watchlist;
     public IReadOnlyList<string> Bookmarks => _bookmarks;
 
@@ -37,18 +31,13 @@ public sealed partial class Game
         .Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("ß", "ss")
         .Where(c => char.IsAsciiLetterOrDigit(c) || c == '-').ToArray()).Trim('-') + ".gx";
 
-    public PurchaseStatus StatusOf(Purchase p) =>
-        Clock.Day > p.ArrivesOnDay || (Clock.Day == p.ArrivesOnDay && HourOfDay >= Tuning.InquiryHour) ? PurchaseStatus.Delivered
-        : Clock.Day == p.OrderedDay ? PurchaseStatus.Ordered
-        : PurchaseStatus.OnTheWay;
-
     public bool IsWatched(int listingId) => _watchlist.Any(w => w.ListingId == listingId);
 
     /// <summary>Stern-Knopf: merken oder vergessen.</summary>
     public void ToggleWatch(Listing listing)
     {
         if (_watchlist.RemoveAll(w => w.ListingId == listing.Id) == 0)
-            _watchlist.Add(new WatchItem(listing.Id, listing.Part.Name, listing.PriceEuro));
+            _watchlist.Add(new WatchItem(listing.Id, listing.Title, ShownPrice(listing)));
         MarketVersion++;
     }
 
@@ -57,8 +46,6 @@ public sealed partial class Game
         _watchlist.RemoveAll(w => w.ListingId == listingId);
         MarketVersion++;
     }
-
-    public Listing? FindListing(int id) => _listings.FirstOrDefault(l => l.Id == id);
 
     public void ToggleBookmark(string address)
     {
@@ -86,12 +73,11 @@ public sealed partial class Game
     private void RestoreWeb(Save.WebData? data)
     {
         if (data is null) return;
-        _purchases.AddRange(data.Purchases);
         _watchlist.AddRange(data.Watchlist);
         _bookmarks.Clear();
         _bookmarks.AddRange(data.Bookmarks);
         CompanyName = data.CompanyName;
     }
 
-    private Save.WebData WebToData() => new(_purchases.TakeLast(MaxPurchases).ToList(), _watchlist.ToList(), _bookmarks.ToList(), CompanyName);
+    private Save.WebData WebToData() => new([], _watchlist.ToList(), _bookmarks.ToList(), CompanyName);
 }

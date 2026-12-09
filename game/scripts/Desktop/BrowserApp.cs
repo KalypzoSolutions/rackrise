@@ -255,8 +255,9 @@ public partial class BrowserApp(Sim.Game game) : VBoxContainer, IFocusable
         Render();
     }
 
-    private void Render()
+    private void Render(bool keepScroll = false)
     {
+        var scroll = _scroll.ScrollVertical;
         Ui.Clear(_page);
         var web = new WebPages(game, this);
         var (title, content) = game.FuseTripped
@@ -265,15 +266,25 @@ public partial class BrowserApp(Sim.Game game) : VBoxContainer, IFocusable
         Current.Title = title;
         _page.AddChild(content);
         _renderedSignature = Signature();
+        _staleBanner.Visible = false;
         _scroll.ScrollVertical = 0;
+        // Nach Klicks und stillem Auffrischen an derselben Stelle bleiben (neuer Inhalt ist erst nach einem Frame gelayoutet).
+        if (keepScroll) GetTree().ProcessFrame += RestoreScroll;
+        void RestoreScroll()
+        {
+            GetTree().ProcessFrame -= RestoreScroll;
+            _scroll.ScrollVertical = scroll;
+        }
         RefreshTabBar();
     }
 
     /// <summary>Inhalt, der sich unter der Seite ändern kann (neuer Tag, Inserat weg, Geld).</summary>
-    private string Signature() => $"{game.MarketVersion}/{game.Clock.Day}/{game.SideJobDoneToday}/{game.Purchases.Count}";
+    private string Signature() => $"{game.MarketVersion}/{game.Clock.Day}/{game.SideJobDoneToday}";
 
     /// <summary>Seite neu aufbauen, z. B. nach einem Kauf (ohne Ladebalken).</summary>
-    public void Rerender() => Render();
+    public void Rerender() => Render(keepScroll: true);
+
+    private double _sinceRefresh;
 
     public override void _Process(double delta)
     {
@@ -288,7 +299,18 @@ public partial class BrowserApp(Sim.Game game) : VBoxContainer, IFocusable
                 Render();
             }
         }
-        else if (_renderedSignature.Length > 0 && Signature() != _renderedSignature) _staleBanner.Visible = true;
+        else if (_renderedSignature.Length > 0 && Signature() != _renderedSignature)
+        {
+            // Selten (eigene Pakete, Gebote, neuer Tag): still auffrischen; beim Tippen stattdessen das Banner zeigen.
+            _sinceRefresh += delta;
+            var typing = GetViewport().GuiGetFocusOwner() is LineEdit edit && edit != _address && _page.IsAncestorOf(edit);
+            if (typing || Input.IsMouseButtonPressed(MouseButton.Left)) _staleBanner.Visible = typing;
+            else if (_sinceRefresh > 1.5)
+            {
+                _sinceRefresh = 0;
+                Render(keepScroll: true);
+            }
+        }
         RefreshBookmarks();
     }
 

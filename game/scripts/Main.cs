@@ -9,7 +9,7 @@ namespace RackRise.Client;
 /// <summary>
 /// Die Garage mit den 3D-Modellen aus docs/MODELLE.md (Greybox, falls Modelle fehlen). Die Szene wird komplett per Code aufgebaut (siehe CLAUDE.md).
 /// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|regal|sicherung|kaffee|schlafen|laptop|pause] [--app=surfbrett|wachhund|…]
-/// [--url=bitbasar.gx] [--look=werkbank|regal|tor|nah] [--licht=aus] [--tor=auf] [--uhr=21] [--demo] [--demo-bau] [--demo-wachhund] [--demo-hitze] [--demo-schlaf].
+/// [--url=bitbasar.gx] [--look=werkbank|regal|tor|nah] [--licht=aus] [--tor=auf] [--uhr=21] [--demo] [--demo-bau] [--demo-wachhund] [--demo-hitze] [--demo-schlaf] [--demo-einkauf].
 /// Mit --screenshot wird kein Spielstand gelesen oder geschrieben.
 /// </summary>
 public partial class Main : Node3D
@@ -112,6 +112,7 @@ public partial class Main : Node3D
 
         BuildDesktop();
         HookEvents();
+        HookParcels();
 
         Input.MouseMode = Input.MouseModeEnum.Captured;
         if (notice.Length > 0) _hud.Notify(notice, 6);
@@ -322,6 +323,7 @@ public partial class Main : Node3D
             "ente" => "E|Quietscheente fragen",
             "schlafplatz" => "E|Hinlegen",
             "flyer" => "E|Flyer ansehen",
+            { } s when s.StartsWith("paket:") => "E|Karton aufreißen",
             { } s when s.StartsWith("device:") && FindDevice(s) is { } d => $"E|{d.Name}: Kabel, Aufheben",
             { } s when s.StartsWith("server:") => $"E|{s[7..]}: Kabel, Einschalten, Aufheben",
             _ => null,
@@ -350,6 +352,9 @@ public partial class Main : Node3D
                 Sfx.Play("squeak", -4);
                 PlayAnim(_duck, "squeak");
                 _hud.Notify(_game.DuckTip(), 6);
+                return;
+            case { } p when p.StartsWith("paket:"):
+                OpenParcel(p);
                 return;
             case "flyer":
                 _hud.Notify(_game.FlyerJobsDone > 0
@@ -1179,6 +1184,7 @@ public partial class Main : Node3D
             else if (arg == "--demo-bau") DemoHalfBuilt();
             else if (arg == "--demo-wachhund") DemoWatchdog();
             else if (arg == "--demo-kabel") DemoCables();
+            else if (arg == "--demo-einkauf") DemoShopping();
             else if (arg == "--tor=auf") _game.SetDoor(true);
             else if (arg.StartsWith("--uhr=")) _game.Tick((double.Parse(arg["--uhr=".Length..], System.Globalization.CultureInfo.InvariantCulture) - _game.HourOfDay + 24) % 24 / 24 * Sim.Tuning.RealSecondsPerDay);
             else if (arg == "--demo-hitze") DemoHeat();

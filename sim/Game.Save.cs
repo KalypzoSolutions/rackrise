@@ -75,8 +75,8 @@ public sealed partial class Game
             : null,
         Random.State,
         _mails.Select(m => new MailData(m.From, m.Subject, m.Body, m.Day)).ToList(),
-        _listings.Select(l => new ListingData(l.Id, ToData(l.Part), l.PriceEuro, l.Seller, l.Text, l.Haggled)).ToList(),
-        _deliveries.Select(d => new DeliveryData(ToData(d.Part), d.ArrivesOnDay, d.From)).ToList(),
+        null,
+        null,
         _nextListingId,
         DustSprays,
         _alerts.Select(a => new AlertData(a.Id, a.Day, a.Server, a.Text, a.Acknowledged, a.Critical)).ToList(),
@@ -90,7 +90,8 @@ public sealed partial class Game
             _devices.Select(d => new DeviceData(d.Id, d.Kind, d.Position, d.Uplink, d.UplinkRoute.ToList())).ToList()),
         new SideJobData(_sideJobOffers.ToList(), LastSideJobDay, FlyerJobsDone, _extraInquiriesTomorrow),
         Wallet.Transactions.Select(t => new TransactionData(t.Day, t.Text, t.Amount)).ToList(),
-        _history.Select(h => new HistoryData(h.Day, h.RoomCelsius, h.Watts)).ToList());
+        _history.Select(h => new HistoryData(h.Day, h.RoomCelsius, h.Watts)).ToList(),
+        MarketToData());
 
     private static Game FromSaveData(SaveData data)
     {
@@ -158,11 +159,7 @@ public sealed partial class Game
 
         // Version 1–2 kannten keinen Markt: heute neue Inserate.
         game._nextListingId = Math.Max(1, data.NextListingId);
-        if (data.Listings is null) game.RefreshMarket();
-        else
-            game._listings.AddRange(data.Listings.Select(l =>
-                new Market.Listing(l.Id, FromData(l.Part), l.Price, l.Seller, l.Text) { Haggled = l.Haggled }));
-        game._deliveries.AddRange((data.Deliveries ?? []).Select(d => new Market.Delivery(FromData(d.Part), d.ArrivesOnDay, d.From)));
+        game.RestoreMarket(data);
         game.DustSprays = data.DustSprays;
         game._alerts.AddRange((data.Alerts ?? []).Select(a => new Alert(a.Id, a.Day, a.Server, a.Text, a.Critical) { Acknowledged = a.Acknowledged }));
         game._activeAlertKeys.UnionWith(data.ActiveAlertKeys ?? []);

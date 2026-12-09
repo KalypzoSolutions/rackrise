@@ -40,9 +40,11 @@ public sealed record SaveData(
     GarageData? Garage = null,
     SideJobData? SideJobs = null,
     List<TransactionData>? Transactions = null,
-    List<HistoryData>? History = null)
+    List<HistoryData>? History = null,
+    // ab Version 8 (D-025: Marktplatz, Warenkörbe, Pakete; ersetzt Listings/Deliveries)
+    MarketData? Market = null)
 {
-    public const int CurrentVersion = 7;
+    public const int CurrentVersion = 8;
 
     /// <summary>Ältere Versionen, die beim Laden umgewandelt werden.</summary>
     public const int OldestSupportedVersion = 1;
@@ -81,6 +83,16 @@ public sealed record MailData(string From, string Subject, string Body, int Day)
 public sealed record ListingData(int Id, PartData Part, decimal Price, string Seller, string Text, bool Haggled);
 
 public sealed record DeliveryData(PartData Part, int ArrivesOnDay, string From);
+
+public sealed record MarketData(List<MarketListingData> Listings, List<ParcelData> Parcels, List<int> BitbasarCart, List<string> BlechbudeCart,
+    List<string> SavedSearches, int NextParcelId, double BidBanUntil, double SpawnCarry, double MarketClock);
+
+public sealed record MarketListingData(int Id, List<PartData> Parts, string Title, decimal Price, string Seller, string Text, bool Haggled,
+    RackRise.Sim.Market.ListingKind Kind, double PostedAt, double EndsAt, int Stars, int StatedCondition, bool Untested, bool ExpressOffered,
+    bool PickupOnly, bool BrokenOnArrival, double? GoneAt, decimal NpcLimit, decimal ValueEuro, decimal PlayerMaxBid, bool OutbidNotified, bool EndingNotified);
+
+public sealed record ParcelData(int Id, RackRise.Sim.Market.Shop Shop, string From, List<PartData> Parts, RackRise.Sim.Market.Shipping Shipping,
+    decimal ItemsEuro, decimal ShippingEuro, double OrderedAt, double ShipAt, double ArriveAt, bool FromAuction, bool Dented, bool Delivered, bool Cancelled);
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(ChassisData), "chassis")]
