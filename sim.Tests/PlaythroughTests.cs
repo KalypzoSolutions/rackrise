@@ -46,7 +46,7 @@ public class PlaythroughTests(ITestOutputHelper output)
 
     private static int Running(Game game) => game.Servers.Count(s => s.IsUp);
 
-    private static void Act(Game game)
+    internal static void Act(Game game)
     {
         Repair(game);
         BuildIfPossible(game);

@@ -1,6 +1,6 @@
 # Mehrspieler (Koop)
 
-**Status:** designed · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · D-032
+**Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md) · D-032
 
 2 bis 4 Freunde führen zusammen eine Garagen-Firma: Einer schraubt an der Werkbank, einer sitzt am Admin-PC und richtet ein, einer verlegt Kabel und kocht Kaffee. Alles ist gemeinsam: Kasse, Ruf, Lager, Server, Kunden. Der Reiz ist Arbeitsteilung und das Chaos dabei („Wer hat kiste3 ausgeschaltet?!“). Stärkt Pillar 2 (Hände an der Hardware: es gibt mehr zu tun, als einer schafft) und Pillar 5 (Humor entsteht von selbst).
 
@@ -59,3 +59,4 @@ Die Simulation bleibt das Herz und läuft bei **allen** Spielern. Gleich werden 
 
 ## History
 - 2026-12-09: designed (D-032).
+- 2026-12-09: Prüfsumme der Welt gebaut (Phase 29, erster Teil).
