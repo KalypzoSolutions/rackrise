@@ -284,13 +284,17 @@ public partial class ServerListApp(Sim.Game game, GaragixDesktop desktop) : List
     protected override string Signature =>
         string.Join("|", game.Servers.Select(s => $"{s.Name}{s.IsPoweredOn}{s.IsBooting}{s.OsInstalled}{s.Job?.Progress:0.00}{s.IsDegraded}{s.HasBrokenPart}{s.Location}{s.PowerConnected}{s.NetworkConnected}{Sim.Game.IsMonitored(s)}"));
 
+    /// <summary>Kurzer Zustand eines Servers; Serverliste, Übersicht und Task-Manager zeigen denselben Text.</summary>
+    public static string StateText(Sim.Servers.Server s) =>
+        !s.IsPoweredOn ? "aus" : s.IsBooting ? "startet …" : !s.OsInstalled ? "an, kein System" : !s.NetworkConnected ? "an, KEIN NETZ" : "läuft";
+
     protected override void Build()
     {
         if (game.Servers.Count == 0) List.AddChild(Ui.Label("Noch keine Server. Bau einen an der Werkbank.", Ui.Muted));
         foreach (var server in game.Servers)
         {
             var s = server;
-            var state = !s.IsPoweredOn ? "aus" : s.IsBooting ? "startet …" : !s.OsInstalled ? "an, kein System" : !s.NetworkConnected ? "an, KEIN NETZ" : "läuft";
+            var state = StateText(s);
             if (s.Job is { } job) state += $" · {job.Description} {(job.Progress * 100):0} %";
             if (s.IsDegraded) state += " · RAID DEGRADED";
             if (s.HasBrokenPart) state += " · Kaputt: " + string.Join(", ", s.Parts.Where(p => p.IsBroken).Select(p => p.Name));

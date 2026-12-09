@@ -195,7 +195,7 @@ public partial class GaragixDesktop : Control
                 Select(id);
                 var menu = new List<MenuItem> { new("Öffnen", icon, () => Open(id)) };
                 if (id == "papierkorb") menu.Add(new("Papierkorb leeren", null, () => Notify("Papierkorb", "Der Papierkorb ist schon leer. Wie dein Urlaubskonto.", null)));
-                if (id is "konsole" or "editor") menu.Add(new("Neues Fenster", null, () => Open(id)));
+                if (id is "konsole" or "editor") menu.Add(new("Neues Fenster", null, () => Open(id, newWindow: true)));
                 ShowMenu(ToLocal(tile.GetGlobalTransform() * mb.Position), menu);
             }
         };
@@ -302,7 +302,7 @@ public partial class GaragixDesktop : Control
                 new("Hintergrund ändern", "app/settings", () => OpenSettings("personalisierung")),
                 new("-", null, null),
                 new("Übersicht öffnen", "app/overview", () => Open("uebersicht")),
-                new("Konsole hier öffnen", "app/console", () => Open("konsole")),
+                new("Konsole hier öffnen", "app/console", () => Open("konsole", newWindow: true)),
             ]);
     }
 
@@ -431,7 +431,7 @@ public partial class GaragixDesktop : Control
                 HidePreview();
                 var items = windows.Select(w => new MenuItem(w.TitleText, w.Icon, w.Restore)).ToList();
                 if (items.Count > 0) items.Add(new("-", null, null));
-                items.Add(new(windows.Count > 0 && appId is "konsole" or "editor" ? "Neues Fenster" : info.Name, info.Icon, () => Open(appId)));
+                items.Add(new(windows.Count > 0 && appId is "konsole" or "editor" ? "Neues Fenster" : info.Name, info.Icon, () => Open(appId, newWindow: true)));
                 if (windows.Count > 0) items.Add(new(windows.Count > 1 ? "Alle Fenster schließen" : "Fenster schließen", "os/close", () => { foreach (var w in windows) w.Close(); }));
                 ShowMenu(ToLocal(b.GetGlobalTransform() * mb.Position) - new Vector2(0, 8), items, above: true);
                 b.AcceptEvent();
@@ -1009,7 +1009,8 @@ public partial class GaragixDesktop : Control
 
     // ---------- Fenster ----------
 
-    public DesktopWindow? Open(string app)
+    /// <summary>App öffnen. Gibt es schon ein Fenster, kommt das nach vorn; newWindow öffnet bei Konsole/Editor ein weiteres.</summary>
+    public DesktopWindow? Open(string app, bool newWindow = false)
     {
         if (!_game.AdminPcOn || _bootScreen.Visible || _loginScreen.Visible) return null;
         CloseMenus();
@@ -1023,7 +1024,7 @@ public partial class GaragixDesktop : Control
         }
         // Die meisten Apps gibt es einmal; Konsole und Editor mehrfach.
         var multi = app is "konsole" or "editor";
-        if (!multi && _windows.FirstOrDefault(w => AppOf(w.Id) == app) is { } existing)
+        if ((!multi || !newWindow) && _windows.LastOrDefault(w => AppOf(w.Id) == app) is { } existing)
         {
             existing.Restore();
             return existing;
@@ -1044,7 +1045,10 @@ public partial class GaragixDesktop : Control
         var area = _windowArea.Size.X > 0 ? _windowArea.Size : new Vector2(1920, 1080 - TaskbarHeight);
         size = new Vector2(Mathf.Min(size.X, area.X - 40), Mathf.Min(size.Y, area.Y - 40));
         var offset = 28 * (_windowCounter++ % 8);
-        window.Position = new Vector2(Mathf.Max(20, (area.X - size.X) / 2 - 120 + offset), Mathf.Max(10, (area.Y - size.Y) / 2 - 60 + offset));
+        var x = Mathf.Max(20, (area.X - size.X) / 2 - 120 + offset);
+        var y = Mathf.Max(10, (area.Y - size.Y) / 2 - 60 + offset);
+        // Ganz sichtbar halten: nicht rechts aus dem Bild, nicht unter die Taskleiste
+        window.Position = new Vector2(Mathf.Clamp(x, 0, Mathf.Max(0, area.X - size.X)), Mathf.Clamp(y, 0, Mathf.Max(0, area.Y - size.Y)));
         window.Size = size;
         if (content is EditorApp editor) editor.TitleChanged += window.SetTitle; // vor AddWindow: _Ready setzt schon den ersten Titel
         AddWindow(window);
@@ -1062,7 +1066,7 @@ public partial class GaragixDesktop : Control
     /// <summary>Neue Konsole mit „ssh &lt;server&gt;“ (Doppelklick in Serverliste, Wachhund, Suche, Alarm).</summary>
     public void OpenConsoleFor(string server)
     {
-        if (Open("konsole")?.Content is ConsoleApp console) console.Terminal.Execute($"ssh {server}");
+        if (Open("konsole", newWindow: true)?.Content is ConsoleApp console) console.Terminal.Execute($"ssh {server}");
     }
 
     /// <summary>Einstellungen auf einer Seite öffnen (anzeige, personalisierung, …).</summary>
@@ -1079,7 +1083,7 @@ public partial class GaragixDesktop : Control
             open.Restore();
             return;
         }
-        if (Open("editor")?.Content is EditorApp editor) editor.Load(path);
+        if (Open("editor", newWindow: true)?.Content is EditorApp editor) editor.Load(path);
     }
 
     private int NextNumber(string app)
