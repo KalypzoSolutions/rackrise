@@ -70,9 +70,32 @@ Neuer Wert je CPU: **Kernleistung**, bezogen auf einen Kern der Stufe 1 (Rechenk
 
 ### 7. Markt
 1. ~~Bitbasar-Inserate kommen aus allen freigeschalteten Stufen.~~ Ersetzt durch [Gebrauchtmarkt](../used-market/design.md) Regel 11: alle Stufen, gewichtet nach Häufigkeit.
-2. **Leasing-Rückläufer (E1):** Preis = Grundpreis × 0,2 × Zustand ÷ 100 × Zufall 0,7–1,3. Jeder dritte E1-Eintrag ist ein Komplettserver von Schrankwand (Abschnitt 9). Beschreibung zum Beispiel „Aus Firmenauflösung. Läuft. Laut.“
+2. **Leasing-Rückläufer (E1):** Preis = Grundpreis × 0,2 × Zustand ÷ 100 × Zufall 0,7–1,3. Jeder dritte E1-Eintrag ist ein Komplettserver von Schrankwand (Abschnitt 9); diese folgen seit D-027 den Regeln für Komplettserver ([Gebrauchtmarkt](../used-market/design.md) Regel 13). Beschreibung zum Beispiel „Aus Firmenauflösung. Läuft. Laut.“
 3. **Wertverfall:** Wird eine neue Consumer-Stufe marktüblich (Ruf-Schwelle), sinkt der Grundpreis der Stufe davor um 25 % (Verkaufswert ebenfalls).
-4. **Blechbude** führt Neuware der Stufen 1–3 (Regel 8 im Gebrauchtmarkt). **Großhandel „Kabelbinder & Co.“** (Gewerbehalle, Ruf ≥ 60) führt Neuware E1 und E2, Lieferung 2 Spieltage, dafür Mengenrabatt 10 % ab 5 gleichen Teilen.
+4. **Blechbude** führt Neuware der Stufen 1–3 zum Listenpreis (Regel 5, Regel 8 im Gebrauchtmarkt). **Großhandel „Kabelbinder & Co.“** (Gewerbehalle, Ruf ≥ 60) führt Neuware E1 und E2, Lieferung 2 Spieltage, dafür Mengenrabatt 10 % ab 5 gleichen Teilen.
+5. **Listenpreis und Marktwert (D-027):** Neuware ist deutlich teurer als Gebrauchtes, wie in echt. Jedes Teil hat zwei Preise:
+   - **Marktwert** = Grundpreis aus den Tabellen oben. Danach richten sich Bitbasar-Preise (Gebrauchtmarkt Regel 3/11), Verkaufswert (Regel 7) und Wertverfall (Regel 3).
+   - **Listenpreis** (UVP) = Marktwert × Listenfaktor der Stufe, auf 5 € gerundet, mindestens der Mindest-Listenpreis der Kategorie. Den Listenpreis zahlt man bei Blechbude und Großhandel; er steht auf dem Hersteller-Datenblatt im Browser als „UVP“.
+
+     | Stufe | Listenfaktor | Beispiel CPU |
+     |---|---|---|
+     | 1 | × 5 | Rechenknecht Q2: Markt 15 €, Liste 80 €; Q4: 30 € / 150 € |
+     | 2 | × 3 | Rechenknecht 240: 70 € / 210 €; Rechenkönig 280: 200 € / 600 € |
+     | 3 | × 2 | Rechenknecht 340: 150 € / 300 €; Brummbär 324: 520 € / 1 040 € |
+     | E1, E2 | × 1,3 | Dirigent D1-14: 900 € / 1 170 € (E1 gebraucht ist ohnehin Leasing-Ware, Regel 2) |
+
+     | Kategorie | Mindest-Listenpreis |
+     |---|---|
+     | CPU | 80 € |
+     | Mainboard | 70 € |
+     | RAM (je Riegel) | 30 € |
+     | Platte / SSD | 40 € |
+     | Netzteil | 45 € |
+     | Gehäuse | 50 € |
+     | Netzwerkkarte | 25 € |
+
+   - Herstellerfaktoren (Abschnitt 6) gelten für beide Preise; die Beispiele oben sind ohne Herstellerfaktor gerechnet. Reihenfolge: Marktwert × Herstellerfaktor × Listenfaktor, runden, dann Mindestpreis. Hersteller-Bausätze bei der Blechbude kosten die Summe der Listenpreise.
+   - Folge: Gebraucht kostet ein Stufe-1-Teil etwa ein Fünftel des Neupreises, Stufe 3 etwa die Hälfte. Neuware lohnt sich nur für die neueste Stufe oder wenn man es eilig hat (Blitzbote) und keine Lust auf „ungetestet“.
 
 ### 8. Enterprise-Eigenschaften
 1. **ECC-RAM:** Ein defekter ECC-Riegel löst keine Neustarts aus (Verschleiß Regel 4), sondern nur eine Warnung im Monitoring. Er muss trotzdem getauscht werden.
@@ -92,7 +115,7 @@ Neuer Wert je CPU: **Kernleistung**, bezogen auf einen Kern der Stufe 1 (Rechenk
 | Spät | 70+, Gewerbehalle | Doppeldecker 2U mit 2 × Höhlenbär H2-96, 512 GB ECC, Flutlicht-NVMe, Zwillingsstrom | Großkunden-Cluster, Fernwartung, keine Wege mehr |
 
 ## Katalog
-Grundpreis = Neupreis in €. Watt = unter Last. LP = Leistungspunkte (Kerne × Kernleistung). Alle Werte `[ANNAHME]`.
+Grundpreis = **Marktwert** in € (Basis für Bitbasar und Verkaufen, siehe Abschnitt 7 Regel 5). Der **Listenpreis** (Neupreis beim Händler) liegt deutlich darüber und wird nach Regel 5 daraus berechnet. Watt = unter Last. LP = Leistungspunkte (Kerne × Kernleistung). Alle Werte `[ANNAHME]`.
 
 ### CPUs
 
@@ -221,6 +244,8 @@ Bandbreite zählt erst mit dem Feature „Netzwerk & Racks“. Bis dahin sind NI
 | Leasing-Preisfaktor E1 | 0,2 | × Grundpreis | Zu billig? Ziel: E1-Server ≈ Preis eines Stufe-2-Servers |
 | Wertverfall alte Stufe | 25 | % | |
 | Preisfaktor Taktwerk / Gleichrichter / Saftladen | 1,2 / 1,6 / 0,8 | × | |
+| Listenfaktor Stufe 1 / 2 / 3 / E1–E2 (D-027) | 5 / 3 / 2 / 1,3 [ASSUMPTION] | × Marktwert | Wirkt Neuware absurd teuer? Kauft überhaupt jemand bei der Blechbude? |
+| Mindest-Listenpreis CPU / Board / RAM / Platte / Netzteil / Gehäuse / NIC | 80 / 70 / 30 / 40 / 45 / 50 / 25 [ASSUMPTION] | € | |
 | Silibär Mehrverbrauch | +15 | % Watt | |
 | Wirkungsgrad Saftladen / Gleichrichter / Zwillingsstrom | 75 / 90–92 / 94 | % | Merkt man den Unterschied auf der Stromrechnung? |
 | Lärm-Grenze Nachbar | 4 | Rack-Server gleichzeitig an | |
@@ -242,3 +267,4 @@ Bandbreite zählt erst mit dem Feature „Netzwerk & Racks“. Bis dahin sind NI
 
 ## History
 - 2026-12-09: designed (Hersteller, Logos, Stufen 1–3 und E1–E2, Katalog).
+- 2026-12-09: Listenpreis (UVP) getrennt vom Marktwert, Listenfaktor je Stufe und Mindestpreise je Kategorie (D-027).

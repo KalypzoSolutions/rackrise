@@ -21,7 +21,7 @@
    Je Stufe mindestens: 2 Gehäuse, 2 Boards, 2 CPUs, 2 RAM-Riegel, 3 Platten (HDD/SSD), 2 Netzteile, 1 Netzwerkkarte. Zahlen in `sim/Parts/Catalog.cs`, Namen fiktiv (D-003).
    Hersteller, Leistungsklassen, die Enterprise-Stufen E1/E2 und der komplette Katalog: [Hardware-Katalog](../hardware-catalog/design.md) (designed, noch nicht freigegeben).
 7. **Verkaufen:** Eigene Teile aus dem Lager für 50 % × Grundpreis × Zustand. Sofort Geld, kein Feilschen.
-8. **Händler „Blechbude“** (Ruf ≥ 30): Neuware mit Zustand 100 %, fester Preis = Grundpreis × 1,4, kein Zufall. Lieferung nach Regel 12. Eigene Seite `blechbude.gx` mit Kategorien, Warenkorb und Kasse.
+8. **Händler „Blechbude“** (Ruf ≥ 30): Neuware mit Zustand 100 %, fester Preis = Listenpreis ([Hardware-Katalog](../hardware-catalog/design.md) Abschnitt 7 Regel 5; vorher Grundpreis × 1,4, geändert durch D-027), kein Zufall. Lieferung nach Regel 12. Eigene Seite `blechbude.gx` mit Kategorien, Warenkorb und Kasse.
 9. **Bitbasar als Webseite** (D-014, ersetzt das jetzige Bitbasar-Fenster). Die Zahlen aus Regel 1–8 bleiben, nur die Oberfläche wird neu:
    - **Startseite:** Suchfeld, Kategorien (Gehäuse, Mainboards, CPUs, RAM, Platten, Netzteile, Netzwerk, Sonstiges), „Neu heute“ mit den frischen Inseraten, Werbebanner im Comic-Stil.
    - **Ergebnisliste:** Filter für Kategorie, Sockel, RAM-Typ, Höchstpreis und Mindestzustand; Sortieren nach Preis, Zustand oder Neu. Jede Zeile hat Vorschaubild, Titel, Preis und Zustandsbalken.
@@ -44,7 +44,7 @@
     - **Kein Tageswechsel:** Es sind immer ca. 150 Inserate online. Jedes Inserat hat eine Laufzeit von 1–7 Spieltagen („endet in 2 T 4 Std“). Neue Inserate kommen über den Tag verteilt nach, im Schnitt 2 pro Spielstunde; tagsüber mehr als nachts. Ein Inserat verschwindet, wenn die Laufzeit abläuft, wenn du es kaufst oder wenn ein anderer schneller war (Regel 11, „Kevin“).
     - **Alles ist im Angebot, auch Zukunfts-Hardware:** Inserate kommen aus allen Stufen des [Hardware-Katalogs](../hardware-catalog/design.md), auch Stufe 3, E1 und E2, schon am ersten Tag. Es gibt keine Ruf-Sperre beim Kaufen. Was man noch nicht haben „soll“, ist einfach teuer und selten: Eine Spitzen-CPU für 1 800 € liegt neben dem Q4 für 15 €. Wer spart oder ein Schnäppchen findet, darf früh aufrüsten. Grenzen setzt der Rest des Spiels: Strom (16-A-Sicherung), Hitze, Lautstärke und passende Teile (Sockel, RAM, ECC).
     - **Häufigkeit nach Stufe:** Stufe 1 45 %, Stufe 2 30 %, Stufe 3 12 %, E1 10 %, E2 3 %. Hat der Ruf die Schwelle einer Stufe erreicht (Hardware-Katalog Abschnitt 3), gilt sie als „marktüblich“: doppelt so häufig, Preis wie normal. Vorher ist sie eine „Neuheit“: selten und Preisfaktor × 1,5.
-    - **Preise streuen stark, damit Gespür zählt:** Preis = Grundpreis × Zustand ÷ 100 × Verkäufer-Faktor. Der Faktor ist meist 0,8–1,3; jedes 10. Inserat ist ein **Schnäppchen** (0,35–0,6), jedes 8. ist **Wucher** (1,6–2,5). Es gibt keine Anzeige „guter Preis“. Anhaltspunkte sind nur der Neupreis auf dem Hersteller-Datenblatt im Browser, die Blechbude-Preise und „Ähnliche Artikel“ unter dem Inserat.
+    - **Preise streuen stark, damit Gespür zählt:** Preis = Grundpreis × Zustand ÷ 100 × Verkäufer-Faktor. Der Faktor ist meist 0,8–1,3; jedes 10. Inserat ist ein **Schnäppchen** (0,35–0,6), jedes 8. ist **Wucher** (1,6–2,5). Es gibt keine Anzeige „guter Preis“. Anhaltspunkte sind nur „Ähnliche Artikel“ unter dem Inserat und die UVP auf dem Hersteller-Datenblatt bzw. bei der Blechbude. Die UVP liegt seit D-027 weit über dem Gebrauchtpreis (Stufe 1 etwa × 5): Ein Inserat „nur 60 % vom Neupreis!“ kann also trotzdem Wucher sein.
     - **Angebotsarten:** Sofort-Kaufen (Festpreis, „Preisvorschlag“ nach Regel 4 möglich) oder **Auktion** (ca. 30 % der Inserate). Auktion: Startpreis 1 € bis 50 % des Werts, Ende zu einer festen Uhrzeit. Du gibst ein Höchstgebot; ein Bietagent erhöht für dich in 1-€-Schritten. Andere Bieter („Kevin“, „Hardware_Harald“) bieten mit, ihr Limit ist Wert × 0,6–1,1. Die meisten Gebote kommen in der letzten Spielstunde. Wer am Ende vorn liegt, kauft zum zweithöchsten Gebot + 1 €.
     - **Zustand ist nicht immer ehrlich:** Ein Teil des Angebots ist „ungetestet“ oder „für Bastler“: Preis × 0,5, aber 30 % davon sind bei Lieferung defekt. Verkäufer-Sterne zeigen, wie ehrlich jemand ist: Bei 1–2 Sternen liegt der echte Zustand 0–25 Punkte unter der Angabe, ab 4 Sternen stimmt er. (Klärt die alte offene Frage zu Betrug.)
     - **Andere Käufer:** Sofort-Kaufen-Inserate unter Marktwert werden schneller weggekauft. Ein Schnäppchen ist im Schnitt nach 3 Spielstunden weg, Wucher bleibt bis zum Ende der Laufzeit stehen. So lohnt es sich, regelmäßig reinzuschauen.
@@ -71,6 +71,15 @@
 
     - **Lieferung:** Jede Lieferung ist ein Karton vor dem Tor (Regel 10). „Meine Käufe“ zeigt je Paket Versandart, Zustand bestellt → verschickt → unterwegs → zugestellt und die erwartete Uhrzeit. Ein gelieferter, eingedellter oder defekter Artikel steht dort mit Hinweis.
     - **Bestellung ändern:** Bis zum Verschicken kann man stornieren und bekommt alles zurück (bei Auktionen nicht).
+
+13. **Komplettserver zum Ausschlachten** (D-027). Neben den Bausätzen (Regel 10, neu und passend) gibt es auf Bitbasar **gebrauchte, fertig montierte Server**, die man laufen lassen oder an der Werkbank in Teile zerlegen kann. Sie sind die günstigste Art, an viele Teile auf einmal zu kommen, aber eine Wundertüte.
+    - **Herkunft und Anteil:** ca. 8 % der Inserate. Stufe gewichtet wie Regel 11 (E1-Leasing-Server aus dem Hardware-Katalog Abschnitt 9 gehören dazu). Titel und Text erzählen, woher er kommt: „Firmenauflösung Steuerbüro“, „Dachbodenfund, lief zuletzt 2014“, „Schul-PC ausgemustert“, „Opas Rechner, Opa sagt Internet ist kaputt“.
+    - **Inhalt:** Gehäuse, passendes Board, CPU, RAM (1–4 Riegel), Platten (0–4), Netzteil, manchmal eine Netzwerkkarte. Jedes Teil hat einen eigenen Zustand (20–95 %). In 15 % fehlt etwas, das steht dann im Titel („ohne Platten“, „Netzteil fehlt“). In 10 % steckt ein Bonus drin, der nicht im Inserat stand (zusätzlicher RAM-Riegel, Netzwerkkarte, Gag-Fund).
+    - **Preis:** Summe der Marktwerte der Teile × Zustand ÷ 100 × **Ausschlacht-Faktor 0,5–0,8** × Verkäufer-Faktor (Regel 11, inklusive Schnäppchen und Wucher). Im Schnitt also deutlich billiger als dieselben Teile einzeln; das Risiko trägt der Käufer. Auktionen gibt es wie bei Einzelteilen.
+    - **Was das Inserat verrät:** Verkäufer mit 4–5 Sternen listen alle Teile mit Zustand. Bei 1–3 Sternen steht nur eine grobe Angabe („4 Kerne, 8 GB, 2 Platten, lief super“); welche Teile es genau sind und wie gut sie sind, sieht man erst nach dem Aufschrauben an der Werkbank. „Ungetestet“-Server (Regel 11): Preis × 0,5, jedes Teil ist mit 20 % Chance defekt.
+    - **Lieferung:** Ein großer Karton vor dem Tor (Modell 30, doppelte Größe). Reingetragen ist es ein ganzer Server zum Tragen wie ein selbst gebauter (Zusammenbau Regel 12). Er hat noch kein System für deine Kunden: Einsatz nach Neuinstallation über die Konsole, wie ein frisch gebauter Server.
+    - **Ausschlachten:** An der Werkbank lassen sich alle Teile ausbauen, sie landen im Lager und können eingebaut oder verkauft (Regel 7) werden. Das leere Gehäuse bleibt als Teil erhalten.
+    - **Gag-Funde (Pillar 5):** Ab und zu sind die Platten nicht gelöscht. Beim ersten Einschalten erscheinen Kalle-Sprüche oder Konsolen-Funde („/home/opa/urlaub_mallorca_2009/ — 3 400 Fotos“, „buchhaltung_FINAL_final2.xls“). Auswahl: Daten behalten oder `wipe` (kostet 10 Spielminuten). Behalten bringt nichts außer schlechtem Gewissen und einem Kalle-Spruch über Datenschutz.
 
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |
@@ -102,6 +111,13 @@
 | Händler-Aufschlag | 1,4 [ASSUMPTION] | Faktor | |
 | Bausätze (Bitbasar) | ~5 % der Inserate [ASSUMPTION] | | Kaufen Neulinge nur noch Bausätze? |
 | Bausatz-Preis | Summe der Teile ×1,0 [ASSUMPTION] | Faktor | |
+| Blechbude-Preis | Listenpreis (Hardware-Katalog Abschnitt 7 Regel 5), vorher Grundpreis × 1,4 | € | |
+| Komplettserver: Anteil der Inserate | 8 [ASSUMPTION] | % | Findet man genug? Lohnt Ausschlachten gegenüber Einzelkauf? |
+| Komplettserver: Ausschlacht-Faktor | 0,5–0,8 [ASSUMPTION] | × Summe Marktwert | |
+| Komplettserver: fehlendes Teil / Bonus | 15 / 10 [ASSUMPTION] | % | |
+| Komplettserver: Zustand je Teil | 20–95 [ASSUMPTION] | % | |
+| Komplettserver ungetestet: Defekt je Teil | 20 [ASSUMPTION] | % | |
+| Komplettserver: Platten nicht gelöscht | 25 [ASSUMPTION] | % | |
 
 ## Edge cases
 - Inserat ist am nächsten Tag weg, während der Spieler noch feilscht: Kauf schlägt fehl mit „Schon verkauft. An einen Typen namens Kevin.“
@@ -125,3 +141,4 @@
 - 2026-12-09: Einkauf vereinfacht (Regel 10, D-020): gemeinsamer Warenkorb, Kaufen in der Liste, „Passt zu“-Filter, Bausätze, Ersatz suchen, Paket vor dem Tor.
 - 2026-12-09: Großer Marktplatz statt Tagesangebot, Auktionen, alle Hardware-Stufen von Anfang an (nur Geld begrenzt), eigene Warenkörbe je Shop und Versandarten (Regeln 11 und 12, D-025).
 - 2026-12-09: Regeln 11 und 12 gebaut (Phase 16, Spielstand Version 8). Abweichungen: Gewonnene Auktionen gehen immer mit Standardversand raus; Werkzeug der Blechbude kauft man direkt (nicht über den Warenkorb); der Karton vor dem Tor ist Optik, die Teile liegen bei Zustellung schon im Lager. Noch offen: Bieten direkt in der Liste, Gebotsverlauf, „Passt zu“ als Listenfilter, feste Bausätze der Blechbude, „Ersatz suchen“, Desktop-Verknüpfung „Einkaufen“.
+- 2026-12-09: Komplettserver zum Ausschlachten (Regel 13) und Blechbude zum Listenpreis (D-027).
