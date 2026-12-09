@@ -327,6 +327,14 @@ public partial class DevicePanel(Sim.Game game, GarageDevice device, Action<stri
             Content.AddChild(Ui.Label($"{device.HostName} · {m.Describe}", Ui.Muted));
             Content.AddChild(Ui.Label($"Zustand {device.Hardware!.ConditionPercent} % · {(m.IsLoud ? "laut" : m.Loudness == Loudness.Quiet ? "leise" : "still")}", device.Hardware.ConditionPercent < 25 ? Ui.Red : Ui.Muted));
         }
+        // Typenschild (Netzwerk-Verwaltung Regeln 1–2): Adresse und Standard-Zugang vom Aufkleber
+        if (device.Manageable)
+        {
+            var (user, pw) = Sim.Game.DefaultLogin(device);
+            var ip = game.AddressOf(device);
+            Content.AddChild(Ui.Label($"Typenschild: S/N {device.Serial}" + (ip is null ? "" : $" · http://{ip}") + $" · Aufkleber: {user} / {pw}"
+                + (Sim.Game.UsesDefaultPassword(device) ? " (noch aktiv!)" : " (geändert)"), Sim.Game.UsesDefaultPassword(device) ? Ui.Red : Ui.Muted));
+        }
         Content.AddChild(Ui.Label($"{used}/{game.PortCount(device.Id)} {what} belegt" + (device.DeadPorts.Count > 0 ? $" · tot: Port {string.Join(", ", device.DeadPorts.Order().Select(p => p + 1))}" : ""), Ui.Muted));
         Content.AddChild(device switch
         {
@@ -347,6 +355,9 @@ public partial class DevicePanel(Sim.Game game, GarageDevice device, Action<stri
         var row = new HFlowContainer();
         if (device.Hardware is not null)
             row.AddChild(Ui.Button("Neu starten", () => { var r = game.RestartDevice(device); arms("pull"); Say(r, r.Reason ?? ""); }, icon: "action/power_button"));
+        // Reset-Knopf hinten (Regel 5): Werkszustand, falls man sich ausgesperrt hat
+        if (device.Manageable)
+            row.AddChild(Ui.Button("Reset (Knopf hinten)", () => { var r = game.ResetDevice(device); arms("insert"); Say(r, r.Reason ?? ""); }, icon: "action/power_button"));
         if (device.Kind == DeviceKind.Router)
             row.AddChild(device.Uplink is null
                 ? Ui.Button("An die Internet-Dose", () => { var r = game.PlugDevice(device, Sim.Game.InternetPort); arms("insert"); Say(r, "Steckt. Das Internet ist wieder da. Oder zumindest das Lämpchen."); }, icon: "action/net_plug")

@@ -184,13 +184,13 @@ public sealed partial class Game
             changed = false;
             // Defektes oder aufgehängtes Gerät nimmt alles dahinter vom Netz (Hardware-Katalog Abschnitt 10 Regeln 3 und 5), ein toter Port nur sein Kabel.
             foreach (var d in _devices.Where(d => !d.Live && d.Working && d.Uplink is { } up &&
-                                                  (up.DeviceId is WallId or InternetId || DeviceById(up.DeviceId) is { Live: true } u && !u.DeadPorts.Contains(up.Port))))
+                                                  (up.DeviceId is WallId or InternetId || DeviceById(up.DeviceId) is { Live: true } u && !u.PortOff(up.Port))))
                 changed = d.Live = true;
         }
         foreach (var s in _servers)
         {
             s.PowerFed = s.PowerPort is not { } p || p.DeviceId == WallId || DeviceById(p.DeviceId)?.Live == true;
-            s.NetworkLinked = s.NetworkPort is not { } n || DeviceById(n.DeviceId) is { Live: true } nd && !nd.DeadPorts.Contains(n.Port);
+            s.NetworkLinked = s.NetworkPort is not { } n || DeviceById(n.DeviceId) is { Live: true } nd && !nd.PortOff(n.Port);
             if (s.IsPoweredOn && !s.PowerConnected) s.HardOff();
         }
     }

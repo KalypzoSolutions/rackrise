@@ -18,6 +18,7 @@ public sealed partial class Terminal(Game game)
         ("help", "Zeigt diese Liste."),
         ("man <befehl>", "Kurzerklärung zu einem Befehl."),
         ("ssh <server>", "Mit einem Server verbinden."),
+        ("ssh admin@<ip>", "Auf die Konsole von Router oder gemanagtem Switch (Zugang steht auf dem Typenschild)."),
         ("exit", "Verbindung zum Server trennen."),
         ("install-os [--raid1]", "System auf dem Server installieren. --raid1 spiegelt die Platten (halber Platz, eine darf ausfallen)."),
         ("wipe", "Alte Daten vom Vorbesitzer löschen (gebrauchter Server, dauert ein paar Minuten)."),
@@ -46,7 +47,8 @@ public sealed partial class Terminal(Game game)
     /// <summary>Server, mit dem man gerade per ssh verbunden ist; null = Admin-PC.</summary>
     public Server? Session { get; private set; }
 
-    public string Prompt => Session is null ? $"admin@garage:{ShortCwd}$" : $"root@{Session.Name}:{ShortCwd}#";
+    public string Prompt => _pendingLogin is not null ? "Password:" : DeviceSession is { } d ? DevicePrompt(d)
+        : Session is null ? $"admin@garage:{ShortCwd}$" : $"root@{Session.Name}:{ShortCwd}#";
 
     /// <summary>Alle Ein- und Ausgaben, für die Anzeige im Spiel.</summary>
     public List<string> Log { get; } = [];
@@ -74,10 +76,21 @@ public sealed partial class Terminal(Game game)
         }
 
         var line = input.Trim();
+        if (_pendingLogin is not null && ReferenceEquals(target, Session))
+        {
+            Log.Add($"{logPrompt} {new string('*', line.Length)}"); // Passwort nicht ins Log
+            var login = Login(line);
+            Log.Add(login);
+            return login;
+        }
         Log.Add($"{logPrompt} {line}");
         var args = line.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
 
-        if (VimTrapped) output.Append(Vim(line));
+        if (DeviceSession is { } device && ReferenceEquals(target, Session))
+        {
+            if (args.Count > 0) output.Append(DeviceCommand(device, args));
+        }
+        else if (VimTrapped) output.Append(Vim(line));
         else if (Fun(target, line, args) is { } fun) output.Append(fun);
         else
         {
@@ -142,8 +155,8 @@ public sealed partial class Terminal(Game game)
             return $"usage: ssh <server>\nDeine Server: {names}";
         }
 
-        var server = game.FindServer(args[1]);
-        if (server is null) return $"ssh: Could not resolve hostname {args[1]}: Name or service not known";
+        var server = game.FindServer(args[1].Split('@')[^1]) ?? game.Servers.FirstOrDefault(s => game.AddressOf(s) == args[1].Split('@')[^1]);
+        if (server is null) return SshDevice(args[1]) ?? $"ssh: Could not resolve hostname {args[1]}: Name or service not known";
         if (!server.IsPoweredOn) return $"ssh: connect to host {server.Name} port 22: Connection timed out\nTipp: Ist der Server an?";
         if (!server.NetworkConnected) return $"ssh: connect to host {server.Name} port 22: No route to host\nTipp: Steckt hinten das Netzwerkkabel?";
 

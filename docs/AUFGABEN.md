@@ -281,18 +281,19 @@ Reihenfolge so, dass nach jedem Schritt etwas Sichtbares im Spiel ist. Modelle a
 
 ### Phase 25: Adressen und Geräte-Weboberflächen ([Netzwerk-Verwaltung](features/network-admin/design.md) Regeln 1–5, D-030; braucht Phase 24)
 **Sim (mit Tests)**
-- [ ] Adressen für Router (.1), Admin-PC (.2), gemanagte Switches (.3–.9), Server (ab .10); Typenschild-Daten; Spielstand-Version erhöhen
-- [ ] Geräte-Zugang mit Standard-Passwort je Hersteller, `passwd`, Warnung bei Standard-Passwort
-- [ ] Geräte-Konsole über `ssh admin@<ip>`: `show status/ports/clients`, `port up/down`, `reboot`
-- [ ] Router: Firewall-Regeln und Portfreigaben; Kunde ohne Freigabe nach Schonfrist nicht erreichbar; Funkloch gibt automatisch frei, Knotenpunkt blockiert; Warnung bei offenen Ports ohne Dienst
-- [ ] Gemanagte Switches: VLANs anlegen, Ports zuordnen; Server im falschen VLAN nicht erreichbar; Aussperren und Reset am Gerät
-- [ ] Kundenanfragen „eigenes Netz“ (ab Ruf 40, +20 %), nur mit gemanagtem Switch annehmbar
+- [x] Adressen für Router (.1), Admin-PC (.2), gemanagte Switches (.3–.9), Server (ab .10); Typenschild-Daten; Spielstand Version 13 *(NetAdminTests)*
+- [x] Geräte-Zugang mit Standard-Passwort je Hersteller, `passwd`, Warnung bei Standard-Passwort
+- [x] Geräte-Konsole über `ssh admin@<ip>`: `show status/ports/clients`, `port up/down`, `reboot`
+- [x] Router: Firewall-Regeln und Portfreigaben; Kunde ohne Freigabe nach Schonfrist nicht erreichbar; Funkloch gibt automatisch frei, Knotenpunkt blockiert; Warnung bei offenen Ports ohne Dienst
+- [x] Gemanagte Switches: VLANs anlegen, Ports zuordnen; Server im falschen VLAN nicht erreichbar; Aussperren und Reset am Gerät
+- [x] Kundenanfragen „eigenes Netz“ (ab Ruf 40, +20 %), nur mit gemanagtem Switch annehmbar
 
 **Oberfläche**
-- [ ] Surfbrett: lokale Adressen, Login-Seite, Fehlerseite ohne Kabel/Gerät aus
-- [ ] Weboberflächen im Look je Hersteller (Funkloch bunt mit Werbung, Weichensteller blau, Knotenpunkt grau mit vielen Tabs): Router (Übersicht, Firewall, Portfreigaben, Neustart, Firmware-Gag), Switch (Ports, VLANs, Neustart)
-- [ ] Kunden-Fenster: „Erreichbarkeit prüfen“ setzt fehlende Freigaben mit einem Klick
-- [ ] Wachhund-Warnungen: Standard-Passwort, offener Port ohne Dienst
+- [x] Surfbrett: lokale Adressen, Login-Seite, Fehlerseite ohne Kabel/Gerät aus
+- [x] Weboberflächen im Look je Hersteller (Funkloch bunt mit Werbung, Weichensteller blau, Knotenpunkt grau mit vielen Tabs): Router (Übersicht, Firewall, Portfreigaben, Neustart, Firmware-Gag), Switch (Ports, VLANs, Neustart)
+- [x] Kunden-Fenster: „Erreichbarkeit prüfen“ setzt fehlende Freigaben mit einem Klick
+- [x] Wachhund-Warnungen: Standard-Passwort, offener Port ohne Dienst
+- [ ] Im Spiel prüfen: Anmelden, Switch-Seiten (Ports, VLANs), Aussperren und Reset, Kunde mit eigenem Netz
 
 ### Phase 26: DNS ([Netzwerk-Verwaltung](features/network-admin/design.md) Regel 6, D-030)
 - [ ] Offene Frage klären: Kunden-Domains als neue Kunden-Bedingung (mit Ludo)

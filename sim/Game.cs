@@ -169,6 +169,8 @@ public sealed partial class Game
     public ActionResult CanAccept(Inquiry inquiry)
     {
         if (!_inquiries.Contains(inquiry)) return ActionResult.Fail("Diese Anfrage gibt es nicht (mehr).");
+        if (inquiry.OwnNetwork && !ManagedSwitches.Any())
+            return ActionResult.Fail("Der Kunde will ein eigenes Netz (VLAN). Dafür brauchst du einen gemanagten Switch.");
         if (inquiry.Product.ServerCount > 1)
         {
             var free = _servers.Count(s => s.IsComplete && !ContractsOn(s).Any());
@@ -183,7 +185,8 @@ public sealed partial class Game
         var check = CanAccept(inquiry);
         if (!check.Ok) throw new InvalidOperationException(check.Reason);
         _inquiries.Remove(inquiry);
-        var contract = new Contract(inquiry.CustomerName, inquiry.Product, Clock.TotalDays, inquiry.DurationWeeks);
+        var contract = new Contract(inquiry.CustomerName, inquiry.Product, Clock.TotalDays, inquiry.DurationWeeks) { OwnNetwork = inquiry.OwnNetwork };
+        if (contract.OwnNetwork) contract.WeeklyPriceEuro *= Tuning.OwnNetworkPriceFactor;
         _contracts.Add(contract);
         return contract;
     }
@@ -249,7 +252,7 @@ public sealed partial class Game
         contract.Servers.Add(server);
         contract.Status = ContractStatus.Active;
         contract.TermStartDay = Clock.TotalDays;
-        if (contract.Product.Dedicated) contract.WeeklyPriceEuro = Product.DedicatedPrice(server.Cores);
+        if (contract.Product.Dedicated) contract.WeeklyPriceEuro = Product.DedicatedPrice(server.Cores) * (contract.OwnNetwork ? Tuning.OwnNetworkPriceFactor : 1);
         return ActionResult.Success;
     }
 
@@ -302,6 +305,7 @@ public sealed partial class Game
         }
         SimulatePower(seconds);
         SimulateNetwork(seconds);
+        AutoForward();
 
         var now = Clock.TotalDays;
         SimulateMarket(now + seconds / Tuning.RealSecondsPerDay);

@@ -82,6 +82,7 @@ public sealed partial class Game
         }
         if (!FuseTripped) _activeAlertKeys.Remove("fuse");
         CheckNetworkAlerts();
+        CheckAdminAlerts();
 
         var week = Clock.Week;
         foreach (var contract in _contracts.Where(c => c is { Status: ContractStatus.Active, Server: not null } && IsMonitored(c.Server)))

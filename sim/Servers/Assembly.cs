@@ -177,4 +177,48 @@ public sealed class GarageDevice(int id, DeviceKind kind, NetworkDevice? hardwar
     public double Depth => Model?.Depth ?? Tuning.PowerStripDepth;
     public WeightClass Weight => Model?.Form == DeviceForm.Rack19 ? WeightClass.Medium : WeightClass.Light;
     public IStackable? StackedOn { get; internal set; }
+
+    // ---------- Verwaltung (docs/features/network-admin/design.md Regeln 2–5, D-030) ----------
+
+    /// <summary>Hat eine Weboberfläche und eine Konsole: jeder Router, Switches nur gemanagt.</summary>
+    public bool Manageable => Kind == DeviceKind.Router || Model?.Managed == true;
+
+    /// <summary>Seriennummer vom Typenschild (Knotenpunkt: auch das Standard-Passwort).</summary>
+    public string Serial => $"{Model?.Maker[..2].ToUpperInvariant() ?? "XX"}{(Id * 7919 + 4711) % 100000:D5}";
+
+    /// <summary>Eigenes Passwort; null = noch das Standard-Passwort vom Aufkleber.</summary>
+    public string? Password { get; internal set; }
+
+    /// <summary>Router: offene Ports (Portfreigabe bzw. Firewall „allow“).</summary>
+    public List<PortForward> Forwards { get; } = [];
+
+    /// <summary>Router: ausdrücklich gesperrt (Firewall „deny“); Funkloch-UPnP gibt die nicht wieder frei.</summary>
+    public HashSet<PortForward> Denied { get; } = [];
+
+    /// <summary>Gemanagter Switch: VLANs (1 = Standard/Verwaltung) und Zuordnung Port → VLAN.</summary>
+    public SortedDictionary<int, string> Vlans { get; } = new() { [1] = "Standard" };
+    public Dictionary<int, int> PortVlans { get; } = [];
+
+    /// <summary>Per <c>port n down</c> abgeschaltete Ports.</summary>
+    public HashSet<int> DisabledPorts { get; } = [];
+
+    public int VlanOf(int port) => PortVlans.GetValueOrDefault(port, 1);
+
+    /// <summary>Port leitet nichts weiter: tot oder abgeschaltet.</summary>
+    public bool PortOff(int port) => DeadPorts.Contains(port) || DisabledPorts.Contains(port);
+
+    /// <summary>Reset-Knopf hinten (10 s): Werkszustand, Standard-Passwort.</summary>
+    internal void ResetConfig()
+    {
+        Password = null;
+        Forwards.Clear();
+        Denied.Clear();
+        Vlans.Clear();
+        Vlans[1] = "Standard";
+        PortVlans.Clear();
+        DisabledPorts.Clear();
+    }
 }
+
+/// <summary>Offener Port am Router: Port <paramref name="Port"/> geht an Server <paramref name="Server"/>.</summary>
+public sealed record PortForward(int Port, string Server);

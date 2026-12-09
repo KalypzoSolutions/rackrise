@@ -46,6 +46,12 @@ public sealed class Contract(string customerName, Product product, double accept
 
     /// <summary>Echtzeit-Sekunden seit dem letzten Mal, als der Dienst lief.</summary>
     internal double OfflineSeconds;
+    /// <summary>Kunde verlangt ein eigenes VLAN (Netzwerk-Verwaltung Regel 5, +20 %).</summary>
+    public bool OwnNetwork { get; init; }
+
+    /// <summary>Echtzeit-Sekunden, die der laufende Dienst schon von außen nicht erreichbar ist (Portfreigabe/VLAN fehlt).</summary>
+    public double UnreachableSeconds { get; internal set; }
+
     /// <summary>Für den laufenden Ausfall wurde schon eine Beschwerde geschickt.</summary>
     public bool ComplaintSent { get; internal set; }
 
@@ -61,7 +67,12 @@ public sealed record Inquiry(
     Product Product,
     string Message,
     int DurationWeeks = Tuning.DefaultContractWeeks,
-    double? ExpiresAtDay = null);
+    double? ExpiresAtDay = null,
+    bool OwnNetwork = false)
+{
+    /// <summary>Preis pro Woche als Text, mit Aufschlag für das eigene Netz.</summary>
+    public string PriceText => OwnNetwork ? $"{Product.PriceText} + 20 % für das eigene Netz" : Product.PriceText;
+}
 
 /// <summary>Eine Mail im Postfach, die keine Anfrage ist (Beschwerde, Dank, Kündigung).</summary>
 public sealed record Mail(string From, string Subject, string Body, int Day);

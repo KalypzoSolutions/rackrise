@@ -98,7 +98,7 @@ public sealed partial class Game
         if (_contracts.Any(c => c.Status == ContractStatus.Active)) BuddyTrigger("first_customer");
         if (LastStatement is not null) BuddyTrigger("first_statement");
         if (_servers.Any(s => s.IsPoweredOn && s.Drives.Any(d => d.ConditionPercent <= Tuning.SmartWarnPercent))) BuddyTrigger("disk_60");
-        if (_contracts.Any(c => c.Status == ContractStatus.Active && !c.IsServed) || _servers.Any(s => s.HasBrokenPart)) BuddyTrigger("first_outage");
+        if (_contracts.Any(c => c.Status == ContractStatus.Active && !IsOnline(c)) || _servers.Any(s => s.HasBrokenPart)) BuddyTrigger("first_outage");
         if (FuseTrips > 0) BuddyTrigger("fuse");
         if (Tired) BuddyTrigger("tired");
         if (Wallet.Balance < 0) BuddyTrigger("minus");

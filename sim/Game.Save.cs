@@ -67,8 +67,8 @@ public sealed partial class Game
             c.CustomerName, c.Product.Name, c.AcceptedAtDay, c.Status, c.Server?.Name, c.CancelReason,
             c.SlaMissesInARow, c.ActiveSecondsThisWeek, c.UpSecondsThisWeek,
             c.DurationWeeks, c.WeeklyPriceEuro, c.TermStartDay, c.Renewals, c.SlaMissedThisTerm, c.OfflineSeconds, c.ComplaintSent,
-            c.Servers.Skip(1).Select(x => x.Name).ToList())).ToList(),
-        _inquiries.Select(i => new InquiryData(i.CustomerName, i.Product.Name, i.Message, i.DurationWeeks, i.ExpiresAtDay)).ToList(),
+            c.Servers.Skip(1).Select(x => x.Name).ToList(), c.OwnNetwork, c.UnreachableSeconds)).ToList(),
+        _inquiries.Select(i => new InquiryData(i.CustomerName, i.Product.Name, i.Message, i.DurationWeeks, i.ExpiresAtDay, i.OwnNetwork)).ToList(),
         new TerminalData(Terminal.Session?.Name, Terminal.Cwd, Terminal.Log.TakeLast(SavedLogLines).ToList()),
         LastStatement is { } st
             ? new StatementData(st.Week, st.Income, st.SlaCredits, st.Electricity, st.ReputationChange, st.CancelledCustomers.ToList())
@@ -88,7 +88,8 @@ public sealed partial class Game
         WebToData(),
         new GarageData(OwnsCordlessScrewdriver, OwnsMagneticBit, OwnsLaptop, PowerStrips, NetworkSwitches, LeftoverScrews, _duckIndex,
             _devices.Select(d => new DeviceData(d.Id, d.Kind, d.Position, d.Uplink, d.UplinkRoute.ToList(),
-                d.Model?.Name, d.Hardware?.Condition ?? 100, d.IsBroken, d.Hung, d.DeadPorts.Order().ToList(), d.StackedOn?.StackKey)).ToList()),
+                d.Model?.Name, d.Hardware?.Condition ?? 100, d.IsBroken, d.Hung, d.DeadPorts.Order().ToList(), d.StackedOn?.StackKey,
+                d.Password, d.Forwards.ToList(), d.Denied.ToList(), new Dictionary<int, string>(d.Vlans), new Dictionary<int, int>(d.PortVlans), d.DisabledPorts.Order().ToList())).ToList()),
         new SideJobData(_sideJobOffers.ToList(), LastSideJobDay, FlyerJobsDone, _extraInquiriesTomorrow),
         Wallet.Transactions.Select(t => new TransactionData(t.Day, t.Text, t.Amount)).ToList(),
         _history.Select(h => new HistoryData(h.Day, h.RoomCelsius, h.Watts)).ToList(),
@@ -138,6 +139,8 @@ public sealed partial class Game
             var product = Product.ByName(cd.Product);
             var contract = new Contract(cd.CustomerName, product, cd.AcceptedAtDay, cd.DurationWeeks > 0 ? cd.DurationWeeks : Tuning.DefaultContractWeeks)
             {
+                OwnNetwork = cd.OwnNetwork,
+                UnreachableSeconds = cd.UnreachableSeconds,
                 WeeklyPriceEuro = cd.WeeklyPrice ?? product.WeeklyPriceEuro,
                 // Version 1: aktive Aufträge beginnen ihre Laufzeit beim Laden.
                 TermStartDay = cd.TermStartDay ?? (cd.Status == ContractStatus.Active ? game.Clock.TotalDays : null),
@@ -158,7 +161,7 @@ public sealed partial class Game
 
         game._inquiries.AddRange(data.Inquiries.Select(i => new Inquiry(
             i.CustomerName, Product.ByName(i.Product), i.Message,
-            i.DurationWeeks > 0 ? i.DurationWeeks : Tuning.DefaultContractWeeks, i.ExpiresAtDay)));
+            i.DurationWeeks > 0 ? i.DurationWeeks : Tuning.DefaultContractWeeks, i.ExpiresAtDay, i.OwnNetwork)));
         game._mails.AddRange((data.Mails ?? []).Select(m => new Mail(m.From, m.Subject, m.Body, m.Day)));
 
         // Version 1–2 kannten keinen Markt: heute neue Inserate.
@@ -211,6 +214,12 @@ public sealed partial class Game
                         if (d.Broken) hw.Break();
                     }
                     device.DeadPorts.UnionWith(d.DeadPorts ?? []);
+                    device.Password = d.Password;
+                    device.Forwards.AddRange(d.Forwards ?? []);
+                    device.Denied.UnionWith(d.Denied ?? []);
+                    foreach (var (id, vlan) in d.Vlans ?? []) device.Vlans[id] = vlan;
+                    foreach (var (port, id) in d.PortVlans ?? []) device.PortVlans[port] = id;
+                    device.DisabledPorts.UnionWith(d.DisabledPorts ?? []);
                     game._devices.Add(device);
                 }
             }
@@ -236,6 +245,9 @@ public sealed partial class Game
             game.AutoPlug();
         }
         game.RefreshLinks();
+        if (data.Version < 13) // vor den Portfreigaben (D-030): bestehende Kunden bleiben erreichbar, egal welcher Router
+            foreach (var c in game._contracts.Where(c => c.Status == ContractStatus.Active))
+                foreach (var f in game.MissingForwards(c)) game.Allow(f.Port, f.Server);
         if (data.SideJobs is { } sj)
         {
             game._sideJobOffers.AddRange(sj.Offers.Where(id => SideJobs.Any(j => j.Id == id)));

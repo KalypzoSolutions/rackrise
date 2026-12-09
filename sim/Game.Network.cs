@@ -40,7 +40,7 @@ public sealed partial class Game
             var port = new PortRef(device.Id, i);
             var plugged = PluggedInto(port);
             var dead = device.DeadPorts.Contains(i);
-            var link = plugged is not null && device.Live && !dead && plugged switch
+            var link = plugged is not null && device.Live && !device.PortOff(i) && plugged switch
             {
                 Server s => s.IsPoweredOn,
                 GarageDevice d => d.Working,
