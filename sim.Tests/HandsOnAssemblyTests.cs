@@ -328,6 +328,13 @@ public class HandsOnAssemblyTests
 
         Assert.True(game.BuyEquipment(Equipment.PowerStrip).Ok);
         Assert.True(game.BuyEquipment(Equipment.NetworkSwitch).Ok);
+        // Neue Geräte kommen ausgesteckt (Regel 13): Leiste an die Wand, Switch braucht einen Router-Port.
+        var strip = game.Devices.Last(d => d.Kind == DeviceKind.PowerStrip);
+        var sw = game.Devices.Single(d => d.Kind == DeviceKind.Switch);
+        Assert.True(game.PlugDevice(strip, new PortRef(Game.WallId, 0)).Ok);
+        var routerPort = servers[3].NetworkPort!;
+        game.DisconnectNetwork(servers[3]);
+        Assert.True(game.PlugDevice(sw, routerPort).Ok);
         Assert.All(servers, s => { game.ConnectPower(s); game.ConnectNetwork(s); });
         Assert.All(servers, s => Assert.True(s.PowerConnected && s.NetworkConnected));
     }

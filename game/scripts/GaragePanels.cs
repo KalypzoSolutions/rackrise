@@ -56,7 +56,7 @@ public abstract partial class GarageDialog(string title, float width = 520, stri
 /// Regal von hinten (docs/features/server-assembly/design.md, Regeln 12–13): 12 Plätze, getragenen Server einschieben,
 /// Strom- und Netzkabel stecken, Einschaltknopf, Server herausnehmen. Dazu Steckdosenleiste und Router mit ihren Plätzen.
 /// </summary>
-public partial class RackPanel(Sim.Game game, Action<string> arms, Action<Server> service) : GarageDialog("Regal (Rückseite)", 780, "device/server")
+public partial class RackPanel(Sim.Game game, Action<string> arms, Action<Server> service, Action<Server, bool> takeCable) : GarageDialog("Regal (Rückseite)", 780, "device/server")
 {
     protected override void Build()
     {
@@ -95,7 +95,7 @@ public partial class RackPanel(Sim.Game game, Action<string> arms, Action<Server
             else box.AddChild(Ui.Label("frei", Ui.Muted, wrap: false));
             return Ui.Card(Ui.Cream, box);
         }
-        box.AddChild(ServerControls.Build(game, server, arms, Say, service));
+        box.AddChild(ServerControls.Build(game, server, arms, Say, service, takeCable));
         return Ui.Card(Ui.Paper, box);
     }
 }
@@ -103,18 +103,20 @@ public partial class RackPanel(Sim.Game game, Action<string> arms, Action<Server
 /// <summary>Kabel, Einschalten und Aufheben für einen abgestellten Server, im Regal oder frei im Raum (Regeln 12–13).</summary>
 public static class ServerControls
 {
-    public static Control Build(Sim.Game game, Server s, Action<string> arms, Action<ActionResult, string> say, Action<Server> service)
+    /// <param name="takeCable">Kabelende in die Hand nehmen (Server, true = Strom), Regel 13.</param>
+    public static Control Build(Sim.Game game, Server s, Action<string> arms, Action<ActionResult, string> say, Action<Server> service, Action<Server, bool> takeCable)
     {
         var box = new VBoxContainer();
-        var state = !s.IsPoweredOn ? "aus" : s.IsBooting ? "startet" : !s.OsInstalled ? "kein System" : !s.NetworkConnected ? "kein Netz" : "läuft";
+        var state = !s.IsPoweredOn ? (s.PowerPlugged && !s.PowerConnected ? "aus, Leiste ohne Strom" : "aus") : s.IsBooting ? "startet" : !s.OsInstalled ? "kein System"
+            : !s.NetworkConnected ? (s.NetworkPlugged ? "kein Netz, Switch hängt nirgends" : "kein Netz") : "läuft";
         box.AddChild(Ui.Label($"{s.Name} · {state}", s.IsUp ? Ui.Green : s.IsPoweredOn ? Ui.Warn : Ui.Red, wrap: false));
         var cables = new HFlowContainer();
-        cables.AddChild(s.PowerConnected
+        cables.AddChild(s.PowerPlugged
             ? Ui.Button("Strom ziehen", () => { game.DisconnectPower(s); arms("pull"); say(ActionResult.Success, "Stecker raus. Der Server ist aus."); }, icon: "action/power_unplug")
-            : Ui.Button("Strom stecken", () => { var r = game.ConnectPower(s); if (r.Ok) arms("insert"); say(r, "Strom steckt."); }, icon: "action/power_plug"));
-        cables.AddChild(s.NetworkConnected
+            : Ui.Button("Stromkabel nehmen", () => takeCable(s, true), icon: "action/power_plug"));
+        cables.AddChild(s.NetworkPlugged
             ? Ui.Button("Netz ziehen", () => { game.DisconnectNetwork(s); arms("pull"); say(ActionResult.Success, "Netzkabel raus. Kunden sehen nichts mehr."); }, icon: "action/net_unplug")
-            : Ui.Button("Netz stecken", () => { var r = game.ConnectNetwork(s); if (r.Ok) arms("insert"); say(r, "Netz steckt. Lämpchen blinkt."); }, icon: "action/net_plug"));
+            : Ui.Button("Netzkabel nehmen", () => takeCable(s, false), icon: "action/net_plug"));
         box.AddChild(cables);
         var actions = new HFlowContainer();
         if (s.IsPoweredOn)
@@ -142,7 +144,7 @@ public static class ServerControls
 }
 
 /// <summary>Ein frei im Raum abgestellter Server von hinten (D-018): Kabel stecken, einschalten, aufheben.</summary>
-public partial class ServerPanel(Sim.Game game, Server server, Action<string> arms, Action<Server> service) : GarageDialog($"{server.Name} (Rückseite)", 460, "device/server")
+public partial class ServerPanel(Sim.Game game, Server server, Action<string> arms, Action<Server> service, Action<Server, bool> takeCable) : GarageDialog($"{server.Name} (Rückseite)", 460, "device/server")
 {
     protected override void Build()
     {
@@ -152,7 +154,7 @@ public partial class ServerPanel(Sim.Game game, Server server, Action<string> ar
             Content.AddChild(Ui.Label($"{server.Name} ist in deinen Armen. G stellt ihn wieder ab.", Ui.Blue));
             return;
         }
-        Content.AddChild(Ui.Card(Ui.Paper, ServerControls.Build(game, server, arms, Say, service)));
+        Content.AddChild(Ui.Card(Ui.Paper, ServerControls.Build(game, server, arms, Say, service, takeCable)));
     }
 }
 
@@ -305,5 +307,30 @@ public partial class LaptopPanel(Sim.Game game) : Control
         content.AddChild(_console);
         content.AddChild(Ui.Label("Aufkleber: „Ich ❤ RAID“. L oder Esc klappt zu.", Ui.Muted));
         _console.FocusInput();
+    }
+}
+
+/// <summary>Leiste, Router oder Switch (Regel 13): belegte Plätze, eigenes Kabel nehmen oder ziehen, aufheben.</summary>
+public partial class DevicePanel(Sim.Game game, GarageDevice device, Action<string> arms, Action<GarageDevice> takeCable, Action<GarageDevice> pickUp)
+    : GarageDialog(device.Name, 420, device.Kind switch { DeviceKind.PowerStrip => "device/power_strip", DeviceKind.Router => "device/router", _ => "device/switch" })
+{
+    protected override void Build()
+    {
+        var used = Enumerable.Range(0, game.PortCount(device.Id)).Count(p => !game.IsPortFree(new PortRef(device.Id, p)));
+        var what = device.Kind == DeviceKind.PowerStrip ? "Steckdosen" : "Ports";
+        Content.AddChild(Ui.Label($"{used}/{game.PortCount(device.Id)} {what} belegt", Ui.Muted));
+        Content.AddChild(device.Kind switch
+        {
+            DeviceKind.Router => Ui.Label("Hängt am Internet. Lämpchen blinkt zufrieden.", Ui.Green),
+            DeviceKind.PowerStrip => Ui.Label(device.Live ? "Hat Strom." : device.Uplink is null ? "Steckt nirgends. Kein Strom." : "Hängt an einer Leiste ohne Strom.", device.Live ? Ui.Green : Ui.Red),
+            _ => Ui.Label(device.Live ? "Verbunden mit dem Router." : device.Uplink is null ? "Steckt nirgends. Kein Netz." : "Hängt an einem Switch ohne Netz.", device.Live ? Ui.Green : Ui.Red),
+        });
+        var row = new HFlowContainer();
+        if (device.Kind != DeviceKind.Router)
+            row.AddChild(device.Uplink is null
+                ? Ui.Button("Kabel nehmen", () => takeCable(device), icon: device.Kind == DeviceKind.PowerStrip ? "action/power_plug" : "action/net_plug")
+                : Ui.Button("Kabel ziehen", () => { game.UnplugDevice(device); arms("pull"); Say(ActionResult.Success, "Stecker raus. Alles, was dranhängt, hat jetzt Pause."); }, icon: device.Kind == DeviceKind.PowerStrip ? "action/power_unplug" : "action/net_unplug"));
+        row.AddChild(Ui.Button("Aufheben", () => pickUp(device), icon: "action/pick_up"));
+        Content.AddChild(row);
     }
 }

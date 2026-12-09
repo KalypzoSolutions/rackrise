@@ -60,8 +60,9 @@ public sealed partial class Game
             s.BootRemainingSeconds,
             s.Job is { } j ? new JobData(j.Kind, j.Argument, j.TotalSeconds, j.RemainingSeconds) : null,
             s.UnsyncedDriveIndexes.ToList(),
-            s.AssemblyState, s.Location, s.RackSlot, s.PowerConnected, s.NetworkConnected, s.WobblyAfterCarry,
-            s.UpSeconds, s.OverheatSeconds, s.PendingRebuild, s.Position)).ToList(),
+            s.AssemblyState, s.Location, s.RackSlot, s.PowerPlugged, s.NetworkPlugged, s.WobblyAfterCarry,
+            s.UpSeconds, s.OverheatSeconds, s.PendingRebuild, s.Position,
+            s.PowerPort, s.NetworkPort, s.PowerRoute.ToList(), s.NetworkRoute.ToList())).ToList(),
         _contracts.Select(c => new ContractData(
             c.CustomerName, c.Product.Name, c.AcceptedAtDay, c.Status, c.Server?.Name, c.CancelReason,
             c.SlaMissesInARow, c.ActiveSecondsThisWeek, c.UpSecondsThisWeek,
@@ -86,7 +87,7 @@ public sealed partial class Game
         BuddyToData(),
         WebToData(),
         new GarageData(OwnsCordlessScrewdriver, OwnsMagneticBit, OwnsLaptop, PowerStrips, NetworkSwitches, LeftoverScrews, _duckIndex,
-            _devices.Select(d => new DeviceData(d.Id, d.Kind, d.Position)).ToList()),
+            _devices.Select(d => new DeviceData(d.Id, d.Kind, d.Position, d.Uplink, d.UplinkRoute.ToList())).ToList()),
         new SideJobData(_sideJobOffers.ToList(), LastSideJobDay, FlyerJobsDone, _extraInquiriesTomorrow),
         Wallet.Transactions.Select(t => new TransactionData(t.Day, t.Text, t.Amount)).ToList(),
         _history.Select(h => new HistoryData(h.Day, h.RoomCelsius, h.Watts)).ToList());
@@ -102,7 +103,7 @@ public sealed partial class Game
 
         foreach (var sd in data.Servers)
         {
-            var server = game.AddServer(sd.Name);
+            var server = game.AddServer(sd.Name, plug: false); // Kabel kommen aus dem Spielstand
             foreach (var part in sd.Parts.Select(FromData))
             {
                 var result = server.TryInstall(part);
@@ -117,6 +118,10 @@ public sealed partial class Game
             server.Position = sd.Location == ServerLocation.Floor ? sd.Position : null;
             server.PowerConnected = sd.PowerConnected;
             server.NetworkConnected = sd.NetworkConnected;
+            server.PowerPort = sd.PowerPort; // vor Version 7 null: AutoPlug unten
+            server.NetworkPort = sd.NetworkPort;
+            server.PowerRoute = sd.PowerRoute ?? [];
+            server.NetworkRoute = sd.NetworkRoute ?? [];
             server.WobblyAfterCarry = sd.WobblyAfterCarry;
             server.UpSeconds = sd.UpSeconds;
             server.OverheatSeconds = sd.OverheatSeconds;
@@ -193,7 +198,7 @@ public sealed partial class Game
             {
                 // Getragenes Gerät landet beim Laden auf seinem Standardplatz (Position null).
                 game._devices.Clear();
-                game._devices.AddRange(devices.Select(d => new GarageDevice(d.Id, d.Kind) { Position = d.Position }));
+                game._devices.AddRange(devices.Select(d => new GarageDevice(d.Id, d.Kind) { Position = d.Position, Uplink = d.Uplink, UplinkRoute = d.UplinkRoute ?? [] }));
             }
             else
             {
@@ -203,6 +208,12 @@ public sealed partial class Game
             game.LeftoverScrews = g.LeftoverScrews;
             game._duckIndex = g.DuckIndex;
         }
+        if (data.Version < 7)
+        {
+            foreach (var d in game._devices.Where(d => d.Kind != DeviceKind.Router)) d.Uplink = null; // alte Stände: alles automatisch verkabeln
+            game.AutoPlug();
+        }
+        game.RefreshLinks();
         if (data.SideJobs is { } sj)
         {
             game._sideJobOffers.AddRange(sj.Offers.Where(id => SideJobs.Any(j => j.Id == id)));

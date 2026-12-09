@@ -100,6 +100,12 @@ public enum ServerLocation { Rack, Workbench, Carried, Floor }
 /// <summary>Freier Aufstellort in Garagen-Koordinaten (Meter, Y oben) und Drehung um die senkrechte Achse in Grad.</summary>
 public sealed record Placement(double X, double Y, double Z, double YawDegrees);
 
+/// <summary>Ein Platz, in dem ein Kabel steckt: Gerät (Id, 0 = Wandsteckdosen der Garage) und Platznummer (Zusammenbau Regel 13, D-019).</summary>
+public sealed record PortRef(int DeviceId, int Port);
+
+/// <summary>Stützpunkt eines verlegten Kabels in Garagen-Koordinaten (Meter, Y oben). Nur Optik, ohne Einfluss auf die Funktion.</summary>
+public sealed record CablePoint(double X, double Y, double Z);
+
 /// <summary>Tragbare Netz- und Stromgeräte in der Garage (D-018).</summary>
 public enum DeviceKind { PowerStrip, Router, Switch }
 
@@ -110,6 +116,13 @@ public sealed class GarageDevice(int id, DeviceKind kind)
     public DeviceKind Kind { get; } = kind;
     public Placement? Position { get; internal set; }
     public bool Carried { get; internal set; }
+
+    /// <summary>Wo das eigene Kabel steckt: Leiste an der Wand oder in einer anderen Leiste, Switch am Router oder Switch. Router: immer null (hängt am Internet).</summary>
+    public PortRef? Uplink { get; internal set; }
+    public IReadOnlyList<CablePoint> UplinkRoute { get; internal set; } = [];
+
+    /// <summary>Leiste hat Strom bzw. Switch hat Verbindung zum Router (über die Kette der Uplinks).</summary>
+    public bool Live { get; internal set; }
 
     public string Name => Kind switch
     {

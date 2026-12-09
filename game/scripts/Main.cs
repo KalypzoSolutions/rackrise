@@ -160,6 +160,7 @@ public partial class Main : Node3D
         UpdateRack();
         UpdateDevices();
         UpdateCarried();
+        UpdateCables();
         UpdateWorkbenchModel();
         UpdateProps();
         UpdateOutdoors();
@@ -218,6 +219,8 @@ public partial class Main : Node3D
         }
         else if (_openPanel is LaptopPanel && key.Keycode == Key.L && !key.CtrlPressed) ClosePanel();
         else if (_openPanel is not null || _pauseMenu is not null) return;
+        else if (key.Keycode == Key.E && _hand is not null) PlugHand(_player.FocusedInteractable);
+        else if (key.Keycode == Key.G && _hand is not null) DropCable();
         else if (key.Keycode == Key.E && _player.FocusedInteractable is { } target) Open(target);
         else if (key.Keycode == Key.G && _game.CarriedDevice is { } device)
         {
@@ -302,6 +305,7 @@ public partial class Main : Node3D
 
     private string? PromptFor(string? interactable)
     {
+        if (_hand is not null) return HandPrompt(interactable);
         var carriedName = _game.CarriedServer?.Name ?? _game.CarriedDevice?.Name;
         var carrying = carriedName is not null ? $";G|{carriedName} abstellen (Mausrad dreht)" : "";
         var text = interactable switch
@@ -318,7 +322,7 @@ public partial class Main : Node3D
             "ente" => "E|Quietscheente fragen",
             "schlafplatz" => "E|Hinlegen",
             "flyer" => "E|Flyer ansehen",
-            { } s when s.StartsWith("device:") && FindDevice(s) is { } d => $"E|{d.Name} aufheben",
+            { } s when s.StartsWith("device:") && FindDevice(s) is { } d => $"E|{d.Name}: Kabel, Aufheben",
             { } s when s.StartsWith("server:") => $"E|{s[7..]}: Kabel, Einschalten, Aufheben",
             _ => null,
         };
@@ -353,20 +357,13 @@ public partial class Main : Node3D
                     : "Ein Stapel Flyer. Verteilen kannst du sie als Nebenjob (nebenher.gx).", 5);
                 return;
         }
-        if (target.StartsWith("device:") && FindDevice(target) is { } device)
-        {
-            var r = _game.PickUpDevice(device);
-            if (r.Ok) _player.PlayArms("grab");
-            _hud.Notify(r.Ok ? $"{device.Name} in der Hand. Die Kabel kommen mit. G stellt sie ab." : r.Reason!);
-            return;
-        }
-
         ClosePanel();
         Control panel = target switch
         {
-            { } t when t.StartsWith("server:") && _game.FindServer(t[7..]) is { } placed => new ServerPanel(_game, placed, _player.PlayArms, OpenSite),
+            { } t when t.StartsWith("device:") && FindDevice(t) is { } device => new DevicePanel(_game, device, _player.PlayArms, TakeDeviceCable, PickUpDevice),
+            { } t when t.StartsWith("server:") && _game.FindServer(t[7..]) is { } placed => new ServerPanel(_game, placed, _player.PlayArms, OpenSite, TakeCable),
             "werkbank" => OpenWorkbench(),
-            "regal" => new RackPanel(_game, _player.PlayArms, OpenSite),
+            "regal" => new RackPanel(_game, _player.PlayArms, OpenSite, TakeCable),
             "sicherung" => new FusePanel(_game),
             "kaffee" => new CoffeePanel(_game),
             "schlafplatz" => new SleepPanel(_game, Sleep),
@@ -375,6 +372,26 @@ public partial class Main : Node3D
         };
         _ui.AddChild(panel);
         Activate(panel);
+        if (panel is ServerPanel && target.Length > 7 && _game.FindServer(target[7..]) is { Location: ServerLocation.Floor } back) ShowServerBack(back);
+    }
+
+    /// <summary>Kamera schwenkt hinter einen frei stehenden Server, damit man Buchsen und Kabel sieht (Regel 13).</summary>
+    private void ShowServerBack(Server server)
+    {
+        if (!_rackServers.TryGetValue(server, out var visual)) return;
+        var node = visual.Node.GlobalTransform;
+        var behind = -node.Basis.Z.Normalized();
+        var look = node.Origin + new Vector3(0, 0.3f, 0);
+        var eye = look + behind * 0.85f + new Vector3(0, 0.35f, 0);
+        _player.MoveCameraTo(new Transform3D(Basis.Identity, eye).LookingAt(look, Vector3.Up), 0.5f);
+    }
+
+    private void PickUpDevice(GarageDevice device)
+    {
+        ClosePanel();
+        var r = _game.PickUpDevice(device);
+        if (r.Ok) _player.PlayArms("grab");
+        _hud.Notify(r.Ok ? $"{device.Name} in der Hand. Die Kabel kommen mit. G stellt sie ab." : r.Reason!);
     }
 
     private Control OpenWorkbench()
@@ -391,7 +408,7 @@ public partial class Main : Node3D
     private void OpenSite(Server server)
     {
         if (!_rackServers.TryGetValue(server, out var visual)) return;
-        ClosePanel();
+        ClosePanel(restoreCamera: false); // die Nahansicht fährt gleich selbst hin
         _siteServer = server;
         _siteAnchor = new Node3D { Name = "Wartung" };
         AddChild(_siteAnchor);
@@ -411,13 +428,14 @@ public partial class Main : Node3D
         Input.MouseMode = Input.MouseModeEnum.Visible;
     }
 
-    private void ClosePanel()
+    private void ClosePanel(bool restoreCamera = true)
     {
         if (_openPanel is WorkbenchView)
         {
             _player.RestoreCamera();
             _hud.ShowHud(true);
         }
+        else if (_openPanel is ServerPanel && restoreCamera) _player.RestoreCamera();
         if (_siteAnchor is not null)
         {
             _siteAnchor.QueueFree();
@@ -593,6 +611,7 @@ public partial class Main : Node3D
         _room = room;
         _roomAnim = room?.FindChild("AnimationPlayer", true, false) as AnimationPlayer;
         BuildLights();
+        BuildCables();
         var hidden = room is not null;
         AddSolid("Boden", new Vector3(w.X, 0.1f, w.Z), new Vector3(0, -0.05f, 0), new Color(0.35f, 0.35f, 0.35f), visible: !hidden);
         AddSolid("Decke", new Vector3(w.X, 0.1f, w.Z), new Vector3(0, w.Y + 0.05f, 0), new Color(0.4f, 0.4f, 0.42f), visible: !hidden);
@@ -1159,6 +1178,7 @@ public partial class Main : Node3D
             else if (arg == "--demo") Demo();
             else if (arg == "--demo-bau") DemoHalfBuilt();
             else if (arg == "--demo-wachhund") DemoWatchdog();
+            else if (arg == "--demo-kabel") DemoCables();
             else if (arg == "--tor=auf") _game.SetDoor(true);
             else if (arg.StartsWith("--uhr=")) _game.Tick((double.Parse(arg["--uhr=".Length..], System.Globalization.CultureInfo.InvariantCulture) - _game.HourOfDay + 24) % 24 / 24 * Sim.Tuning.RealSecondsPerDay);
             else if (arg == "--demo-hitze") DemoHeat();
@@ -1215,6 +1235,25 @@ public partial class Main : Node3D
         _game.Provision(contract, server);
         _game.Update(Tuning.RealSecondsPerDay * 1.4); // Tag 2, 08:00 ist vorbei: neue Anfragen im Postfach
         _game.Terminal.Execute("top");
+    }
+
+    /// <summary>Demo für Kabel (Regel 13): kiste1 frei im Raum, Kabel quer durch die Garage, ein Switch hängt noch nirgends.</summary>
+    private void DemoCables()
+    {
+        Demo();
+        var server = _game.FindServer("kiste1")!;
+        server.PowerOff();
+        _game.PickUp(server);
+        _game.PutDown(server, new Placement(1.5, 0, -0.9, 200));
+        var strip = _game.Devices.First(d => d.Kind == DeviceKind.PowerStrip);
+        var router = _game.Devices.First(d => d.Kind == DeviceKind.Router);
+        _game.ConnectPower(server, new PortRef(strip.Id, 2), [new(1.0, 0.012, 0.2), new(0.2, 0.012, -0.8), new(-0.9, 0.012, -2.3)]);
+        _game.ConnectNetwork(server, new PortRef(router.Id, 1), [new(1.6, 0.012, 0.1), new(2.2, 0.012, -1.5)]);
+        _game.PowerOn(server);
+        _game.Wallet.Earn(100, "Demo");
+        _game.BuyEquipment(Equipment.NetworkSwitch);
+        var sw = _game.Devices.First(d => d.Kind == DeviceKind.Switch);
+        _game.PlugDevice(sw, new PortRef(router.Id, 3), [new(-2.0, 0.012, 1.6), new(0.5, 0.012, -0.4), new(2.3, 0.012, -1.9)]);
     }
 
     /// <summary>Demo für den Wachhund: Exporter läuft, eine Platte stirbt, RAID degraded.</summary>

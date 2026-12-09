@@ -183,6 +183,7 @@ public static class Tuning
     public const double CarrySpeedFactor = 0.6;
     public const int PowerStripSockets = 6;
     public const int RouterPorts = 4;
+    public const int WallSockets = 3; // Garage: socket_door, socket_bench, socket_shelf (Zusammenbau Regel 13)
     public const decimal PowerStripEuro = 15m;
     public const int SwitchPorts = 8;
     public const decimal SwitchEuro = 30m;

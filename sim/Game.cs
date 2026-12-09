@@ -56,13 +56,16 @@ public sealed partial class Game
     // ---------- Server und Teile ----------
 
     /// <summary>Neuer Server, der schon im Regal steht und angeschlossen ist (Klick-Weg, Tests, alte Spielstände).</summary>
-    public Server AddServer(string name)
+    public Server AddServer(string name) => AddServer(name, plug: true);
+
+    private Server AddServer(string name, bool plug)
     {
         if (_servers.Any(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException($"Es gibt schon einen Server namens {name}.");
         // Neue Server stehen auf dem ersten freien Regalplatz (oder ohne Platz, wenn das Regal voll ist).
         var server = new Server(name) { RackSlot = FirstFreeShelfSlot() };
         _servers.Add(server);
+        if (plug) AutoPlugServers();
         return server;
     }
 
@@ -75,7 +78,7 @@ public sealed partial class Game
         if (WorkbenchServer is { } busy) return ActionResult<Server>.Fail($"Auf der Werkbank liegt schon {busy.Name}.");
         name ??= NextServerName();
         if (FindServer(name) is not null) return ActionResult<Server>.Fail($"Es gibt schon einen Server namens {name}.");
-        var server = AddServer(name);
+        var server = AddServer(name, plug: false);
         server.Location = ServerLocation.Workbench;
         server.RackSlot = null;
         server.PowerConnected = false;

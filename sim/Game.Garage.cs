@@ -33,7 +33,8 @@ public sealed partial class Game
     public bool OwnsLaptop { get; private set; }
 
     /// <summary>Steckdosenleisten (je 6 Plätze), Router (4 Ports) und Switches (je 8 Ports); tragbar und frei aufstellbar (D-018).</summary>
-    private readonly List<GarageDevice> _devices = [new(1, DeviceKind.PowerStrip), new(2, DeviceKind.Router)];
+    // Start: Leiste steckt in der Wandsteckdose an der Werkbank (socket_bench), der Router hängt am Internet.
+    private readonly List<GarageDevice> _devices = [new(1, DeviceKind.PowerStrip) { Uplink = new PortRef(WallId, 1), Live = true }, new(2, DeviceKind.Router) { Live = true }];
 
     public IReadOnlyList<GarageDevice> Devices => _devices;
     public int PowerStrips => _devices.Count(d => d.Kind == DeviceKind.PowerStrip);
@@ -50,8 +51,11 @@ public sealed partial class Game
 
     public int PowerSockets => PowerStrips * Tuning.PowerStripSockets;
     public int NetworkPorts => Tuning.RouterPorts + NetworkSwitches * Tuning.SwitchPorts;
-    public int UsedPowerSockets => _servers.Count(s => s.PowerConnected);
-    public int UsedNetworkPorts => _servers.Count(s => s.NetworkConnected);
+    /// <summary>Belegte Plätze an Leisten (Server ohne Platz aus alten Ständen zählen mit, Wandsteckdosen nicht).</summary>
+    public int UsedPowerSockets =>
+        _servers.Count(s => s.PowerPlugged && (s.PowerPort is null || s.PowerPort.DeviceId != WallId)) +
+        _devices.Count(d => d.Uplink is { DeviceId: not WallId } && d.Kind == DeviceKind.PowerStrip);
+    public int UsedNetworkPorts => _servers.Count(s => s.NetworkPlugged) + _devices.Count(d => d.Kind == DeviceKind.Switch && d.Uplink is not null);
 
     /// <summary>Sekunden pro Schraube: Schraubendreher oder Akkuschrauber, müde × 1,5.</summary>
     public double ScrewSeconds => (OwnsCordlessScrewdriver ? Tuning.ScrewSecondsCordless : Tuning.ScrewSecondsScrewdriver) * WorkFactor;
@@ -65,8 +69,8 @@ public sealed partial class Game
     [
         new(Equipment.Fan, "Standventilator „Windmacher“", "−3 °C in der Garage, 50 W. Brummt beruhigend.", Tuning.FanEuro, "blechbude"),
         new(Equipment.AirConditioner, "Mobiles Klimagerät „Eisbär 9000“", "−10 °C, 900 W. Der Schlauch muss aus dem Fenster.", Tuning.AirConditionerEuro, "blechbude"),
-        new(Equipment.PowerStrip, "Steckdosenleiste 6-fach", "6 weitere Stecker. Bitte nicht kaskadieren. (Wir wissen, dass du es tust.)", Tuning.PowerStripEuro, "blechbude"),
-        new(Equipment.NetworkSwitch, "Switch 8 Ports „Verteilerkasten“", "8 weitere Netzwerk-Ports, blinkt hübsch.", Tuning.SwitchEuro, "blechbude"),
+        new(Equipment.PowerStrip, "Steckdosenleiste 6-fach", "6 weitere Stecker. Kommt ausgesteckt neben dem Tor an: Kabel in eine Wandsteckdose. Bitte nicht kaskadieren. (Wir wissen, dass du es tust.)", Tuning.PowerStripEuro, "blechbude"),
+        new(Equipment.NetworkSwitch, "Switch 8 Ports „Verteilerkasten“", "8 weitere Netzwerk-Ports, blinkt hübsch. Kommt ausgesteckt: ein Kabel zum Router, belegt dort einen Port.", Tuning.SwitchEuro, "blechbude"),
         new(Equipment.CordlessScrewdriver, "Akkuschrauber „Drehmoment-Dieter“", "Schraubt dreimal so schnell wie von Hand.", Tuning.CordlessScrewdriverEuro, "blechbude"),
         new(Equipment.MagneticBit, "Magnet-Bit", "Schrauben fallen nicht mehr runter. Fast schon langweilig.", Tuning.MagneticBitEuro, "blechbude"),
         new(Equipment.Laptop, "Laptop „Klappkiste“ (gebraucht)", "Konsole überall in der Garage, per Taste L. Aufkleber inklusive.", Tuning.LaptopEuro, "blechbude"),
@@ -161,8 +165,8 @@ public sealed partial class Game
         if (server.Location == ServerLocation.Workbench && !server.IsClosed) return ActionResult.Fail("Erst zuschrauben: Seitenteil drauf, zwei Rändelschrauben.");
         // Vor Ort geöffnet (Regel 14): offen oder mit fehlendem Teil wird nicht herumgetragen.
         if (server.Parts.Any() && (!server.IsComplete || !server.IsClosed)) return ActionResult.Fail("Erst wieder komplett zusammenbauen und zuschrauben.");
-        server.PowerConnected = false;
-        server.NetworkConnected = false;
+        Unplug(server, power: true);
+        Unplug(server, power: false);
         server.RackSlot = null;
         server.Position = null;
         server.Location = ServerLocation.Carried;
@@ -236,33 +240,4 @@ public sealed partial class Game
         device.Position = at;
         return ActionResult.Success;
     }
-
-    // ---------- Anschließen (Regel 13) ----------
-
-    public ActionResult ConnectPower(Server server)
-    {
-        if (!server.IsPlaced) return ActionResult.Fail("Erst abstellen.");
-        if (server.PowerConnected) return ActionResult.Fail("Das Stromkabel steckt schon.");
-        if (UsedPowerSockets >= PowerSockets) return ActionResult.Fail($"Die Steckdosenleiste ist voll ({PowerSockets} Plätze). Eine weitere gibt's in der Blechbude.");
-        server.PowerConnected = true;
-        return ActionResult.Success;
-    }
-
-    public ActionResult ConnectNetwork(Server server)
-    {
-        if (!server.IsPlaced) return ActionResult.Fail("Erst abstellen.");
-        if (server.NetworkConnected) return ActionResult.Fail("Das Netzwerkkabel steckt schon.");
-        if (UsedNetworkPorts >= NetworkPorts) return ActionResult.Fail($"Alle {NetworkPorts} Ports sind belegt. Zeit für einen Switch (Blechbude).");
-        server.NetworkConnected = true;
-        return ActionResult.Success;
-    }
-
-    /// <summary>Stromkabel ziehen: Server geht hart aus (zählt als Ausfall).</summary>
-    public void DisconnectPower(Server server)
-    {
-        if (server.IsPoweredOn) server.HardOff();
-        server.PowerConnected = false;
-    }
-
-    public void DisconnectNetwork(Server server) => server.NetworkConnected = false;
 }
