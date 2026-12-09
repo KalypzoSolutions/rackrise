@@ -275,6 +275,37 @@ Reihenfolge so, dass nach jedem Schritt etwas Sichtbares im Spiel ist. Modelle a
 - [ ] Logos für Funkloch, Weichensteller, Knotenpunkt (`docs/features/hardware-catalog/logos/`)
 - [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter
 
+### Phase 25: Adressen und Geräte-Weboberflächen ([Netzwerk-Verwaltung](features/network-admin/design.md) Regeln 1–5, D-030; braucht Phase 24)
+**Sim (mit Tests)**
+- [ ] Adressen für Router (.1), Admin-PC (.2), gemanagte Switches (.3–.9), Server (ab .10); Typenschild-Daten; Spielstand-Version erhöhen
+- [ ] Geräte-Zugang mit Standard-Passwort je Hersteller, `passwd`, Warnung bei Standard-Passwort
+- [ ] Geräte-Konsole über `ssh admin@<ip>`: `show status/ports/clients`, `port up/down`, `reboot`
+- [ ] Router: Firewall-Regeln und Portfreigaben; Kunde ohne Freigabe nach Schonfrist nicht erreichbar; Funkloch gibt automatisch frei, Knotenpunkt blockiert; Warnung bei offenen Ports ohne Dienst
+- [ ] Gemanagte Switches: VLANs anlegen, Ports zuordnen; Server im falschen VLAN nicht erreichbar; Aussperren und Reset am Gerät
+- [ ] Kundenanfragen „eigenes Netz“ (ab Ruf 40, +20 %), nur mit gemanagtem Switch annehmbar
+
+**Oberfläche**
+- [ ] Surfbrett: lokale Adressen, Login-Seite, Fehlerseite ohne Kabel/Gerät aus
+- [ ] Weboberflächen im Look je Hersteller (Funkloch bunt mit Werbung, Weichensteller blau, Knotenpunkt grau mit vielen Tabs): Router (Übersicht, Firewall, Portfreigaben, Neustart, Firmware-Gag), Switch (Ports, VLANs, Neustart)
+- [ ] Kunden-Fenster: „Erreichbarkeit prüfen“ setzt fehlende Freigaben mit einem Klick
+- [ ] Wachhund-Warnungen: Standard-Passwort, offener Port ohne Dienst
+
+### Phase 26: DNS ([Netzwerk-Verwaltung](features/network-admin/design.md) Regel 6, D-030)
+- [ ] Offene Frage klären: Kunden-Domains als neue Kunden-Bedingung (mit Ludo)
+- [ ] Sim: DNS-Server je Server (Standard Router), `resolvectl dns <ip>`, `/etc/resolv.conf`; Namensauflösung über diesen DNS; Fehler bei `apt install`, `ssh`/`ping` per Name und Kundendiensten mit Domain; `journalctl` „It was DNS.“ (Tests)
+- [ ] Sim: `apt install bind9` mit `dns add/del/list`; Router-DNS (Funkloch nur `*.lan`, Knotenpunkt auch Domains); mehrere DNS-Server
+- [ ] Sim: Kunden-Domains ab Ruf 30, DNS-Eintrag nötig, Schonfrist; Umzug braucht neuen Eintrag
+- [ ] Oberfläche: DNS-Seite in der Router-Weboberfläche, DNS im Server-Fenster (Klick-Weg), Kunden-Domains im Browser aufrufbar mit Gag-Seiten
+- [ ] Wachhund: „DNS antwortet nicht“
+
+### Phase 27: Schaltzentrale ([Netzwerk-Verwaltung](features/network-admin/design.md) Regel 7, D-030; braucht Phasen 25 und 26)
+- [ ] Sim: `apt install schaltzentrale` (2 GB RAM, 0,5 Kern), `zentrale-agent`, Server und Netzwerkgeräte hinterlegen (falsches Passwort = rot) (Tests)
+- [ ] Sim: Auto-Neustart nach 2 Spielminuten ohne Antwort; geplanter Neustart; RAID-Rebuild anstoßen; DNS-Server für viele Server setzen; Kunden umziehen
+- [ ] Sim: Ausfall des Zentrale-Servers stoppt nur Oberfläche und Auto-Neustarts; Warnung vor dem Zerlegen
+- [ ] Oberfläche: Schaltzentrale im Browser (`:8080` bzw. `zentrale.lan`) mit Server- und Netzwerk-Seiten; Änderungen gehen an die Geräte
+- [ ] Kalle-Tipp ab 5 laufenden Servern; Wachhund „Schaltzentrale nicht erreichbar“
+- [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter; alte Spielstände laufen (Adressen, DNS = Router, Funkloch-Freigaben für bestehende Kunden)
+
 ## Später: Playtests (nach dem Merge von M2)
 - [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade). *Stand 2026-12-09: Bot-Durchlauf `sim.Tests/PlaythroughTests.cs` (3 Seeds) kommt mit 800 € in 13–14 Spieltagen auf 5 laufende Server mit Plattenausfall, Tiefststand 310–340 €. Ersetzt nicht das eigene Durchspielen.*
 - [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen *(braucht echte Menschen)*
