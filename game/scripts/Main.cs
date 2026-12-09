@@ -162,6 +162,7 @@ public partial class Main : Node3D
     public override void _Process(double delta)
     {
         _game.Tick(delta);
+        UpdateWalkToPc();
         UpdateRack();
         UpdateServerLights();
         UpdateDevices();
@@ -832,7 +833,7 @@ public partial class Main : Node3D
         var defaultSpot = 0;
         foreach (var server in _game.Servers.Where(s => s.IsPlaced))
         {
-            var where = $"{server.Location}:{server.RackSlot}:{server.Position}";
+            var where = $"{server.Location}:{server.RackSlot}:{server.Position}:{server.IsClosed && server.IsComplete}:{server.Parts.Count()}";
             if (!_rackServers.TryGetValue(server, out var visual) || visual.Where != where)
             {
                 visual?.Node.QueueFree();
@@ -903,7 +904,9 @@ public partial class Main : Node3D
     private (Node3D, StandardMaterial3D?) SpawnServer(Server server, int defaultSpot)
     {
         // Fertiges Servermodell mit LEDs gibt es nur für die Blechkiste; Hot-Swap-Gehäuse zeigen ihr eigenes Modell.
-        var model = server.Chassis?.HotSwap == true ? Models.SpawnPart(server.Chassis) : Models.Spawn("servers/server_blechkiste_2000.glb");
+        // Offen oder unfertig abgestellt (UX-Update): Gehäuse mit den eingebauten Teilen, wie auf der Werkbank.
+        var model = !server.IsClosed || !server.IsComplete ? BuildOpenServer(server, [])
+            : server.Chassis?.HotSwap == true ? Models.SpawnPart(server.Chassis) : Models.Spawn("servers/server_blechkiste_2000.glb");
         StandardMaterial3D? led = null;
         if (model is null)
         {
@@ -944,7 +947,7 @@ public partial class Main : Node3D
     }
 
     private Node3D SpawnServerModel(Server server) =>
-        (server.Chassis is not null ? Models.SpawnPart(server.Chassis) : null)
+        (server.Chassis is not null ? BuildOpenServer(server, []) : null)
         ?? new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.22f, 0.45f, 0.45f) }, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.4f, 0.42f, 0.45f) } };
 
     private GarageDevice? FindDevice(string interact) =>
@@ -1175,25 +1178,32 @@ public partial class Main : Node3D
         open.Signature = signature;
         if (server?.Chassis is null) return;
 
-        var chassis = Models.SpawnPart(server.Chassis);
+        var chassis = BuildOpenServer(server, open.Parts);
         if (chassis is null) return;
         anchor.AddChild(chassis);
         chassis.RotationDegrees = new Vector3(0, 90, 0); // offene Seite (−X) nach vorn; die Nahansicht dreht es danach selbst
-        if (Models.Find(chassis, "side_panel") is { } side) side.Visible = server.SidePanelOn;
         open.Node = chassis;
-        open.Parts[server.Chassis] = chassis;
+    }
+
+    /// <summary>Gehäuse mit allen eingebauten Teilen in ihren Slots (Werkbank, Nahansicht, offen abgestellt oder getragen).</summary>
+    private static Node3D? BuildOpenServer(Server server, Dictionary<Part, Node3D> parts)
+    {
+        if (server.Chassis is null || Models.SpawnPart(server.Chassis) is not { } chassis) return null;
+        if (Models.Find(chassis, "side_panel") is { } side) side.Visible = server.SidePanelOn;
+        parts[server.Chassis] = chassis;
 
         void Put(Node3D parent, string slot, Part part)
         {
-            if (Models.Attach(parent, slot, Models.SpawnPart(part)) is { } model) open.Parts[part] = model;
+            if (Models.Attach(parent, slot, Models.SpawnPart(part)) is { } model) parts[part] = model;
         }
         if (server.Board is not null) Put(chassis, "slot_board", server.Board);
         if (server.Psu is not null) Put(chassis, "slot_psu", server.Psu);
         for (var i = 0; i < server.Drives.Count; i++) Put(chassis, $"bay_{i}", server.Drives[i]);
-        if (server.Board is null || !open.Parts.TryGetValue(server.Board, out var board)) return;
+        if (server.Board is null || !parts.TryGetValue(server.Board, out var board)) return chassis;
         for (var i = 0; i < server.Cpus.Count; i++) Put(board, $"slot_cpu_{i}", server.Cpus[i]);
         for (var i = 0; i < server.RamModules.Count; i++) Put(board, $"slot_ram_{i}", server.RamModules[i]);
         if (server.Nic is not null) Put(board, "slot_nic", server.Nic);
+        return chassis;
     }
 
     private sealed class OpenModel
@@ -1223,6 +1233,7 @@ public partial class Main : Node3D
             else if (arg == "--licht=aus") { SetLamp(false); SetWorkLamp(false); }
             else if (arg == "--demo") Demo();
             else if (arg == "--demo-bau") DemoHalfBuilt();
+            else if (arg == "--demo-offen") DemoOpenOnFloor();
             else if (arg == "--demo-wachhund") DemoWatchdog();
             else if (arg == "--demo-kabel") DemoCables();
             else if (arg == "--demo-stapel") DemoStack();
@@ -1274,6 +1285,18 @@ public partial class Main : Node3D
         _game.InstallPart(server, chassis, handsOn: true);
         foreach (var step in new[] { Assembly.PanelScrew + 1, Assembly.PanelScrew + 2, Assembly.Panel }) _game.ToggleStep(server, chassis, step, undo: true);
         foreach (var part in _game.Inventory.Where(p => p is not Drive).OrderBy(p => p is Motherboard ? 0 : 1).ToList()) _game.InstallPart(server, part, handsOn: true);
+    }
+
+    /// <summary>UX-Update: halb gebauter Server von der Werkbank geholt und offen auf den Boden gestellt.</summary>
+    private void DemoOpenOnFloor()
+    {
+        DemoHalfBuilt();
+        var server = _game.FindServer("kiste1")!;
+        _game.PickUp(server);
+        var spot = WorkbenchPos + new Vector3(0, 0, 0.9f);
+        _game.PutDown(server, new Placement(spot.X, 0, spot.Z, 90)); // offene Seite (−X) zeigt dann nach +Z, zur Kamera
+        _player.Position = spot + new Vector3(0.3f, 0.05f, 1.4f);
+        _player.LookAtPoint(spot + new Vector3(0, 0.25f, 0));
     }
 
     /// <summary>Spielt den M1-Ablauf im Schnelldurchlauf durch, damit Screenshots etwas zeigen.</summary>

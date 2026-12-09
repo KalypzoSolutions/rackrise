@@ -179,17 +179,14 @@ public sealed partial class Game
 
     // ---------- Tragen (Regel 12) ----------
 
-    /// <summary>Server aufheben: von der Werkbank (zugeschraubt), aus dem Regal oder vom Boden. Nur ausgeschaltet.</summary>
+    /// <summary>Server aufheben: von der Werkbank (auch offen oder unfertig), aus dem Regal oder vom Boden. Nur ausgeschaltet.</summary>
     public ActionResult PickUp(Server server)
     {
         if (CarriedServer is { } carried) return ActionResult.Fail($"Du trägst schon {carried.Name}. Zwei Server schafft nur Kalle. Sagt er.");
         if (CarriedDevice is { } device) return ActionResult.Fail($"Erst {device.Name} abstellen.");
         if (server.IsPoweredOn) return ActionResult.Fail("Erst ausschalten. Laufende Server trägt man nicht spazieren.");
         if (CanLift(server) is { Ok: false } stacked) return stacked;
-        if (server.Location == ServerLocation.Workbench && !server.IsComplete) return ActionResult.Fail("Der Server ist noch nicht fertig.");
-        if (server.Location == ServerLocation.Workbench && !server.IsClosed) return ActionResult.Fail("Erst zuschrauben: Seitenteil drauf, zwei Rändelschrauben.");
-        // Vor Ort geöffnet (Regel 14): offen oder mit fehlendem Teil wird nicht herumgetragen.
-        if (server.Parts.Any() && (!server.IsComplete || !server.IsClosed)) return ActionResult.Fail("Erst wieder komplett zusammenbauen und zuschrauben.");
+        // Auch offen oder halb gebaut tragbar (UX-Update); weiterbauen geht nur an der Werkbank (Regel 14).
         Unplug(server, power: true, keepRoute: false);
         Unplug(server, power: false, keepRoute: false);
         server.RackSlot = null;

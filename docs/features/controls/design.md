@@ -28,6 +28,7 @@ Intuitiv und mausfreundlich: Man soll ohne Anleitung erraten können, was ein Kl
 | Gehen | Abstellen, Kabel fallen lassen | G | Linksklick ins Leere / Rechtsklick (Kabel) |
 | Gehen | Getragenes drehen | – | Mausrad, Kreismenü |
 | Gehen | Laptop | L | Kreismenü ins Leere |
+| Gehen | Zum Admin-PC laufen und hinsetzen | T | Doppelklick auf den PC |
 | überall | Pause, zurück | Esc | Kreismenü „Pause“, Maus 4 |
 | Nahansicht | Umschauen | – | Rechts halten |
 | Nahansicht | Zoomen | – | Mausrad |
@@ -42,6 +43,8 @@ Intuitiv und mausfreundlich: Man soll ohne Anleitung erraten können, was ein Kl
 | Nahansicht | Verlassen | Esc | Maus 4 |
 | Admin-PC | Aufstehen | Esc halten | Startmenü „Aufstehen“, Maus 4 |
 | Admin-PC | Startmenü, Fenster wechseln | Super, Alt+Tab | Startknopf, Taskleiste |
+| Admin-PC | Serverliste, Konsole, Briefkasten, Wachhund | F1, F2, F3, F4 | Symbole, Taskleiste |
+| Konsole | Ergänzen | Tab (mehrere Treffer: gemeinsamer Anfang, Liste darunter) | – |
 | Konsole | Tippen | Tastatur | Klick-Wege in Serverliste und Wachhund (D-002) |
 
 ## Numbers

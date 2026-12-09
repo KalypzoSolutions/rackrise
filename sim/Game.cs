@@ -154,8 +154,8 @@ public sealed partial class Game
             case JobKind.Wipe:
                 OnOldDataGone(server, wiped: true);
                 break;
-            case JobKind.InstallPackage:
-                server.CompletePackageInstall(job.Argument!);
+            case JobKind.InstallPackage: // mehrere Pakete in einem Job: „nginx mariadb“
+                foreach (var package in job.Argument!.Split(' ', StringSplitOptions.RemoveEmptyEntries)) server.CompletePackageInstall(package);
                 break;
             case JobKind.RaidRebuild when int.TryParse(job.Argument, out var index) && index < server.Drives.Count:
                 server.CompleteRebuild(server.Drives[index]);
@@ -233,20 +233,7 @@ public sealed partial class Game
     {
         if (contract.Product.ServerCount > 1)
             return ActionResult.Fail($"Ein Cluster braucht {contract.Product.ServerCount} Server auf einmal.");
-        if (contract.Status != ContractStatus.WaitingForProvisioning)
-            return ActionResult.Fail("Dieser Auftrag wartet nicht auf Bereitstellung.");
-        if (!server.IsPoweredOn) return ActionResult.Fail($"{server.Name} ist aus.");
-        if (!server.OsInstalled) return ActionResult.Fail($"Auf {server.Name} ist noch kein System installiert (install-os).");
-        if (contract.Product.Dedicated && ContractsOn(server).Any())
-            return ActionResult.Fail($"Ein dedizierter Kunde braucht {server.Name} für sich allein. Dort laufen schon andere Kunden.");
-        if (ContractsOn(server).Any(c => c.Product.Dedicated))
-            return ActionResult.Fail($"{server.Name} ist an einen dedizierten Kunden vermietet.");
-        var missing = contract.Product.RequiredServices.Where(s => !server.IsServiceRunning(s)).ToList();
-        if (missing.Count > 0) return ActionResult.Fail($"Es fehlen laufende Dienste: {string.Join(", ", missing)}.");
-        if (FreeRamGb(server) < contract.Product.RamGb)
-            return ActionResult.Fail($"Zu wenig freier RAM auf {server.Name} ({FreeRamGb(server)} GB frei, {contract.Product.RamGb} GB nötig).");
-        if (FreeStorageGb(server) < contract.Product.StorageGb)
-            return ActionResult.Fail($"Zu wenig freier Speicher auf {server.Name} ({FreeStorageGb(server)} GB frei, {contract.Product.StorageGb} GB nötig).");
+        if (CanProvision(contract, server) is { Ok: false } refused) return refused;
 
         contract.Servers.Clear();
         contract.Servers.Add(server);

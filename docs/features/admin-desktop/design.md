@@ -42,6 +42,9 @@ Am Admin-PC öffnet sich „Garagix Desktop“: ein eigener, hübscher Desktop i
    - **Aufträge** (D-031): alle Kundenaufträge mit Einnahmen pro Tag/Woche, SLA, Restlaufzeit; Umziehen, Kündigen ([Kunden](../customers/design.md) Regel 15).
    - **Neue Apps:** Dateien (Ordner des Admin-PCs wie ein Datei-Explorer: Schnellzugriff, Adresszeile, Zurück/Nach oben, große Symbole), Editor (Textdateien öffnen, eigene in „Dokumente“ speichern, andere schreibgeschützt; Strg+S), Rechner (wie ein Taschenrechner, auch per Tastatur), Task-Manager (Prozesse = offene Fenster, „Task beenden“; Reiter Server mit CPU, Temperatur, Strom, Doppelklick = ssh).
    - **Dateien des Admin-PCs** sind dieselben in Konsole (`ls`, `cat`) und App „Dateien“: `todo.txt`, `kaffee.txt`, `Dokumente/` (eigene Dokumente, im Spielstand), `Dokumente/Abrechnungen/` (letzte Wochenabrechnung), `Downloads/` (Lieferscheine zugestellter Pakete).
+   - **Kürzel (UX-Update):** F1 Serverliste, F2 Konsole, F3 Briefkasten, F4 Wachhund, frei belegbar unter Steuerung. „Überspringen“ beim Hochfahren gibt es immer; das Passwortfeld hat sofort den Fokus (Enter meldet an).
+   - **Serverliste (UX-Update):** je Server Kunden und freie Kerne/RAM/Platte, Hinweis „offen“/„unfertig“, sortierbar (Probleme zuerst, am vollsten, Name), „Umbenennen“ (= `hostnamectl set-hostname`) und „Einrichten“ (ein `apt install` mit Wachhund-Exporter und den fehlenden Diensten seiner Kunden).
+   - **Briefkasten (UX-Update):** Anfragen zeigen, auf welchen Servern Platz ist. Wartende Aufträge haben „Bereitstellen auf …“ für den Server mit dem meisten freien RAM, darunter nur Server, die passen; fehlen nur Dienste, installiert ein Knopf sie.
    - Tastenkürzel, die das echte Betriebssystem abfängt (Super+D, Super+E, Alt+F4, Super+Pfeile), nutzt das Spiel bewusst nicht.
 
 ## Numbers
@@ -50,7 +53,7 @@ Am Admin-PC öffnet sich „Garagix Desktop“: ein eigener, hübscher Desktop i
 | Mindestgröße Fenster | 320 × 200 | px | |
 | Max. offene Konsolen | 4 [ASSUMPTION] | Fenster | |
 | Kamerafahrt zum Monitor | 0,6 | s | |
-| Hochfahren | 5 [ASSUMPTION] | s | Ab dem 2. Mal überspringbar |
+| Hochfahren | 5 [ASSUMPTION] | s | Immer überspringbar (UX-Update) |
 | Esc halten zum Aufstehen | 0,5 | s | Wird es versehentlich ausgelöst? |
 | Laptop „Klappkiste“ (Blechbude) | 150 [ASSUMPTION] | € | Lohnt er sich? |
 | UI-Skalierung | 100 / 125 / 150, Standard 100 [ASSUMPTION] | % von 1080p | Bei 1440p und 4K lesbar? |

@@ -81,7 +81,9 @@ public partial class ConsoleApp(Sim.Game game, Sim.Console.Terminal terminal) : 
                 Set(_historyIndex < _history.Count ? _history[_historyIndex] : "");
                 break;
             case Key.Tab when !key.AltPressed:
-                Set(Complete(game, _input.Text));
+                var (completed, options) = Complete(game, _input.Text);
+                Set(completed);
+                if (options.Count > 1) terminal.Log.Add(string.Join("  ", options)); // wie Bash: Kandidaten zeigen
                 break;
             case Key.L when key.CtrlPressed:
                 terminal.Log.Clear();
@@ -98,21 +100,33 @@ public partial class ConsoleApp(Sim.Game game, Sim.Console.Terminal terminal) : 
         _input.CaretColumn = text.Length;
     }
 
-    /// <summary>Tab-Vervollständigung: erstes Wort = Befehl, danach Servernamen, Pakete und Dienste.</summary>
-    public static string Complete(Sim.Game game, string text)
+    /// <summary>
+    /// Tab-Vervollständigung: erstes Wort = Befehl, danach Server, Geräte (Name/IP), Pakete und Dienste.
+    /// Mehrere Treffer: gemeinsamer Anfang wird ergänzt, die Kandidaten kommen zurück.
+    /// </summary>
+    public static (string Text, List<string> Options) Complete(Sim.Game game, string text)
     {
         var words = text.Split(' ');
         var last = words[^1];
         IEnumerable<string> candidates = words.Length == 1
             ? ["help", "man", "ssh", "exit", "ls", "cd", "cat", "install-os", "apt", "systemctl", "top", "df", "free", "lsblk",
-               "smartctl", "mdadm", "ip", "ping", "journalctl", "reboot", "shutdown", "uptime", "fortune"]
+               "smartctl", "mdadm", "ip", "ping", "journalctl", "reboot", "shutdown", "uptime", "fortune", "hostnamectl", "wipe"]
             : game.Servers.Select(s => s.Name)
+                .Concat(game.Devices.Select(d => d.HostName).Where(h => h != ""))
+                .Concat(game.Devices.Select(game.AddressOf).OfType<string>().Select(ip => "admin@" + ip))
+                .Concat(["set-hostname"])
                 .Concat(Sim.Console.Terminal.KnownPackages)
                 .Concat(["install", "status", "start", "stop", "restart", "/dev/sda", "/dev/sdb", "/dev/sdc", "/dev/sdd", "/dev/md0", "--add", "--detail", "/var/log", "/etc"]);
-        var matches = candidates.Where(c => c.StartsWith(last, StringComparison.OrdinalIgnoreCase)).Distinct().ToList();
-        if (matches.Count != 1) return text;
-        words[^1] = matches[0];
-        return string.Join(' ', words) + " ";
+        var matches = candidates.Where(c => c.StartsWith(last, StringComparison.OrdinalIgnoreCase)).Distinct().Order().ToList();
+        if (matches.Count == 0) return (text, matches);
+        if (matches.Count == 1)
+        {
+            words[^1] = matches[0];
+            return (string.Join(' ', words) + " ", matches);
+        }
+        var prefix = matches.Aggregate((x, y) => x[..x.Zip(y).TakeWhile(p => char.ToLowerInvariant(p.First) == char.ToLowerInvariant(p.Second)).Count()]);
+        if (prefix.Length > last.Length) words[^1] = prefix;
+        return (string.Join(' ', words), matches);
     }
 }
 
@@ -184,7 +198,7 @@ public partial class MailApp(Sim.Game game) : ListApp
 {
     protected override string Signature =>
         $"{game.Inquiries.Count}/{game.Contracts.Count}/{game.Mails.Count}/{(int)(game.Clock.TotalDays * 24)}/{game.Servers.Count(s => s.IsUp)}/" +
-        string.Join(",", game.Contracts.Select(c => (int)c.Status));
+        string.Join(",", game.Contracts.Select(c => (int)c.Status)) + "/" + string.Join(",", game.Servers.Select(s => $"{s.Name}{s.Job is null}{game.FreeRamGb(s)}"));
 
     protected override void Build()
     {
@@ -209,6 +223,14 @@ public partial class MailApp(Sim.Game game) : ListApp
             buttons.AddChild(Ui.Button("Ablehnen", () => { game.DeclineInquiry(i); Say($"{i.CustomerName} abgelehnt. Kostet nichts.", true); Refresh(); }));
             if (!can.Ok) buttons.AddChild(Ui.Label(can.Reason!, Ui.Bad, wrap: false));
             box.AddChild(buttons);
+            // Vorab sehen, ob ein Server Platz hat (UX-Update)
+            if (i.Product.ServerCount <= 1)
+            {
+                var room = game.ServersWithRoomFor(i.Product);
+                box.AddChild(room.Count > 0
+                    ? Ui.Label($"Passt auf: {string.Join(", ", room.Select(s => s.Name))}", Ui.Green)
+                    : Ui.Label(i.Product.Dedicated ? "Kein freier Server für einen dedizierten Kunden." : "Kein Server hat gerade genug freien RAM und Platz.", Ui.Warn));
+            }
             List.AddChild(Ui.Card(Ui.Paper, box));
         }
         if (game.Inquiries.Count == 0) List.AddChild(Ui.Label("Keine neuen Anfragen.", Ui.Muted));
@@ -245,15 +267,37 @@ public partial class MailApp(Sim.Game game) : ListApp
                     }, free.Count == c.Product.ServerCount));
                 }
                 else
+                {
+                    // UX-Update: bester Server zuerst; sonst nur Server, die passen, oder denen nur Dienste fehlen.
+                    if (game.BestServerFor(c) is { } best)
+                        row.AddChild(Ui.Button($"Bereitstellen auf {best.Name} (am meisten frei)", () =>
+                        {
+                            Report(game.Provision(c, best), $"{c.CustomerName} läuft jetzt auf {best.Name}.");
+                            Refresh();
+                        }, icon: "state/ok"));
                     foreach (var server in game.Servers)
                     {
                         var s = server;
-                        row.AddChild(Ui.Button($"auf {s.Name}", () =>
-                        {
-                            Report(game.Provision(c, s), $"{c.CustomerName} läuft jetzt auf {s.Name}.");
-                            Refresh();
-                        }));
+                        if (s == game.BestServerFor(c)) continue;
+                        if (game.CanProvision(c, s).Ok)
+                            row.AddChild(Ui.Button($"auf {s.Name}", () =>
+                            {
+                                Report(game.Provision(c, s), $"{c.CustomerName} läuft jetzt auf {s.Name}.");
+                                Refresh();
+                            }));
+                        else if (game.FitsExceptServices(c, s) && game.MissingServices(c.Product, s) is { Count: > 0 } missing)
+                            row.AddChild(Ui.Button($"{s.Name}: {string.Join(", ", missing)} installieren", () =>
+                            {
+                                var install = missing.Where(m => !s.IsServiceInstalled(m)).ToList();
+                                var output = install.Count > 0 ? game.Terminal.ExecuteViaClick(s, "apt install " + string.Join(' ', install))
+                                    : string.Join("\n", missing.Select(m => game.Terminal.ExecuteViaClick(s, "systemctl start " + m)));
+                                Say(output, true);
+                                Refresh();
+                            }, s.Job is null));
                     }
+                    if (row.GetChildCount() == 0)
+                        row.AddChild(Ui.Label("Kein Server passt gerade: " + (game.Servers.FirstOrDefault() is { } any ? game.CanProvision(c, any).Reason : "noch keiner gebaut."), Ui.Warn));
+                }
                 box.AddChild(row);
             }
             List.AddChild(box);
@@ -281,8 +325,20 @@ public partial class MailApp(Sim.Game game) : ListApp
 /// <summary>Serverliste: Klick-Wege für die Konsolen-Aktionen (D-002), dazu Stecker und Ort. Doppelklick: Konsole mit ssh (Regel 7).</summary>
 public partial class ServerListApp(Sim.Game game, GaragixDesktop desktop) : ListApp
 {
-    protected override string Signature =>
-        string.Join("|", game.Servers.Select(s => $"{s.Name}{s.IsPoweredOn}{s.IsBooting}{s.OsInstalled}{s.Job?.Progress:0.00}{s.IsDegraded}{s.HasBrokenPart}{s.Location}{s.PowerConnected}{s.NetworkConnected}{Sim.Game.IsMonitored(s)}"));
+    private enum Sort { Name, Load, Problems }
+    private Sort _sort = Sort.Problems;
+    private Server? _renaming; // solange umbenannt wird, nicht neu aufbauen (sonst ist das Eingabefeld weg)
+    private string _frozen = "";
+
+    protected override string Signature => _renaming is not null ? _frozen : _frozen =
+        _sort + string.Join("|", game.Servers.Select(s => $"{s.Name}{s.IsPoweredOn}{s.IsBooting}{s.OsInstalled}{s.Job?.Progress:0.00}{s.IsDegraded}{s.HasBrokenPart}{s.Location}{s.PowerConnected}{s.NetworkConnected}{Sim.Game.IsMonitored(s)}{s.IsClosed}{s.IsComplete}{game.ContractsOn(s).Count()}{game.FreeRamGb(s)}"));
+
+    private IEnumerable<Server> Sorted() => _sort switch
+    {
+        Sort.Load => game.Servers.OrderBy(s => game.FreeRamGb(s)).ThenBy(s => s.Name),
+        Sort.Problems => game.Servers.OrderBy(s => s.HasBrokenPart || s.IsDegraded || (s.IsPoweredOn && !s.IsUp && !s.IsBooting) ? 0 : !s.IsUp ? 1 : 2).ThenBy(s => s.Name),
+        _ => game.Servers.OrderBy(s => s.Name, StringComparer.Ordinal),
+    };
 
     /// <summary>Kurzer Zustand eines Servers; Serverliste, Übersicht und Task-Manager zeigen denselben Text.</summary>
     public static string StateText(Sim.Servers.Server s) =>
@@ -291,7 +347,18 @@ public partial class ServerListApp(Sim.Game game, GaragixDesktop desktop) : List
     protected override void Build()
     {
         if (game.Servers.Count == 0) List.AddChild(Ui.Label("Noch keine Server. Bau einen an der Werkbank.", Ui.Muted));
-        foreach (var server in game.Servers)
+        else
+        {
+            var sorting = new HFlowContainer();
+            sorting.AddChild(Ui.Label("Sortieren:", Ui.Muted, wrap: false));
+            foreach (var (sort, label) in new[] { (Sort.Problems, "Probleme zuerst"), (Sort.Load, "Am vollsten"), (Sort.Name, "Name") })
+            {
+                var button = Ui.Button(label, () => { _sort = sort; Refresh(); }, _sort != sort);
+                sorting.AddChild(button);
+            }
+            List.AddChild(sorting);
+        }
+        foreach (var server in Sorted())
         {
             var s = server;
             var state = StateText(s);
@@ -305,8 +372,15 @@ public partial class ServerListApp(Sim.Game game, GaragixDesktop desktop) : List
                 ServerLocation.Carried => "in deinen Armen",
                 _ => "frei im Raum",
             };
+            if (!s.IsComplete) state += " · unfertig";
+            else if (!s.IsClosed) state += " · offen";
             var box = new VBoxContainer();
             box.AddChild(Ui.Label($"{s.Name} ({game.AddressOf(s)}) · {where} · {state}", s.IsUp ? Ui.Green : s.IsPoweredOn ? Ui.Warn : Ui.Muted));
+            if (_renaming == s) box.AddChild(RenameRow(s));
+            var customers = game.ContractsOn(s).Select(c => c.CustomerName).ToList();
+            box.AddChild(Ui.Label((customers.Count == 0 ? "Keine Kunden" : $"Kunden: {string.Join(", ", customers)}") +
+                                  $" · frei: {s.Cores - game.AllocatedCores(s):0.#}/{s.Cores} Kerne, {game.FreeRamGb(s)}/{s.RamGb} GB RAM, {game.FreeStorageGb(s)}/{s.StorageGb} GB Platte",
+                                  customers.Count == 0 ? Ui.Muted : null));
             var cables = new HBoxContainer();
             cables.AddThemeConstantOverride("separation", 12);
             cables.AddChild(Ui.IconLabel(s.PowerConnected ? "state/ok" : "state/fail", "Strom", Ui.Muted, 18));
@@ -317,8 +391,10 @@ public partial class ServerListApp(Sim.Game game, GaragixDesktop desktop) : List
             row.AddChild(Ui.Button("System installieren", () => Click(s, s.Drives.Count >= 2 ? "install-os --raid1" : "install-os"), s.IsPoweredOn && s.NetworkConnected && !s.OsInstalled && s.Job is null));
             row.AddChild(Ui.Button("Neustart", () => Click(s, "reboot"), s.IsUp));
             row.AddChild(Ui.Button("Herunterfahren", () => Click(s, "shutdown"), s.IsUp));
-            if (s.IsUp && !Sim.Game.IsMonitored(s))
-                row.AddChild(Ui.Button("Wachhund-Exporter", () => Click(s, "apt install " + Sim.Tuning.MonitoringPackage), s.Job is null));
+            // Einrichten (UX-Update): Wachhund-Exporter und fehlende Kundendienste in einem apt-Lauf
+            if (s.IsUp && game.SetupPackages(s) is { Count: > 0 } setup)
+                row.AddChild(Ui.Button($"Einrichten: {string.Join(", ", setup)}", () => Click(s, "apt install " + string.Join(' ', setup)), s.Job is null));
+            row.AddChild(Ui.Button("Umbenennen", () => { _renaming = s; Refresh(); }, _renaming is null));
             foreach (var pkg in new[] { "nginx", "mariadb", "minecraft-server" })
                 if (s.IsUp && !s.IsServiceInstalled(pkg))
                 {
@@ -336,6 +412,25 @@ public partial class ServerListApp(Sim.Game game, GaragixDesktop desktop) : List
     }
 
     private void Click(Server server, string command) => Say(game.Terminal.ExecuteViaClick(server, command), true);
+
+    private HBoxContainer RenameRow(Server s)
+    {
+        var row = new HBoxContainer();
+        var input = new LineEdit { Text = s.Name, CustomMinimumSize = new Vector2(180, 0), MaxLength = 15 };
+        void Done(bool save)
+        {
+            if (save && game.RenameServer(s, input.Text) is { Ok: false } r) { Say(r.Reason!, false); return; }
+            _renaming = null;
+            Refresh();
+        }
+        input.TextSubmitted += _ => Done(true);
+        row.AddChild(input);
+        row.AddChild(Ui.Button("OK", () => Done(true)));
+        row.AddChild(Ui.Button("Abbrechen", () => Done(false)));
+        input.CallDeferred(Control.MethodName.GrabFocus);
+        input.CallDeferred(LineEdit.MethodName.SelectAll);
+        return row;
+    }
 
     /// <summary>„Ersatz suchen“ je defekter Teileart: Bitbasar mit Filter auf die Art und „Passt zu“ auf diesen Server (Gebrauchtmarkt Regel 10).</summary>
     public static IEnumerable<Button> ReplacementButtons(Server s, GaragixDesktop desktop) =>

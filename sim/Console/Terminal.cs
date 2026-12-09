@@ -22,7 +22,8 @@ public sealed partial class Terminal(Game game)
         ("exit", "Verbindung zum Server trennen."),
         ("install-os [--raid1]", "System auf dem Server installieren. --raid1 spiegelt die Platten (halber Platz, eine darf ausfallen)."),
         ("wipe", "Alte Daten vom Vorbesitzer löschen (gebrauchter Server, dauert ein paar Minuten)."),
-        ("apt install <paket>", "Dienst installieren und starten: " + string.Join(", ", KnownPackages) + "."),
+        ("apt install <paket> [...]", "Dienste installieren und starten (auch mehrere auf einmal): " + string.Join(", ", KnownPackages) + "."),
+        ("hostnamectl set-hostname <name>", "Server umbenennen."),
         ("systemctl <status|start|stop|restart> <dienst>", "Dienste steuern."),
         ("top", "Auslastung und Kunden auf diesem Server."),
         ("ls [pfad]", "Dateien und Ordner anzeigen."),
@@ -129,6 +130,7 @@ public sealed partial class Terminal(Game game)
         "reboot" => RequireSession(target, Reboot),
         "shutdown" or "poweroff" => RequireSession(target, Shutdown),
         "uptime" => Uptime(target),
+        "hostnamectl" => RequireSession(target, s => Hostnamectl(s, args)),
         "switch" => SwitchStatus(args),
         _ => $"{args[0]}: command not found\nTipp: 'help' zeigt alle Befehle.",
     };
@@ -180,6 +182,14 @@ public sealed partial class Terminal(Game game)
     private static string RequireSession(Server? target, Func<Server, string> action) =>
         target is null ? "Du bist nicht mit einem Server verbunden. Erst: ssh <server>" : action(target);
 
+    private string Hostnamectl(Server server, List<string> args)
+    {
+        if (args.Count < 2) return $"   Static hostname: {server.Name}\n  Operating System: Garagix Linux 1.0 (Schraubenzieher)";
+        if (args.Count < 3 || args[1] != "set-hostname") return "usage: hostnamectl [set-hostname <name>]";
+        var result = game.RenameServer(server, args[2]);
+        return result.Ok ? "" : $"Could not set hostname: {result.Reason}";
+    }
+
     private string Wipe(Server server, double factor)
     {
         if (server.OldData is null) return "wipe: nothing to wipe. Die Platten sind schon sauber.";
@@ -207,17 +217,19 @@ public sealed partial class Terminal(Game game)
 
     private string Apt(Server server, List<string> args, double factor)
     {
-        if (args.Count < 3 || args[1] != "install") return "usage: apt install <paket>";
+        if (args.Count < 3 || args[1] != "install") return "usage: apt install <paket> [<paket> ...]";
         if (!server.OsInstalled) return "apt: command not found\nTipp: Erst das System installieren (install-os).";
 
-        var package = args[2];
-        if (!KnownPackages.Contains(package)) return $"E: Unable to locate package {package}";
-        if (server.IsServiceInstalled(package)) return $"{package} is already the newest version.";
+        // Mehrere Pakete in einem Rutsch (UX-Update): ein Job, Dauer = Summe.
+        var packages = args.Skip(2).Where(a => !a.StartsWith('-')).Distinct().ToList();
+        if (packages.FirstOrDefault(p => !KnownPackages.Contains(p)) is { } unknown) return $"E: Unable to locate package {unknown}";
+        var todo = packages.Where(p => !server.IsServiceInstalled(p)).ToList();
+        if (todo.Count == 0) return string.Join("\n", packages.Select(p => $"{p} is already the newest version."));
 
-        var seconds = Tuning.AptInstallSeconds * factor;
-        var started = game.StartJob(server, JobKind.InstallPackage, package, seconds);
+        var seconds = Tuning.AptInstallSeconds * todo.Count * factor;
+        var started = game.StartJob(server, JobKind.InstallPackage, string.Join(' ', todo), seconds);
         if (!started.Ok) return LockMessage(started);
-        return $"Setting up {package} ... ca. {seconds.ToString("0", En)} s";
+        return $"Setting up {string.Join(", ", todo)} ... ca. {seconds.ToString("0", En)} s";
     }
 
     private static string LockMessage(ActionResult result) =>

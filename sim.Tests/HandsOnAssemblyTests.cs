@@ -265,7 +265,8 @@ public class HandsOnAssemblyTests
         Assert.False(game.ToggleStep(server, server.Board!, Assembly.Screw + 1, undo: true).Ok);
         Assert.False(game.ToggleStep(server, server.Psu!, Assembly.Screw + 1, undo: true).Ok);
         Assert.False(game.RemovePart(server, server.Cpus[0], handsOn: true).Ok);
-        Assert.False(game.PickUp(server).Ok); // offen wird nicht getragen
+        Assert.True(game.PickUp(server).Ok); // offen tragbar (UX-Update)
+        Assert.True(game.PutDown(server, new Placement(2, 0, 0, 0)).Ok);
 
         // Läuft er, ist auch am Aufstellort Schluss (kein Hot-Swap-Gehäuse).
         Assert.True(game.ToggleStep(server, drive, Assembly.Screw + 1).Ok);
@@ -275,12 +276,11 @@ public class HandsOnAssemblyTests
     }
 
     [Fact]
-    public void Server_must_be_closed_to_carry_and_connected_to_start()
+    public void Server_must_be_connected_to_start()
     {
         var game = Game.NewGame(seed: 1);
         var server = LooseServer(game);
         AssembleAll(game, server);
-        Assert.False(game.PickUp(server).Ok); // offen
         Close(game, server);
         Assert.Equal(1, game.LeftoverScrews); // eine bleibt immer übrig
         Assert.True(game.PickUp(server).Ok);

@@ -54,6 +54,26 @@ public partial class Main
         else if (Controls.Pressed(key, "benutzen")) Use();
         else if (Controls.Pressed(key, "abstellen")) PutDownOrDrop();
         else if (Controls.Pressed(key, "laptop")) OpenLaptop();
+        else if (Controls.Pressed(key, "zum_pc")) WalkToPc();
+    }
+
+    // „Zum PC“ (UX-Update): hinlaufen wie beim Doppelklick, am Ziel hinsetzen; WASD bricht ab.
+    private bool _walkingToPc;
+
+    private void WalkToPc()
+    {
+        _player.WalkTo(PcStandPoint);
+        _walkingToPc = true;
+    }
+
+    private Vector3 PcStandPoint => new(_adminPcPos.X, _player.GlobalPosition.Y, _adminPcPos.Z + 0.9f);
+
+    private void UpdateWalkToPc()
+    {
+        if (!_walkingToPc || _player.AutoWalking) return;
+        _walkingToPc = false;
+        var off = PcStandPoint - _player.GlobalPosition;
+        if (new Vector2(off.X, off.Z).Length() < 0.6f && Walking) SitDown();
     }
 
     private void WalkingMouse(InputEventMouseButton mouse)
@@ -198,6 +218,30 @@ public partial class Main
         {
             items.Add(new("Aufheben", "action/pick_up", () => PickUpServer(server), !server.IsPoweredOn && !CarryingSomething));
             items.Add(new("Aufschrauben", "action/open_case", () => OpenSite(server), server.Location != ServerLocation.Workbench));
+            // UX-Update: Strom/Netz, Ein/Aus und Ersatz direkt am Server
+            if (server.IsPlaced && (!server.PowerPlugged || !server.NetworkPlugged))
+                items.Add(new("Anschließen", "action/power_plug", () => _hud.Notify(_game.PlugIn(server) is { Ok: false } r ? r.Reason! : $"{server.Name} hängt an Strom und Netz.")));
+            if (server.IsPoweredOn)
+                items.Add(new(server.IsUp ? "Herunterfahren" : "Ausschalten (hart)", "os/shutdown", () =>
+                {
+                    if (server.IsUp) _hud.Notify(_game.Terminal.ExecuteViaClick(server, "shutdown"));
+                    else server.PowerOff();
+                }));
+            else if (server.IsPlaced)
+                items.Add(new("Einschalten", "action/power_button", () =>
+                {
+                    var r = _game.PowerOn(server);
+                    if (r.Ok) Sfx.Play("boot", -12);
+                    _hud.Notify(r.Ok ? $"{server.Name} fährt hoch." : r.Reason!);
+                }));
+            if (server.HasBrokenPart)
+                items.Add(new("Ersatz suchen", "action/find_spare", () =>
+                {
+                    // shortcut: öffnet die Seite am Admin-PC; ist er aus, landet sie nach dem Anmelden hinter der Übersicht.
+                    var kind = Sim.Parts.Catalog.KindOf(server.Parts.First(p => p.IsBroken));
+                    _desktop.OpenUrl(Desktop.WebPages.ListAddress(kind, "preis", "alle", 1, "", server.Name));
+                    SitDown();
+                }));
             items.Add(new("Infos", "action/info", () => _hud.Notify(ServerInfo(server), 6)));
         }
         else if (target.StartsWith("device:") && FindDevice(target) is { } device)
