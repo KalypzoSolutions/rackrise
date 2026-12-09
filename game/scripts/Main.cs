@@ -9,7 +9,7 @@ namespace RackRise.Client;
 /// <summary>
 /// Die Garage mit den 3D-Modellen aus docs/MODELLE.md (Greybox, falls Modelle fehlen). Die Szene wird komplett per Code aufgebaut (siehe CLAUDE.md).
 /// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|regal|sicherung|kaffee|schlafen|laptop|pause] [--app=surfbrett|wachhund|…]
-/// [--url=bitbasar.gx] [--look=werkbank|regal|tor|nah] [--licht=aus] [--demo] [--demo-bau] [--demo-wachhund] [--demo-hitze] [--demo-schlaf].
+/// [--url=bitbasar.gx] [--look=werkbank|regal|tor|nah] [--licht=aus] [--tor=auf] [--uhr=21] [--demo] [--demo-bau] [--demo-wachhund] [--demo-hitze] [--demo-schlaf].
 /// Mit --screenshot wird kein Spielstand gelesen oder geschrieben.
 /// </summary>
 public partial class Main : Node3D
@@ -87,6 +87,8 @@ public partial class Main : Node3D
         if (_saveEnabled) _game = SaveSystem.LoadOrNew(out notice);
         else (_game, notice) = (Sim.Game.NewGame(), "");
         GetTree().AutoAcceptQuit = false;
+        GraphicsSettings.Load();
+        GraphicsSettings.Apply(GetViewport());
         GetTree().Root.Theme = Ui.Theme;
 
         _sfx = new Sfx();
@@ -160,6 +162,7 @@ public partial class Main : Node3D
         UpdateCarried();
         UpdateWorkbenchModel();
         UpdateProps();
+        UpdateOutdoors();
         if (_flickerLeft > 0)
         {
             _flickerLeft -= (float)delta;
@@ -310,6 +313,7 @@ public partial class Main : Node3D
             "licht_werkbank" => "E|Werkbanklicht an/aus",
             "sicherung" => _game.FuseTripped ? "E|Sicherung wieder rein!" : "E|Sicherungskasten",
             "tor" => _game.DoorOpen ? "E|Tor schließen" : "E|Tor öffnen (kühlt)",
+            "grenze" => "Weiter geht's nicht. Deine Server brauchen dich.",
             "kaffee" => _game.CoffeeMachineBroken ? "E|Kaffeemaschine reparieren" : "E|Kaffee kochen",
             "ente" => "E|Quietscheente fragen",
             "schlafplatz" => "E|Hinlegen",
@@ -499,6 +503,7 @@ public partial class Main : Node3D
         }
         if (!_game.AdminPcOn) _game.PowerOnAdminPc();
         _seated = true;
+        _player.Seated = true;
         _player.ControlsEnabled = false;
         _hud.ShowHud(false);
         _player.PlayArms("type_loop");
@@ -533,6 +538,7 @@ public partial class Main : Node3D
     {
         if (!_seated) return;
         _seated = false;
+        _player.Seated = false;
         _desktop.StandUp();
         _desktopContainer.Visible = false;
         KeepDesktopRendering();
@@ -574,19 +580,7 @@ public partial class Main : Node3D
 
     private void BuildGarage()
     {
-        AddChild(new WorldEnvironment
-        {
-            Environment = new Godot.Environment
-            {
-                BackgroundMode = Godot.Environment.BGMode.Color,
-                BackgroundColor = new Color(0.55f, 0.78f, 0.95f),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = new Color(0.75f, 0.72f, 0.7f),
-                AmbientLightEnergy = 0.3f, // niedrig, damit die Schalter etwas ausmachen; Tageslicht hält den Raum lesbar
-                TonemapMode = Godot.Environment.ToneMapper.Filmic,
-                GlowEnabled = true,
-            },
-        });
+        AddChild(new WorldEnvironment { Environment = BuildSkyEnvironment() });
         // Kollision bleibt als unsichtbare Kästen, die Modelle sind nur Optik.
         var w = GarageSize;
         var room = Models.Spawn("garage/garage_room.glb", outline: false);
@@ -600,7 +594,8 @@ public partial class Main : Node3D
         AddSolid("Rückwand", new Vector3(w.X, w.Y, 0.1f), new Vector3(0, w.Y / 2, -w.Z / 2), new Color(0.5f, 0.5f, 0.52f), visible: !hidden);
         AddSolid("Wand links", new Vector3(0.1f, w.Y, w.Z), new Vector3(-w.X / 2, w.Y / 2, 0), new Color(0.48f, 0.48f, 0.5f), visible: !hidden);
         AddSolid("Wand rechts", new Vector3(0.1f, w.Y, w.Z), new Vector3(w.X / 2, w.Y / 2, 0), new Color(0.48f, 0.48f, 0.5f), visible: !hidden);
-        AddSolid("Garagentor", new Vector3(w.X, w.Y, 0.1f), new Vector3(0, w.Y / 2, w.Z / 2), new Color(0.3f, 0.36f, 0.45f), "tor", visible: !hidden);
+        _doorBody = AddSolid("Garagentor", new Vector3(w.X, w.Y, 0.1f), new Vector3(0, w.Y / 2, w.Z / 2), new Color(0.3f, 0.36f, 0.45f), "tor", visible: !hidden);
+        BuildOutdoors(room);
 
         // Sicherungskasten rechts neben dem Tor (MODELLE.md 8: fuse_box)
         var fuse = RoomPos("fuse_box", new Vector3(2.4f, 1.5f, 2.9f));
@@ -740,7 +735,7 @@ public partial class Main : Node3D
         AddChild(_workLamp);
 
         var window = RoomPos("window", new Vector3(2.94f, 2.0f, -0.6f)) + new Vector3(-0.15f, 0, 0);
-        AddChild(new SpotLight3D
+        AddChild(_windowLight = new SpotLight3D
         {
             Transform = new Transform3D(Basis.LookingAt(new Vector3(0.5f, 0, window.Z) - window), window),
             SpotRange = 7, SpotAngle = 50, SpotAttenuation = 0.5f, LightEnergy = 1.6f, LightSpecular = 0, LightColor = new Color(1f, 0.9f, 0.72f),
@@ -991,7 +986,14 @@ public partial class Main : Node3D
     private static Node3D SpawnDeviceModel(DeviceKind kind)
     {
         if (kind == DeviceKind.PowerStrip && Models.Spawn("props/power_strip.glb") is { } strip) return strip;
-        // shortcut: Router und Switch als Kiste mit LEDs, bis MODELLE.md Nr. 31 geliefert ist.
+        var ports = kind == DeviceKind.Router ? Tuning.RouterPorts : Tuning.SwitchPorts;
+        if (Models.Spawn(kind == DeviceKind.Router ? "props/router.glb" : "props/switch_8.glb") is { } model)
+        {
+            Models.SetGlow(model, "led_power", true);
+            for (var i = 0; i < ports; i++) Models.SetGlow(model, $"led_port_{i}", true);
+            return model;
+        }
+        // Ersatz, falls das Modell fehlt: Kiste mit LEDs.
         var size = DeviceSize(kind);
         var box = new MeshInstance3D
         {
@@ -999,7 +1001,6 @@ public partial class Main : Node3D
             Position = new Vector3(0, size.Y / 2, 0),
             MaterialOverride = new StandardMaterial3D { AlbedoColor = kind == DeviceKind.Router ? new Color(0.92f, 0.92f, 0.88f) : new Color(0.25f, 0.3f, 0.4f) },
         };
-        var ports = kind == DeviceKind.Router ? Tuning.RouterPorts : Tuning.SwitchPorts;
         for (var i = 0; i < ports; i++)
             box.AddChild(new MeshInstance3D
             {
@@ -1153,6 +1154,8 @@ public partial class Main : Node3D
             else if (arg == "--demo") Demo();
             else if (arg == "--demo-bau") DemoHalfBuilt();
             else if (arg == "--demo-wachhund") DemoWatchdog();
+            else if (arg == "--tor=auf") _game.SetDoor(true);
+            else if (arg.StartsWith("--uhr=")) _game.Tick((double.Parse(arg["--uhr=".Length..]) - _game.HourOfDay + 24) % 24 / 24 * Sim.Tuning.RealSecondsPerDay);
             else if (arg == "--demo-hitze") DemoHeat();
             else if (arg == "--demo-schlaf") { _game.Tick(600); Sleep(SleepPlan.UntilMorning); }
         }

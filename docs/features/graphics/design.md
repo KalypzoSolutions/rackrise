@@ -42,3 +42,4 @@ Das Spiel soll schärfer und lebendiger aussehen, ohne den Comic-Look (D-008) au
 
 ## History
 - 2026-12-09: designed (D-022).
+- 2026-12-09: umgesetzt (Phase 18). Schattenfigur als Gelenk-Hierarchie ohne Armature; Sonne von Osten über Süden nach Westen, Tag 5:30–20:30 mit Übergang; Laternen und Fenster ab Dämmerung. Grafik-Einstellungen im Pausemenü, gespeichert in `user://settings.cfg`. Zum Vorgarten hin kann man bis zum Bürgersteig gehen.

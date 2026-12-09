@@ -437,12 +437,14 @@ Details und Zahlen: [Grafik & Umgebung](features/graphics/design.md).
 - **Aussehen:** Schiefe Comic-Vorstadt. Ab der Einfahrt (z = +6) Bürgersteig mit Bordstein, dann eine zweispurige Straße mit Zebrastreifen, Gullydeckeln und 3 Straßenlaternen (`lamp_post_<n>` mit `_glow`). Gegenüber 3–5 Häuser mit Satteldach, Vorgarten, Zaun, Hecke, Briefkasten; Fenster als eigene Meshes `house_<n>_windows` mit Material `mat_glow_window` (Emission vom Spiel gesteuert, abends an). Ein Haus mit Satellitenschüssel, eins mit Klingelschild „K. Kabel“ (Kalle). Bäume (runde Comic-Kronen), Büsche, 2 Mülltonnen, ein parkendes Auto (erfunden, kein echtes Modell), ein Fahrrad am Zaun. Dahinter Hügel und Dächer als flache Silhouetten-Karten.
 - **Maße/Pivot:** ca. 40 × 12 × 40 m, Pivot = Mitte Garagen-Fußboden wie `garage_room` (passt ohne Verschieben). Budget 60 000 gesamt, entfernte Teile als Silhouette.
 - **Anschlusspunkte:** `anchor_parcel` (vor dem Tor, für Lieferkarton), `anchor_sun` (Richtung der Sonne mittags), `bound_walk` (Empty mit Ausdehnung des begehbaren Bereichs).
-- **Animationen:** `trees_sway_loop` (4,0 s, ja, Kronen wiegen leicht).
+- **Animationen:** `trees_sway_loop` (4,0 s, ja, Kronen wiegen leicht). *(noch nicht gebaut)*
+- **Stand (Phase 18):** gebaut mit `tools/blender/models/street_scene.py`, ca. 51 000 Dreiecke, 5 Häuser. Abweichung: Alles, was nachts leuchtet (Fensterscheiben `house_<n>_lit_<k>`, Laternen `lamp_post_<n>_glow`), hängt unter dem Empty `lights_night`; das Spiel blendet den Knoten ein. Dazu `anchor_lamp_light_<n>` für das Laternenlicht. Der Rasen liegt 6 cm unter der Einfahrt, sonst flackern beide.
 
 #### 29 · `player_body` – Ganzkörperfigur für den Schatten
 - **Aussehen:** Dieselbe Figur wie `fp_arms`: Hoodie in `hoodie`, Jeans, dicke Turnschuhe, großer Kopf mit wuscheligen Haaren (Comic-Proportionen, D-008). Wird nur als Schatten gesehen, Silhouette ist daher wichtiger als Details.
 - **Maße/Pivot:** ca. 0,6 × 1,8 × 0,4 m, Pivot zwischen den Füßen auf dem Boden, Augpunkt bei 1,7 m (Empty `eye`). Budget 8 000.
 - **Rig:** Ganzkörper-Armature, Arm-Knochen gleich benannt wie in `fp_arms`, damit beide dieselben Animationen abspielen. Empty `grip_r`.
+- **Stand (Phase 18):** gebaut mit `player_body.py`, ca. 6 800 Dreiecke. Abweichung: statt Armature eine Gelenk-Hierarchie aus Empties (`hips`, `torso`, `upperarm_l` …), für einen Schatten reicht das. Vorhanden: `idle_loop`, `walk_loop`, `carry_loop`, `sit_loop`, `type_loop`; `drink`, `grab`, `insert`, `shield_eyes` fehlen noch.
 - **Animationen:** `idle_loop`, `walk_loop`, `carry_loop`, `sit_loop`, `type_loop`, `drink`, `grab`, `insert`, `shield_eyes`; Namen und Zeiten wie bei `fp_arms`.
 
 #### 30 · `parcel_box` – Lieferkarton
@@ -451,7 +453,7 @@ Details und Zahlen: [Grafik & Umgebung](features/graphics/design.md).
 
 #### 31 · Kabel-Bauteile für verlegte Kabel (D-019)
 - `props/cable_plug_power.glb` (Kaltgerätestecker und Schuko-Stecker), `props/cable_plug_lan.glb` (RJ45 mit Knickschutz), `props/cable_clip.glb` (Wandclip), `props/cable_tie.glb` (Kabelbinder). Je ≤ 1 500 Dreiecke. Das Kabel selbst baut das Spiel als Rohr entlang einer Kurve; Materialien `mat_plastik_schwarz` (Strom) und `mat_kabel_blau` (LAN, neue Palettenfarbe `#3E7CCF` `[ANNAHME]`).
-- `props/switch_8.glb` (8-Port-Switch mit `port_<n>` und LED `led_port_<n>` mit `_glow`) und `props/router.glb` (4 Ports wie oben, 2 Antennen). Je ≤ 3 000 Dreiecke.
+- `props/switch_8.glb` (8-Port-Switch mit `port_<n>` und LED `led_port_<n>` mit `_glow`) und `props/router.glb` (4 Ports wie oben, 2 Antennen). Je ≤ 3 000 Dreiecke. *Stand: Router und Switch gebaut (je ca. 1 500 Dreiecke), die Kabel-Teile noch nicht (Phase 15).*
 
 ## 5. Abnahmekriterien (je Modell abhaken)
 

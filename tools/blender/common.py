@@ -21,6 +21,16 @@ MODELS_DIR = REPO / "game" / "assets" / "models"
 PREVIEW_DIR = REPO / "docs" / "model-previews"
 FPS = 24
 
+# Höhere Auflösung (D-022, MODELLE.md 2.3): runde Formen mit mehr Segmenten, Kanten mit kleiner Fase, Budget ×3.
+RES = 2
+BUDGET_FACTOR = 3
+AUTO_BEVEL = 0.004  # m, höchstens; nur an Kisten ab 1 cm Kantenlänge
+
+
+def seg(n, minimum=3):
+    """Segmentzahl hochrechnen (gerade Zahl, damit Symmetrien bleiben)."""
+    return max(minimum, int(round(n * RES / 2)) * 2)
+
 # --- Palette (MODELLE.md 2.5) ---------------------------------------------
 PALETTE = {
     "blech_blau": "#4F7CAC", "blech_grau": "#A7B0BA", "chrom": "#C7CED6",
@@ -35,6 +45,12 @@ PALETTE = {
     "dampf": "#FFFFFF",
     # Sonderfarben (aus dem Text der Liste, nicht in der Tabelle)
     "rauch_grau": "#C9C9C9",
+    # Umgebung und Figur (D-022, MODELLE.md 4.7)
+    "kabel_blau": "#3E7CCF", "rasen": "#7DBE5A", "rasen_dunkel": "#5E9E46", "baumkrone": "#4E9A4A",
+    "dach_rot": "#C45A3C", "dach_grau": "#6B6F7A", "haus_gelb": "#F2D49B", "haus_blau": "#A8C8E8",
+    "haus_rosa": "#F0B8B0", "haus_weiss": "#EFEAE0", "gehweg": "#C9C3B8", "bordstein": "#A9A49B",
+    "fenster": "#3D5A80", "auto_rot": "#E0584A", "huegel": "#8CC46E", "huegel_fern": "#A9D4C2",
+    "wolke": "#FFFFFF", "jeans": "#4A6FA5", "haar": "#4A2E1A", "markierung": "#F4F1EA",
 }
 # LED-Materialien in Aus-Farbe (Emission 0) und ihre Glow-Materialien (Emission 1)
 LED = {  # led-name -> (aus-hex, glow-farbe)
@@ -42,7 +58,7 @@ LED = {  # led-name -> (aus-hex, glow-farbe)
     "disk": ("#5A3A12", "orange"),
     "error": ("#5A1A1A", "rot"),
 }
-GLOW = {"gruen": "#3BE36B", "orange": "#FFA62B", "rot": "#FF3B3B", "sun": "#FFF2B0"}
+GLOW = {"gruen": "#3BE36B", "orange": "#FFA62B", "rot": "#FF3B3B", "sun": "#FFF2B0", "window": "#FFE29A"}
 
 
 def hex_lin(h):
@@ -231,6 +247,8 @@ def box(name, size, pos=(0, 0, 0), material=None, parent_obj=None, rot=(0, 0, 0)
         bevel=0.0, bevel_segments=1, origin="center"):
     """Quader B×H×T (glTF x,y,z). origin='center' oder 'bottom' (pos = Mitte Unterkante)."""
     w, h, d = size
+    if bevel == 0 and min(size) >= 0.01:
+        bevel, bevel_segments = min(AUTO_BEVEL, min(size) * 0.08), 2 if min(size) >= 0.05 else 1  # feine Fase für saubere Umrisse
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     _xf(bm, Matrix.Diagonal((w, d, h, 1)))
@@ -247,6 +265,7 @@ def cylinder(name, radius, height, pos=(0, 0, 0), material=None, parent_obj=None
              rot=(0, 0, 0), segments=12, radius_top=None, axis="y", origin="center",
              bevel=0.0):
     """Zylinder/Kegelstumpf entlang glTF-Achse axis ('x','y','z'). origin 'center' oder 'bottom'."""
+    segments = seg(segments)
     bm = bmesh.new()
     r2 = radius if radius_top is None else radius_top
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segments,
@@ -270,7 +289,7 @@ def sphere(name, radius, pos=(0, 0, 0), material=None, parent_obj=None, rot=(0, 
            scale=(1, 1, 1), segments=12, rings=8):
     """UV-Kugel, scale in glTF-Achsen wird in die Geometrie gebacken (Objekt-Scale bleibt 1)."""
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=rings, radius=radius)
+    bmesh.ops.create_uvsphere(bm, u_segments=seg(segments), v_segments=max(rings, round(rings * 1.5)), radius=radius)
     _xf(bm, Matrix.Diagonal((*scale_g(*scale), 1)))
     o = _obj_from_bm(name, bm, material, smooth=True)
     return place(o, pos, rot, parent_obj)
@@ -280,6 +299,7 @@ def torus(name, major, minor, pos=(0, 0, 0), material=None, parent_obj=None, rot
           major_seg=16, minor_seg=6, axis="y"):
     """Ring um glTF-Achse axis (Standard: liegt flach, Loch nach oben)."""
     pts = []
+    major_seg = seg(major_seg)  # minor_seg rechnet tube() hoch
     for i in range(major_seg + 1):
         a = 2 * math.pi * i / major_seg
         pts.append((math.cos(a) * major, 0, math.sin(a) * major))
@@ -294,6 +314,7 @@ def torus(name, major, minor, pos=(0, 0, 0), material=None, parent_obj=None, rot
 def tube(name, points, radius, pos=(0, 0, 0), material=None, parent_obj=None, rot=(0, 0, 0),
          segments=6, closed=False, smooth_steps=2):
     """Kabel/Rohr entlang glTF-Punkten (lokal). Wird zu einem echten Mesh mit Kappen."""
+    segments = seg(segments, 4)
     cu = bpy.data.curves.new(name + "_curve", "CURVE")
     cu.dimensions = "3D"
     cu.bevel_depth = radius
@@ -394,6 +415,15 @@ def deform_bend(obj, axis="x", amount=0.02, along="x"):
 _REST = {}  # obj-name -> (loc, quat, scale) Ruhelage, vor dem Export zurückgesetzt
 
 
+def action_fcurves(act):
+    """F-Kurven einer Action: Blender 4.x direkt, ab 5.0 über Ebenen/Streifen/Kanalbeutel (geschichtete Actions)."""
+    if act is None:
+        return []
+    if hasattr(act, "fcurves"):
+        return list(act.fcurves)
+    return [fc for layer in act.layers for strip in layer.strips for bag in strip.channelbags for fc in bag.fcurves]
+
+
 class Anim:
     """Eine Animation = ein NLA-Track gleichen Namens auf jedem beteiligten Objekt.
 
@@ -434,7 +464,7 @@ class Anim:
             obj.scale = scale_g(*scale)
             obj.keyframe_insert("scale", frame=f)
         if interp:
-            for fc in obj.animation_data.action.fcurves:
+            for fc in action_fcurves(obj.animation_data.action):
                 for kp in fc.keyframe_points:
                     if kp.co.x == f:
                         kp.interpolation = interp
@@ -501,7 +531,7 @@ def _no_zero_scale():
             continue
         for t in o.animation_data.nla_tracks:
             for st in t.strips:
-                for fc in (st.action.fcurves if st.action else []):
+                for fc in action_fcurves(st.action):
                     if not fc.data_path.endswith("scale"):
                         continue
                     for kp in fc.keyframe_points:
@@ -622,7 +652,7 @@ def run(build, name, category, size=None, budget=None, do_preview=True):
     """Standardablauf eines Modellskripts: reset, build(), check, export, preview."""
     reset_scene()
     build()
-    check(name, size, budget)
+    check(name, size, budget * BUDGET_FACTOR if budget else None)
     export(name, category)
     if do_preview and "--no-preview" not in sys.argv:
         preview(name)

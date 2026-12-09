@@ -16,6 +16,10 @@ public partial class Player : CharacterBody3D
 
     private Node3D? _arms;
     private AnimationPlayer? _armsAnim;
+    private AnimationPlayer? _bodyAnim; // Ganzkörper nur als Schatten (docs/features/graphics/design.md, Regel 3)
+
+    /// <summary>Sitzt am Admin-PC: der Schattenkörper tippt im Sitzen.</summary>
+    public bool Seated { get; set; }
     private Tween? _cameraTween;
     private bool _cameraAway;
     private float _savedPitch;
@@ -54,6 +58,18 @@ public partial class Player : CharacterBody3D
             _camera.AddChild(_arms);
             _armsAnim = _arms.FindChild("AnimationPlayer", true, false) as AnimationPlayer;
             PlayArms("idle_loop");
+            // Die Ego-Arme werfen keinen Schatten mehr, das macht der Ganzkörper.
+            foreach (var mesh in _arms.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+                mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        }
+
+        if (Models.Spawn("player/player_body.glb", outline: false) is { } body)
+        {
+            body.RotationDegrees = new Vector3(0, 180, 0); // Modell schaut nach +Z, der Spieler nach −Z
+            foreach (var mesh in body.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+                mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
+            AddChild(body);
+            _bodyAnim = body.FindChild("AnimationPlayer", true, false) as AnimationPlayer;
         }
     }
 
@@ -153,9 +169,19 @@ public partial class Player : CharacterBody3D
         Velocity = velocity;
         MoveAndSlide();
 
+        UpdateBody(new Vector2(velocity.X, velocity.Z).Length() > 0.2f);
+
         FocusedInteractable = _ray.IsColliding() && _ray.GetCollider() is Node node && node.HasMeta("interact")
             ? node.GetMeta("interact").AsString()
             : null;
+    }
+
+    private void UpdateBody(bool moving)
+    {
+        if (_bodyAnim is null) return;
+        var animation = Seated ? "type_loop" : Carrying ? "carry_loop" : moving ? "walk_loop" : "idle_loop";
+        if (_bodyAnim.CurrentAnimation != animation && _bodyAnim.HasAnimation(animation)) _bodyAnim.Play(animation, 0.2);
+        _bodyAnim.SpeedScale = Carrying && !moving ? 0 : 1; // stehend mit Server: Pose halten
     }
 
     /// <summary>Blick auf einen Punkt richten (für Screenshots und Tests).</summary>

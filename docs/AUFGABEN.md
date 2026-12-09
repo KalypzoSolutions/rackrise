@@ -154,13 +154,15 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [ ] Taskleiste mit größeren Symbolen, Vorschau, Geld, Energie, Uhr
 
 ### Phase 18: Grafik & Umgebung ([Notiz](features/graphics/design.md), D-022)
-- [ ] Auflösung: Render-Skalierung 1,0, Standard 1920 × 1080, `content_scale_mode = canvas_items`; MSAA 4× + FXAA; Grafik-Einstellungen (Auflösung, Kantenglättung, Schatten, „Grafik niedrig“)
-- [ ] Schatten: Atlas 4096, weiche Schatten; Sonne als `DirectionalLight3D` mit 2 Kaskaden
-- [ ] Ganzkörperfigur `player_body` (Modell 29) als reiner Schattenwerfer (`CastShadow = ShadowsOnly`), Animationen synchron zu den Ego-Armen (gehen, tragen, sitzen, tippen, trinken, Sonnen-Gag)
-- [ ] Alle Modelle mit dreifachem Polygon-Budget, Fasen und mehr Segmenten neu exportieren (`tools/blender/`, [MODELLE.md](MODELLE.md) 2.3); Texturen bis 1024 px
-- [ ] Vorstadtstraße `street_scene` (Modell 28): Straße, Bürgersteig, 3–5 Häuser, Bäume, Laternen, Auto, Himmel; Grenze am Bürgersteig mit Kalle-Spruch
-- [ ] Tag und Nacht nach Spieluhr: Sonne, Himmel, Laternen und Hausfenster abends an
-- [ ] Umgebung nur zeichnen, wenn Tor offen oder Fenster im Blick
+- [x] Auflösung: Render-Skalierung 1,0, Standard 1920 × 1080, `content_scale_mode = canvas_items`; MSAA 4× + FXAA; Grafik-Einstellungen im Pausemenü (Kantenglättung, Schatten, Vollbild, „Grafik niedrig“) in `user://settings.cfg` *(Auflösung folgt der Fenstergröße; eigene Auswahl erst mit dem Einstellungsmenü aus Phase 21)*
+- [x] Schatten: Atlas 4096, weiche Schatten; Sonne als `DirectionalLight3D` mit 2 Kaskaden
+- [x] Ganzkörperfigur `player_body` (Modell 29) als reiner Schattenwerfer (`CastShadow = ShadowsOnly`): stehen, gehen, tragen, sitzen, tippen
+- [ ] Schattenfigur: trinken, greifen und Sonnen-Gag (Hand vor die Augen)
+- [x] Alle Modelle mit dreifachem Polygon-Budget, Fasen und mehr Segmenten neu exportieren (`tools/blender/`, [MODELLE.md](MODELLE.md) 2.3; Blender 5.2) *(Texturen: die Modelle nutzen nur Flächenfarben)*
+- [x] Router und Switch (Modell 31) statt Platzhalter-Kisten
+- [x] Vorstadtstraße `street_scene` (Modell 28): Straße, Bürgersteig, 5 Häuser, Bäume, Laternen, Auto, Fahrrad, Hügel, Wolken; Einfahrt begehbar, Grenze am Bürgersteig mit Spruch
+- [x] Tag und Nacht nach Spieluhr: Sonne, Himmel, Laternen und Hausfenster abends an
+- [x] Umgebung nur zeichnen, wenn Tor offen oder Fenster im Blick
 - [ ] Bildrate auf einem schwächeren Rechner messen (Ziel 60 fps)
 
 ### Phase 19: Zusammenbauen und Warten verbessern ([Zusammenbau](features/server-assembly/design.md) Regel 14, D-023)
