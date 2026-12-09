@@ -75,6 +75,10 @@ public partial class Main
         }
     }
 
+    /// <summary>Für Fließtext: wie man benutzt bzw. ein Kabel fallen lässt (Maus: Links-/Rechtsklick).</summary>
+    private static string UseWord => Controls.Word("benutzen");
+    private static string DropWord => GraphicsSettings.MouseHints ? "Rechtsklick" : Controls.KeyText("abstellen");
+
     private void Rotate(float degrees) => _placeYawDegrees = (_placeYawDegrees + degrees + 360) % 360;
 
     /// <summary>E: benutzen bzw. Kabel einstecken.</summary>

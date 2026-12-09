@@ -8,7 +8,7 @@ namespace RackRise.Client;
 /// <summary>
 /// Kabel durch den Raum (Zusammenbau Regel 13, D-019): Kabelende in die Hand nehmen, durch die Garage gehen
 /// (der Weg wird als Stützpunkte gemerkt), an Leiste, Wandsteckdose, Router oder Switch einstecken. Kabel liegen als Rohr auf dem Boden.
-/// Mit dem Kabel in der Hand clipst E es an Wand oder Decke (nur Optik); teilen sich Kabel einen Clip, kommt ein Kabelbinder drum.
+/// Mit dem Kabel in der Hand clipst Benutzen (E/Linksklick) es an Wand oder Decke (nur Optik); teilen sich Kabel einen Clip, kommt ein Kabelbinder drum.
 /// Steckende Kabel lassen sich neu verlegen, gezogene bleiben am Server hängen. Stecker, Clip und Kabelbinder: Modell 31.
 /// </summary>
 public partial class Main
@@ -113,10 +113,10 @@ public partial class Main
         var reroute = (power ? server.PowerPort : server.NetworkPort) is not null;
         _hand = new CableHand(server, null, power, reroute);
         _player.PlayArms("grab");
-        if (reroute) _hud.Notify("Kabel bleibt drin, du verlegst es neu. Wand anschauen + E clipst, E am Stecker-Ziel ist fertig, G bricht ab.", 7);
+        if (reroute) _hud.Notify($"Kabel bleibt drin, du verlegst es neu. Wand anschauen + {UseWord} clipst, {UseWord} am Stecker-Ziel ist fertig, {DropWord} bricht ab.", 7);
         else _hud.Notify(power
-            ? "Stromkabel in der Hand. Zur Steckdosenleiste oder Wandsteckdose gehen, E steckt ein. G lässt fallen."
-            : "Netzkabel in der Hand. Zum Router oder Switch gehen, E steckt ein. G lässt fallen.", 6);
+            ? $"Stromkabel in der Hand. Zur Steckdosenleiste oder Wandsteckdose gehen, {UseWord} steckt ein. {DropWord} lässt fallen."
+            : $"Netzkabel in der Hand. Zum Router oder Switch gehen, {UseWord} steckt ein. {DropWord} lässt fallen.", 6);
     }
 
     private void TakeDeviceCable(GarageDevice device)
@@ -129,10 +129,10 @@ public partial class Main
         }
         _hand = new CableHand(null, device, device.Kind == DeviceKind.PowerStrip, device.Uplink is not null);
         _player.PlayArms("grab");
-        if (_hand.Reroute) _hud.Notify("Kabel bleibt drin, du verlegst es neu. Wand anschauen + E clipst, E am Ziel ist fertig, G bricht ab.", 7);
+        if (_hand.Reroute) _hud.Notify($"Kabel bleibt drin, du verlegst es neu. Wand anschauen + {UseWord} clipst, {UseWord} am Ziel ist fertig, {DropWord} bricht ab.", 7);
         else _hud.Notify(device.Kind == DeviceKind.PowerStrip
-            ? "Leistenkabel in der Hand. Wandsteckdose oder eine andere Leiste, E steckt ein."
-            : "Switch-Kabel in der Hand. Zum Router oder einem anderen Switch, E steckt ein.", 6);
+            ? $"Leistenkabel in der Hand. Wandsteckdose oder eine andere Leiste, {UseWord} steckt ein."
+            : $"Switch-Kabel in der Hand. Zum Router oder einem anderen Switch, {UseWord} steckt ein.", 6);
     }
 
     private void DropCable()
@@ -170,9 +170,10 @@ public partial class Main
 
     private string HandPrompt(string? target)
     {
-        var drop = _hand!.Reroute ? "G|Verlegen abbrechen" : "G|Kabel fallen lassen";
-        if (HandTarget(target) is { } port) return (port == HandPort ? "E|Fertig verlegt" : _hand.Reroute ? "E|Hier umstecken" : "E|Einstecken") + ";" + drop;
-        if (ClipSpot() is not null) return "E|Anclipsen;" + drop;
+        var dropKey = GraphicsSettings.MouseHints ? "RMT kurz" : "@abstellen"; // mit Kabel in der Hand bricht Rechtsklick ab (Steuerung Regel 3)
+        var drop = _hand!.Reroute ? $"{dropKey}|Verlegen abbrechen" : $"{dropKey}|Kabel fallen lassen";
+        if (HandTarget(target) is { } port) return (port == HandPort ? "@benutzen|Fertig verlegt" : _hand.Reroute ? "@benutzen|Hier umstecken" : "@benutzen|Einstecken") + ";" + drop;
+        if (ClipSpot() is not null) return "@benutzen|Anclipsen;" + drop;
         if (target is null) return drop;
         var wrong = target.StartsWith("wand:") || target.StartsWith("device:");
         return wrong ? $"{(_hand!.Power ? "Hier ist kein Platz für Strom frei" : "Hier ist kein Netzwerk-Port frei")};{drop}" : drop;
