@@ -43,6 +43,28 @@ public sealed class Listing(int id, IReadOnlyList<Part> parts, decimal priceEuro
     internal bool EndingNotified { get; set; }
     /// <summary>Höchstgebote des Spielers mit Zeitpunkt (Gebotsverlauf).</summary>
     internal List<PlayerBid> PlayerBids { get; init; } = [];
+
+    // ---------- Komplettserver (Gebrauchtmarkt Regel 13, D-027) ----------
+
+    /// <summary>Gebrauchter, fertig montierter Server: kommt als Server im großen Karton.</summary>
+    public bool CompleteServer { get; init; }
+
+    /// <summary>Was laut Titel fehlt („ohne Platten“), sonst null.</summary>
+    public string? Missing { get; init; }
+
+    /// <summary>Grobe Angabe für Verkäufer mit 1–3 Sternen („4 Kerne, 8 GB, 2 Platten, lief super“).</summary>
+    public string Rough { get; init; } = "";
+
+    /// <summary>Ab 4 Sternen listet der Verkäufer alle Teile mit Zustand, sonst nur <see cref="Rough"/>.</summary>
+    public bool ShowsPartList => !CompleteServer || Stars >= Tuning.CompleteFullListStars;
+
+    /// <summary>Teile laut Inserat (ohne heimlichen Bonus).</summary>
+    public IReadOnlyList<Part> ListedParts => BonusIndex is { } b ? Parts.Where((_, i) => i != b).ToList() : Parts;
+
+    // verdeckt
+    internal int? BonusIndex { get; init; }
+    internal List<int> DefectParts { get; init; } = [];
+    internal bool Unwiped { get; init; }
 }
 
 /// <summary>Ein Höchstgebot des Spielers (Spielstand ab Version 10).</summary>
@@ -72,6 +94,11 @@ public enum ParcelStatus { Ordered, Shipped, OnTheWay, Delivered }
 /// <summary>Ein Paket: ein Verkäufer bzw. eine Blechbude-Bestellung, mit Versandart und Lieferzeit (Regel 12).</summary>
 public sealed class Parcel(int id, Shop shop, string from, IReadOnlyList<Part> parts, Shipping shipping)
 {
+    /// <summary>Großer Karton mit einem ganzen Server (Gebrauchtmarkt Regel 13).</summary>
+    public bool CompleteServer { get; init; }
+    internal bool Unwiped { get; init; }
+    internal bool Revealed { get; init; } = true;
+
     public int Id { get; } = id;
     public Shop Shop { get; } = shop;
     public string From { get; } = from;
@@ -86,7 +113,7 @@ public sealed class Parcel(int id, Shop shop, string from, IReadOnlyList<Part> p
     public bool Dented { get; init; }
     public bool Delivered { get; internal set; }
     public bool Cancelled { get; internal set; }
-    public string Title => Parts.Count == 1 ? Parts[0].Name : $"{Parts.Count} Teile";
+    public string Title => CompleteServer ? "ein ganzer Server" : Parts.Count == 1 ? Parts[0].Name : $"{Parts.Count} Teile";
 
     public ParcelStatus StatusAt(double now) =>
         Delivered ? ParcelStatus.Delivered
@@ -135,6 +162,33 @@ public static class MarketPool
         "Server komplett, lief bis gestern. Heute auch, ich hab nur keine Lust mehr.",
         "Alles drin, alles dran. Seitenteil klemmt ein bisschen.",
         "Aus Büroauflösung. Der Aufkleber „Nicht ausschalten!“ ist gratis.",
+    ];
+
+    /// <summary>Herkunft gebrauchter Komplettserver (Regel 13).</summary>
+    public static readonly string[] CompleteStories =
+    [
+        "Firmenauflösung Steuerbüro", "Dachbodenfund, lief zuletzt 2014", "Schul-PC ausgemustert", "Opas Rechner, Opa sagt Internet ist kaputt",
+        "Praxisauflösung Zahnarzt", "Aus dem Vereinsheim, roch nach Bier", "Lief jahrelang im Keller, keiner weiß wofür",
+    ];
+
+    public static readonly string[] CompleteTexts =
+    [
+        "Läuft. Laut. Steht im Weg.",
+        "Hat jahrelang zuverlässig gelaufen. Dann hat jemand den Stecker gezogen.",
+        "Seitenteil fehlt nicht, ist nur verbogen.",
+        "Lief super. Bis auf das eine Mal.",
+        "Mit Aufkleber „Bitte nicht ausschalten!“, der Aufkleber ist das Wertvollste.",
+    ];
+
+    /// <summary>Was auf nicht gelöschten Platten liegt (Gag-Funde, Pillar 5).</summary>
+    public static readonly string[] OldDataFinds =
+    [
+        "/home/opa/urlaub_mallorca_2009/ — 3 400 Fotos",
+        "buchhaltung_FINAL_final2.xls",
+        "/home/schule/zeugnisse_2013/ und ein Ordner namens NICHT_OEFFNEN",
+        "passwoerter.txt (überall „passwort123“)",
+        "/srv/minecraft/welt_von_kevin/ — neun Jahre Bauzeit",
+        "rezepte_tante_erika.doc, 212 Seiten, davon 190 Kuchen",
     ];
 
     public static readonly string[] Bidders = ["Kevin", "Hardware_Harald", "Schnäppchen-Sabine", "Bieter4711", "Kalle (nicht der Kalle)"];

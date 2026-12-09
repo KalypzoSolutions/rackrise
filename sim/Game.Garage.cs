@@ -154,6 +154,7 @@ public sealed partial class Game
         var result = server.ToggleStep(part, step, undo);
         if (!result.Ok) return ActionResult<bool>.Fail(result.Reason!);
         if (!wasClosed && server.IsClosed && server.IsComplete) LeftoverScrews++;
+        if (!server.SidePanelOn) Reveal(server); // aufgeschraubt: jetzt sieht man, was drin ist
         // Ohne Magnet-Bit fällt ab und zu eine Schraube runter (Regel 11). Kein Schaden, nur Suchen.
         var dropped = Assembly.IsScrew(step) && !undo && !OwnsMagneticBit && Random.Chance(Tuning.ScrewDropChance);
         return ActionResult<bool>.Success(dropped);
@@ -244,6 +245,7 @@ public sealed partial class Game
         if (server.Location != ServerLocation.Carried) return ActionResult.Fail("Den Server trägst du gerade nicht.");
         if (WorkbenchServer is { } other) return ActionResult.Fail($"Auf der Werkbank liegt schon {other.Name}.");
         server.Location = ServerLocation.Workbench;
+        Reveal(server);
         return ActionResult.Success;
     }
 

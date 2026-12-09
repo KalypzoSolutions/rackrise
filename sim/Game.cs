@@ -143,12 +143,16 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
-    private static void CompleteJob(Server server, ServerJob job)
+    private void CompleteJob(Server server, ServerJob job)
     {
         switch (job.Kind)
         {
             case JobKind.InstallOs:
                 server.CompleteOsInstall(job.Argument == "raid1" ? StorageMode.Mirror : StorageMode.Single);
+                if (server.OldData is not null) OnOldDataGone(server, wiped: false);
+                break;
+            case JobKind.Wipe:
+                OnOldDataGone(server, wiped: true);
                 break;
             case JobKind.InstallPackage:
                 server.CompletePackageInstall(job.Argument!);

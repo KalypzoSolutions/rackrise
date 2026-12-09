@@ -98,6 +98,28 @@ public static class Catalog
     public static IReadOnlyList<CatalogEntry> AvailableAt(int reputation) =>
         All.Where(e => ReputationFor(e.Tier) <= reputation).ToList();
 
+    /// <summary>Stufe 1/2/3 der Markt-Generation (Hardware-Katalog Abschnitt 3).</summary>
+    public static string StageOf(PartTier tier) => tier switch { PartTier.Alt => "1", PartTier.Mittel => "2", _ => "3" };
+
+    public static decimal MinListPrice(Part part) => part switch
+    {
+        Cpu => Tuning.MinListCpu,
+        Motherboard => Tuning.MinListBoard,
+        Ram => Tuning.MinListRam,
+        Drive => Tuning.MinListDrive,
+        PowerSupply => Tuning.MinListPsu,
+        Chassis => Tuning.MinListChassis,
+        NetworkCard => Tuning.MinListNic,
+        _ => 0m,
+    };
+
+    /// <summary>Listenpreis (UVP, D-027): Neuware bei Blechbude, auf dem Datenblatt. Bitbasar und Verkaufen bleiben beim Marktwert.</summary>
+    public static decimal ListPrice(CatalogEntry entry) => entry.Create(100) switch
+    {
+        NetworkDevice n => n.Model.ListPriceEuro,
+        var part => Tuning.ListPrice(entry.BasePriceEuro, StageOf(entry.Tier), MinListPrice(part)),
+    };
+
     public static CatalogEntry? Find(string name) => All.Concat(NetworkCatalog.Entries).FirstOrDefault(e => e.Name == name);
 
     public static string KindOf(Part part) => part switch

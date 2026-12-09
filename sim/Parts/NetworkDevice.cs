@@ -27,7 +27,7 @@ public sealed record NetworkDeviceModel(
     public bool IsLoud => Loudness >= Loudness.Loud;
 
     /// <summary>Listenpreis (UVP, Abschnitt 7 Regel 5): Marktwert × Listenfaktor der Stufe, auf 5 € gerundet.</summary>
-    public decimal ListPriceEuro => Math.Max(5m, decimal.Round(BasePriceEuro * Tuning.ListFactor(Stage) / 5m, 0, MidpointRounding.AwayFromZero) * 5m);
+    public decimal ListPriceEuro => Tuning.ListPrice(BasePriceEuro, Stage, 5m);
 
     public string Describe => $"{(Kind == DeviceKind.Router ? "Router" : "Switch")}, {PortText}, {(Form == DeviceForm.Rack19 ? "19″ 1 HE" : "Desktop")}, {Watts} W" +
                               (Managed ? ", gemanagt" : "") + (RedundantPsu ? ", redundante Netzteile" : "") +

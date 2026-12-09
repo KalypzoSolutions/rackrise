@@ -84,6 +84,12 @@ public sealed class Server(string name) : IStackable
     /// <summary>Steht abgestellt (Regal oder frei im Raum) und kann angeschlossen werden. Der Ort ändert nichts an der Funktion (D-018).</summary>
     public bool IsPlaced => Location is ServerLocation.Rack or ServerLocation.Floor;
 
+    /// <summary>Gebrauchter Komplettserver von 1–3-Sterne-Verkäufer: Inhalt erst nach dem Aufschrauben bekannt (Gebrauchtmarkt Regel 13).</summary>
+    public bool PartsRevealed { get; internal set; } = true;
+
+    /// <summary>Alte Daten auf nicht gelöschten Platten (Gag-Fund), null = sauber. `wipe` oder install-os löscht sie.</summary>
+    public string? OldData { get; internal set; }
+
     // Stapeln (Regel 15): alle Gehäuse im Spiel sind bisher Tower (Klasse mittel), Maße wie das Blechkiste-Modell.
     public string StackKey => $"server:{Name}";
     public double Width => Tuning.TowerWidth;

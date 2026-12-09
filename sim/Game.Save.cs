@@ -62,7 +62,7 @@ public sealed partial class Game
             s.UnsyncedDriveIndexes.ToList(),
             s.AssemblyState, s.Location, s.RackSlot, s.PowerPlugged, s.NetworkPlugged, s.WobblyAfterCarry,
             s.UpSeconds, s.OverheatSeconds, s.PendingRebuild, s.Position,
-            s.PowerPort, s.NetworkPort, s.PowerRoute.ToList(), s.NetworkRoute.ToList(), s.StackedOn?.StackKey)).ToList(),
+            s.PowerPort, s.NetworkPort, s.PowerRoute.ToList(), s.NetworkRoute.ToList(), s.StackedOn?.StackKey, s.PartsRevealed, s.OldData)).ToList(),
         _contracts.Select(c => new ContractData(
             c.CustomerName, c.Product.Name, c.AcceptedAtDay, c.Status, c.Server?.Name, c.CancelReason,
             c.SlaMissesInARow, c.ActiveSecondsThisWeek, c.UpSecondsThisWeek,
@@ -129,6 +129,8 @@ public sealed partial class Game
             server.UpSeconds = sd.UpSeconds;
             server.OverheatSeconds = sd.OverheatSeconds;
             server.PendingRebuild = sd.PendingRebuild;
+            server.PartsRevealed = sd.PartsRevealed;
+            server.OldData = sd.OldData;
         }
 
         foreach (var cd in data.Contracts)

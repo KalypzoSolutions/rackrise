@@ -93,7 +93,6 @@ public static class Tuning
     public const double HaggleLuckChance = 50;
     public const decimal SellFactor = 0.5m;
     public const int ReputationDealer = 30;
-    public const decimal DealerMarkup = 1.4m;
     public const int ReputationTierMittel = 20;
     public const int ReputationTierNeu = 45;
 
@@ -220,10 +219,28 @@ public static class Tuning
 
     // docs/features/hardware-catalog/design.md Abschnitt 7 Regel 5 (Listenpreis, D-027) und Abschnitt 10 (Netzwerkgeräte, D-029)
     public static decimal ListFactor(string stage) => stage switch { "1" => 5m, "2" => 3m, "3" => 2m, _ => 1.3m };
+
+    /// <summary>Listenpreis = Marktwert × Listenfaktor, auf 5 € gerundet, mindestens <paramref name="minimum"/>.</summary>
+    public static decimal ListPrice(decimal marketValue, string stage, decimal minimum) =>
+        Math.Max(minimum, decimal.Round(marketValue * ListFactor(stage) / 5m, 0, MidpointRounding.AwayFromZero) * 5m);
+
+    // Mindest-Listenpreis je Kategorie (Abschnitt 7 Regel 5)
+    public const decimal MinListCpu = 80m, MinListBoard = 70m, MinListRam = 30m, MinListDrive = 40m, MinListPsu = 45m, MinListChassis = 50m, MinListNic = 25m;
     public const double NetworkWearFactor = 0.5;          // × Netzteil-Rate
     public const double NetworkListingPercent = 10;       // Anteil Netzwerk-Inserate im Bitbasar
     public const double NetworkBundlePercent = 20;        // [ANNAHME] davon „Switch + Router im Paket“ aus Firmenauflösung
     public const double NetworkPortFailurePercent = 50;   // [ANNAHME] Ausfall trifft nur einen Port statt des ganzen Geräts
+
+    // docs/features/used-market/design.md Regel 13 (Komplettserver, D-027)
+    public const double CompleteServerPercent = 8;
+    public const double SalvageFactorMin = 0.5, SalvageFactorMax = 0.8;
+    public const double CompleteMissingPercent = 15, CompleteBonusPercent = 10;
+    public const int CompleteConditionMin = 20, CompleteConditionMax = 95;
+    public const double CompleteDefectPercent = 20;      // ungetestet: je Teil
+    public const double CompleteUnwipedPercent = 25;
+    public const double CompleteNicPercent = 30;         // [ANNAHME] „manchmal eine Netzwerkkarte“
+    public const int CompleteFullListStars = 4;
+    public const double WipeGameMinutes = 10;
 
     // docs/features/server-assembly/design.md Regel 15 (Stapeln, D-029)
     public const double StackMinOverlap = 0.7;

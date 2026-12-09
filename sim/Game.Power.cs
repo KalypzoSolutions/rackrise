@@ -92,7 +92,11 @@ public sealed partial class Game
         if (!result.Ok && !server.IsPoweredOn && server.PowerConnected && server.IsComplete &&
             server.Board is { } b && !server.IsDone(b, Assembly.Frontpanel))
             BuddyTrigger("frontpanel");
-        if (result.Ok) CheckFuse();
+        if (result.Ok)
+        {
+            CheckFuse();
+            OnPoweredOnWithOldData(server);
+        }
         return result;
     }
 

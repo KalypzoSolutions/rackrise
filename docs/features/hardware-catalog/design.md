@@ -308,4 +308,5 @@ Watt = Dauerverbrauch. Lautstärke: still / leise / laut / sehr laut (laut und m
 - 2026-12-09: designed (Hersteller, Logos, Stufen 1–3 und E1–E2, Katalog).
 - 2026-12-09: Listenpreis (UVP) getrennt vom Marktwert, Listenfaktor je Stufe und Mindestpreise je Kategorie (D-027).
 - 2026-12-09: Netzwerkgeräte mit Herstellern Funkloch, Weichensteller, Knotenpunkt; Desktop- und 19″-Modelle, alle im Gebrauchtmarkt (D-029).
+- 2026-12-09: Listenpreis für alle Teile gebaut (Phase 23): Blechbude, Bausätze und Datenblatt-UVP. Abweichung: Herstellerfaktoren (Abschnitt 6) gibt es im Code noch nicht; der Listenpreis rechnet direkt mit dem Marktwert aus dem Katalog.
 - 2026-12-09: Netzwerkgeräte gebaut (Phase 24): Internet-Dose (Regel 10.7), Port-Ausfall und Paket-Anteil als Annahmen. Listenpreis gilt im Code vorerst nur für Netzwerkgeräte (übrige Teile mit Phase 23).
