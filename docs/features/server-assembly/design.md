@@ -49,7 +49,13 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
     - Ordnen (optional, nur Optik): Kabel lassen sich an Kabelkanäle und Wände „anclipsen“ (Klick auf einen Kabelpunkt, dann auf die Wand); mit Kabelbindern bündeln. Keine Wirkung auf Funktion, nur auf Kalles Kommentare („Ordentlich! Fast wie ein echtes Rechenzentrum.“).
     - Kabellänge: Jedes Kabel ist lang genug für die ganze Garage (keine Längen kaufen) [ASSUMPTION]. Über Kabel kann man laufen, man stolpert nicht.
 
-    Steckdosenleiste, Router und Switches sind eigene Geräte, die man wie Server tragen und frei aufstellen kann; auch sie hängen per Kabel an der Wand bzw. am Router. Sie haben begrenzt Plätze (siehe Numbers), das ist der erste Grund für einen Switch und eine zweite Leiste. Alles hängt an derselben Sicherung ([Strom & Wärme](../power-heat/design.md)). Danach vorne den Einschaltknopf drücken.
+    Steckdosenleiste, Router und Switches sind eigene Geräte, die man wie Server tragen und frei aufstellen kann; auch sie hängen per Kabel an der Wand bzw. am Router. Genauer (gebaut in Phase 15):
+    - Die Garage hat 3 Wandsteckdosen (Tor, Werkbank, Regal). Server und Leisten dürfen direkt in die Wand.
+    - Eine Leiste hat nur Strom, wenn ihr Kabel in der Wand oder in einer Leiste mit Strom steckt (Leiste in Leiste geht, Kalle kommentiert). Zieht man sie, gehen alle Server daran hart aus.
+    - Ein Switch hat nur Netz, wenn sein Kabel im Router oder in einem verbundenen Switch steckt; er belegt dort einen Port. Kreise sind nicht möglich.
+    - Neu gekaufte Leisten und Switches kommen ausgesteckt neben dem Tor an.
+    - E an Leiste, Router oder Switch öffnet ein kleines Fenster: belegte Plätze, eigenes Kabel nehmen oder ziehen, aufheben.
+    - Steht ein Server frei im Raum, schwenkt die Kamera beim Öffnen hinter ihn. Sie haben begrenzt Plätze (siehe Numbers), das ist der erste Grund für einen Switch und eine zweite Leiste. Alles hängt an derselben Sicherung ([Strom & Wärme](../power-heat/design.md)). Danach vorne den Einschaltknopf drücken.
 
 14. **Nahansicht mit Zoom, Umschauen und Drehen** (D-023, ersetzt die feste Kamera aus D-004). Gilt an der Werkbank und beim Warten direkt am Aufstellort:
     - **Umschauen:** Rechte Maustaste halten und Maus bewegen: Die Kamera kreist um den Server (oben/unten begrenzt, nie durch die Tischplatte). Ohne gedrückte Taste bleibt die Maus frei zum Klicken und Ziehen.
@@ -78,6 +84,8 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
 | Erster Server von Hand | 2–3 [ASSUMPTION] | min | Spaß beim 1., Frust beim 10.? |
 | Gehtempo beim Tragen | 60 | % | |
 | Plätze Steckdosenleiste / Router | 6 / 4 | Stecker / LAN-Ports | |
+| Wandsteckdosen Garage | 3 | Stück | reicht das für Leisten plus Klimagerät später? |
+| Abstand der Kabel-Stützpunkte | 0,5 (höchstens 40 Punkte) | m | |
 | Drehen beim Abstellen | 15 | ° pro Mausrad-Raste | |
 | Kabel-Stützpunkte beim Verlegen | alle 0,5 [ASSUMPTION] | m gelaufener Weg | Sieht das Kabel natürlich aus? |
 | Kabellänge | unbegrenzt in der Garage [ASSUMPTION] | m | Fehlt der Reiz von Kabellängen? |
@@ -119,3 +127,4 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
 - 2026-12-09: Regeln 9–13 gebaut (Schrauben, Kabel, Fehlerbilder, Werkbank-Nahansicht, Tragen, Regal, Steckdosenleiste und Router); Playtest offen.
 - 2026-12-09: Nahansicht mit Zoom, Umschauen per Maus, Server drehen per Tasten und Warten am Aufstellort (Regel 14, D-023).
 - 2026-12-09: Server frei im Raum aufstellen, Ort ohne Einfluss auf Funktion (Regel 12, D-018); Kabel als sichtbare Leitungen durch den Raum verlegen (Regel 13, D-019).
+- 2026-12-09: Kabel gebaut (Phase 15): Platz je Stecker, Verlauf als Stützpunkte, Leisten an der Wand, Switches am Router, Rückseiten-Ansicht. Clips, Kabelbinder und eigene Stecker-Modelle fehlen noch.

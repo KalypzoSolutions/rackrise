@@ -127,13 +127,15 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [x] Steckdosenleiste, Router und Switch ebenfalls tragbar und frei aufstellbar (E aufheben, G abstellen; Stecker bleiben drin); Router und Switch noch als Kiste, bis Modell 31 da ist *(HandsOnAssemblyTests › Power_strip_router_and_switch_can_be_carried_and_placed_anywhere)*
 
 ### Phase 15: Kabel durch den Raum ([Zusammenbau](features/server-assembly/design.md) Regel 13, D-019)
-- [ ] Sim: Kabel als Verbindung Buchse → Gerät mit Stützpunkten; im Spielstand speichern; Abziehen eines laufenden Servers = Ausfall (Tests)
-- [ ] Rückseiten-Ansicht an jedem abgestellten Server (Kamera schwenkt hinter den Server)
-- [ ] Kabelende an der Hand: Kabel rollt sich beim Gehen ab, liegt als Kurve auf dem Boden (Rohr-Mesh entlang Stützpunkten, Comic-Wellen)
-- [ ] Freie Plätze an Leiste, Wandsteckdose, Router, Switch leuchten auf; Einstecken, Abziehen, neu verlegen
-- [ ] Kabel an Wände und Kabelkanäle clipsen, Kabelbinder (nur Optik); Kalle-Kommentare
-- [ ] Hochheben eines verkabelten Servers zieht die Kabel ab; Kabel verlieren nicht beim Laden
-- [ ] Modelle 31 (Stecker, Clip, Kabelbinder, Switch, Router) aus [MODELLE.md](MODELLE.md)
+- [x] Sim: Kabel als Verbindung Buchse → Platz an Gerät mit Stützpunkten; Leisten brauchen Wand oder Leiste mit Strom, Switches den Router; im Spielstand (Version 7, alte Stände werden automatisch verkabelt); Abziehen eines laufenden Servers = Ausfall (Tests)
+- [x] Rückseiten-Ansicht an jedem frei stehenden Server (Kamera schwenkt hinter den Server)
+- [x] Kabelende an der Hand: Kabel rollt sich beim Gehen ab, liegt als Kurve auf dem Boden (Rohr-Mesh entlang Stützpunkten, Comic-Wellen)
+- [x] Freie Plätze an Leiste, Wandsteckdose, Router, Switch leuchten auf; Einstecken, Abziehen; Geräte-Fenster für Leiste/Router/Switch
+- [ ] Kabel an Wände und Kabelkanäle clipsen, Kabelbinder (nur Optik); mehr Kalle-Kommentare *(einer für „Leiste in Leiste“ ist drin)*
+- [x] Hochheben eines verkabelten Servers zieht die Kabel ab; Kabel verlieren nicht beim Laden
+- [ ] Kabel neu verlegen, ohne es erst abzuziehen; Kabel bleibt beim Abziehen am Server hängen
+- [x] Router und Switch (Modell 31, in Phase 18 gebaut)
+- [ ] Stecker, Clip, Kabelbinder (Modell 31) aus [MODELLE.md](MODELLE.md); Buchsen als Empties im Servermodell statt fester Lage
 
 ### Phase 16: Einkauf wie im echten Netz ([Gebrauchtmarkt](features/used-market/design.md) Regeln 10–12, D-020, D-025)
 **Marktplatz (Sim, mit Tests)**
