@@ -478,8 +478,8 @@ public partial class WorkbenchView : Control
                 return;
             case InputEventMouseMotion motion when _orbiting:
                 _fly?.Kill();
-                _yaw -= motion.Relative.X * OrbitSpeed;
-                _pitch = Mathf.Clamp(_pitch + motion.Relative.Y * OrbitSpeed, MinPitch, MaxPitch);
+                _yaw -= motion.Relative.X * OrbitSpeed * GraphicsSettings.MouseSensitivity;
+                _pitch = Mathf.Clamp(_pitch + motion.Relative.Y * OrbitSpeed * GraphicsSettings.MouseSensitivity * GraphicsSettings.YSign, MinPitch, MaxPitch);
                 AcceptEvent();
                 return;
             case InputEventMouseMotion motion when _panning || Input.IsKeyPressed(Key.Space):

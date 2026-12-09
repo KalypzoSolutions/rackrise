@@ -178,13 +178,44 @@ public static class Ui
         return label;
     }
 
-    /// <summary>Tastensymbol wie eine Taste auf der Tastatur, z. B. [E].</summary>
+    /// <summary>Maus-Kürzel in Hinweisen und ihr Icon (docs/UI-ICONS.md 2.2); alles andere ist eine Taste.</summary>
+    private static readonly Dictionary<string, string> MouseIcons = new()
+    {
+        ["LMT"] = "input/mouse_left", ["RMT"] = "input/mouse_right_hold", ["RMT kurz"] = "input/mouse_right",
+        ["MMT"] = "input/mouse_middle", ["Rad"] = "input/mouse_wheel", ["Doppelklick"] = "input/mouse_double",
+        ["Ziehen"] = "input/mouse_drag", ["M4"] = "input/mouse_back", ["M5"] = "input/mouse_forward",
+    };
+
+    private const int KeySize = 32;
+
+    /// <summary>Eingabe-Symbol: Maus-Icon für „RMT“, „Rad“ usw., sonst Tastenkappe (input/key, breit für Esc, Tab …) mit Beschriftung.</summary>
     public static Control Key(string key)
     {
-        var panel = new PanelContainer();
-        panel.AddThemeStyleboxOverride("panel", Box(Paper, border: 3, radius: 6, shadow: 3, pad: 6));
-        var label = new Label { Text = key, HorizontalAlignment = HorizontalAlignment.Center };
+        if (MouseIcons.TryGetValue(key, out var mouse))
+        {
+            var icon = IconRect(mouse, KeySize);
+            icon.TooltipText = key;
+            return icon;
+        }
+        // Kappe als Hintergrund, Beschriftung auf der hellen Oberseite (key.svg: Oberseite y 11–47 von 64).
+        // Icon(…, 16) ergibt eine 32-px-Textur, Ränder unten in Texturpixeln
+        var wide = key.Length > 1;
+        var cap = Icon(wide ? "input/key_wide" : "input/key", 16);
+        var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        if (cap is null) panel.AddThemeStyleboxOverride("panel", Box(Paper, border: 3, radius: 6, shadow: 3, pad: 6));
+        else
+            panel.AddThemeStyleboxOverride("panel", new StyleBoxTexture
+            {
+                Texture = cap,
+                TextureMarginLeft = 9, TextureMarginRight = 9,
+                TextureMarginTop = wide ? 13 : 9, TextureMarginBottom = wide ? 13 : 11,
+                ContentMarginLeft = 8, ContentMarginRight = 8,
+                ContentMarginTop = wide ? 6 : 2, ContentMarginBottom = wide ? 9 : 9,
+            });
+        panel.CustomMinimumSize = new Vector2(KeySize, KeySize);
+        var label = new Label { Text = key, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         label.AddThemeFontSizeOverride("font_size", 15);
+        label.AddThemeColorOverride("font_color", Ink);
         panel.AddChild(label);
         return panel;
     }

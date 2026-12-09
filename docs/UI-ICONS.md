@@ -154,8 +154,8 @@ Bestand und Bedarf. **Neu** = gibt es noch nicht; **Umbau** = gibt es, braucht I
 | Menü / Fenster | Code | Stand | Was fehlt | Phase |
 |---|---|---|---|---|
 | HUD (Geld, Uhr, Energie, Hinweiszeile) | `Hud.cs` | da | Icons, Hinweise mit Maussymbol | 12, 20 |
-| Pausemenü (Weiter, Speichern, Neues Spiel, Beenden) | `PauseMenu.cs` | da | Eintrag „Einstellungen“ | 12, 18, 20 |
-| Einstellungen im Spiel (Grafik, Steuerung, Ton, Maus) | – | **neu** | ganz; heute nur Desktop-Einstellungen | 18, 19, 20 |
+| Pausemenü (Weiter, Speichern, Einstellungen, Neues Spiel, Beenden) | `PauseMenu.cs` | da | – | 12, 18, 20 |
+| Einstellungen im Spiel (Grafik, Steuerung, Ton, Maus) | `PauseMenu.cs` | da | Umschalter Maus/Tasten, Tastenbelegung | 18, 19, 20 |
 | Tastenbelegung | – | **neu** | Liste der Aktionen, Taste/Maustaste neu belegen | 20 |
 | Kreismenü am Objekt | – | **neu** | Rechtsklick, Aktionen je Objekt mit Icons | 20 |
 | Regal (Rückseite) | `GaragePanels.cs` `RackPanel` | da | Icons, später ersetzt durch Kabel im Raum | 11, 15 |
