@@ -174,6 +174,17 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [ ] E an einem ausgeschalteten Server öffnet die Nahansicht vor Ort; Hot-Swap im Betrieb
 - [ ] Maus-Empfindlichkeit und „Y umkehren“ auch in der Nahansicht
 
+### Phase 20: Steuerung intuitiv und per Maus ([GDD Direction „Steuerung“](GDD.md#direction), D-024)
+- [ ] Bestandsaufnahme: alle Tasten im Spiel auflisten (E, G, F, Tab, L, T, R, WASD in der Nahansicht …) und je einen Maus-Weg festlegen
+- [ ] Gemeinsame Eingabe-Schicht (Godot Input Map): Aktionen statt fester Tasten, Tasten frei belegbar, Maus und Tastatur lösen dieselbe Aktion aus
+- [ ] Linksklick benutzt, hebt auf, baut ein, stellt ab (ersetzt E/G); Umriss und Hinweis mit Maussymbol beim Darüberfahren
+- [ ] Kurzer Rechtsklick öffnet am Objekt ein Kreismenü mit allen Aktionen; Rechts halten bleibt Umschauen (Nahansicht); Rechtsklick ins Leere oder beim Tragen = abbrechen/zurück
+- [ ] Daumentasten Maus 4/5: zurück/weiter in Nahansicht, Desktop und Browser
+- [ ] Ziehen mit Rückmeldung: passende Ziele grün, unpassende rot mit Grund (Teile, Kabel, Warenkorb)
+- [ ] HUD-Hinweise und Tastenleiste zeigen wahlweise Maus- oder Tastensymbole (Einstellung)
+- [ ] Optional: Doppelklick auf Boden/Gerät = hinlaufen (Klick-zum-Laufen)
+- [ ] Prüfen: ein Durchlauf bis zum ersten bezahlten Server nur mit Maus (außer Konsoleneingabe, die einen Klick-Weg hat, D-002)
+
 ## Später: Playtests (nach dem Merge von M2)
 - [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade). *Stand 2026-12-09: Bot-Durchlauf `sim.Tests/PlaythroughTests.cs` (3 Seeds) kommt mit 800 € in 13–14 Spieltagen auf 5 laufende Server mit Plattenausfall, Tiefststand 310–340 €. Ersetzt nicht das eigene Durchspielen.*
 - [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen *(braucht echte Menschen)*

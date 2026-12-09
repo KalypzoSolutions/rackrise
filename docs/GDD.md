@@ -1,6 +1,6 @@
 # RackRise — Game Design Document
 
-**Version:** 0.12 · **Updated:** 2026-12-09 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log) · [Architecture](ARCHITECTURE.md)
+**Version:** 0.13 · **Updated:** 2026-12-09 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log) · [Architecture](ARCHITECTURE.md)
 
 ## Summary
 Du startest mit 800 € und einer leeren Garage. Auf dem Gebrauchtmarkt kaufst du billige Altteile, schraubst daraus deine ersten Server zusammen, richtest sie über eine vereinfachte Linux-Konsole ein und vermietest sie an die ersten Kunden. Mit dem Geld kommen bessere Hardware, mehr Kunden, eine eigene Spezialisierung (Root-Server, Webhosting, Game-Server, Backup …) und irgendwann der Umzug aus der Garage ins echte Rechenzentrum. Defekte Platten, Hitze und Stromlimits halten dich auf Trab, Monitoring hilft dir, Probleme vor den Kunden zu sehen. Es gibt kein festes Ende: Ziel ist das eigene Rechenzentrum mit Ruf und Gewinn.
@@ -9,7 +9,7 @@ Du startest mit 800 € und einer leeren Garage. Auf dem Gebrauchtmarkt kaufst d
 |---|---|
 | Genre and camera | 3D-Aufbau- und Management-Simulation; Ego-Perspektive in der Halle, an der Werkbank und beim Warten Nahansicht zum Schrauben mit Zoom, Umschauen per Maus und Drehen des Servers per Tasten (D-004, D-023), am Admin-PC fährt die Kamera auf den Monitor und der PC läuft im Vollbild wie ein echter Rechner (D-013) |
 | Audience | Technik-Interessierte ab ca. 14, Gelegenheits- bis Mittelspieler; Vorwissen nicht nötig [ASSUMPTION] |
-| Platforms and input | PC (Windows, Linux), Maus + Tastatur [ASSUMPTION] |
+| Platforms and input | PC (Windows, Linux), Maus + Tastatur; alles Wichtige geht allein mit den Maustasten, die Tastatur ist Abkürzung (D-024) [ASSUMPTION] |
 | Session | 30–90 min pro Sitzung; Garage → Rechenzentrum in ca. 15–25 h [ASSUMPTION] |
 | Engine | Godot 4 + C#, Simulation als eigenes C#-Projekt ohne Engine, siehe D-001 |
 | Scope | Hobbyprojekt mit KI-Unterstützung, erst spielbarer Prototyp (M1–M2), kein Termin |
@@ -73,6 +73,15 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 
 **Oberfläche (UI):** Die gesamte Oberfläche wird überarbeitet und folgt einem Stil (D-017). In der Garage gibt es nur ein schlankes HUD (Uhr, Geld, Energie, Interaktions-Hinweis mit Tastensymbol), alles andere passiert an Geräten: am PC im Vollbild-Desktop, an der Werkbank in der Nahansicht, am Regal an der Rückseite. Pausemenü, Hinweise und Dialoge bekommen denselben Comic-Look wie die Modelle (dicke Ränder, kräftige Farben, eine gemeinsame Schrift). Tastenkürzel und Mausverhalten am PC sind wie bei einem echten Betriebssystem.
 
+**Steuerung (D-024):** Intuitiv und mausfreundlich: Man soll ohne Anleitung erraten können, was ein Klick tut, und alles Wichtige allein mit den Maustasten schaffen. Die Tastatur bleibt für Laufen (WASD), Tippen in der Konsole und als Abkürzung; jede Taste hat einen Maus-Weg.
+- **Linksklick = machen:** benutzen, aufheben, einbauen, einstecken, abstellen (ersetzt E und G). Was man anklicken kann, bekommt beim Darüberfahren einen Umriss und einen kurzen Hinweis mit Maussymbol („🖱 Links: Einschalten“).
+- **Rechtsklick = was geht hier?** Ein kurzer Rechtsklick öffnet am Objekt ein Kreismenü mit allen Aktionen (Benutzen, Aufheben, Kabel, Infos, Ersatz suchen …); Rechts gedrückt halten schaut in der Nahansicht um den Server herum (D-023). Rechtsklick ins Leere oder beim Tragen = abbrechen bzw. zurück.
+- **Mausrad = drehen und zoomen:** beim Tragen in 15°-Schritten drehen, in der Nahansicht zoomen, in Listen scrollen.
+- **Mittlere Maustaste = verschieben** (Nahansicht); **Daumentasten (Maus 4/5) = zurück/weiter** überall: Nahansicht oder Desktop verlassen, Browser-Seite zurück.
+- **Ziehen = einbauen und verlegen:** Teile auf Steckplätze, Kabel zu Buchsen, Fenster und Waren in den Warenkorb ziehen; passende Ziele leuchten beim Ziehen grün, unpassende rot mit Grund.
+- **Überall gleich:** dieselbe Taste tut in Garage, Nahansicht, Desktop und Browser dasselbe. Esc bleibt Pausemenü bzw. zurück. Tasten frei belegbar; Einstellung „Hinweise mit Maussymbolen / Tastensymbolen“.
+- **Optional:** Doppelklick auf den Boden oder ein Gerät lässt die Figur dorthin laufen (Klick-zum-Laufen), damit man auch ganz ohne Tastatur spielen kann.
+
 **Ton und Humor:** Freundlich-nerdig, nie zynisch. Witze kommen aus echten IT-Klischees und sind kurz. Ideensammlung (Feature „Eastereggs & Witze“):
 - Nach mehreren Spieltagen ohne Tageslicht: beim Rausgehen Blend-Effekt, Figur hält die Hand vor die Augen, Kumpel schreibt „Das gelbe Ding am Himmel heißt Sonne.“
 - `sudo make me a sandwich` → „Okay.“ (ohne sudo: „Mach es doch selbst.“); `rm -rf /` → der Kumpel ruft sofort an; `coffee` → „418 I'm a teapot“.
@@ -107,6 +116,7 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 | D-021 | 2026-12-09 | Admin-PC-Desktop überarbeiten: volle Auflösung, Startseite „Übersicht“, aufgeräumtes Layout, Aktions-Knöpfe in Benachrichtigungen | Desktop lassen, nur Fehler beheben | Wunsch von Ludo; der PC ist der Ort, an dem man am meisten Zeit verbringt | [Admin-PC-Desktop](features/admin-desktop/design.md) |
 | D-022 | 2026-12-09 | Grafik verbessern: volle Bildauflösung mit Kantenglättung, Modelle in höherer Auflösung, Ganzkörper-Schatten der Spielfigur, sichtbare Nachbarschaft vor der Garage | so lassen; erst nach M3 | Wunsch von Ludo; das Spiel wirkt sonst unscharf und leer, die Garage hängt im Nichts | [Grafik & Umgebung](features/graphics/design.md), [MODELLE](MODELLE.md) |
 | D-023 | 2026-12-09 | Nahansicht frei: Mausrad zoomt bis an die Steckplätze, rechte Maustaste schaut um den Server herum, Tasten drehen und kippen den Server; Wartung auch direkt am Aufstellort; ersetzt die feste Kamera aus D-004 | feste Kamera mit Klick/Ziehen (D-004) | Wunsch von Ludo; feste Ansicht verdeckt Teile und Kabel, Schrauben und Warten soll sich wie in echt anfühlen (Pillar 2) | [Server-Zusammenbau](features/server-assembly/design.md), [Verschleiß](features/wear/design.md) |
+| D-024 | 2026-12-09 | Steuerung intuitiv und mausfreundlich: Linksklick macht, Rechtsklick zeigt ein Kreismenü mit allen Aktionen, Mausrad dreht/zoomt, Daumentasten gehen zurück; jede Tasten-Aktion hat einen Maus-Weg, Klick-zum-Laufen optional | Tastatur-Kürzel als Hauptweg (E, G, F, Tab …) | Wunsch von Ludo; Neulinge sollen ohne Anleitung zurechtkommen (M2-Ziel „ohne Hilfe“), Pillar 3 | alle Bedienungen, [Server-Zusammenbau](features/server-assembly/design.md), [Admin-PC-Desktop](features/admin-desktop/design.md) |
 | D-011 | 2026-12-08 | M2-Reihenfolge: zuerst mehr Kunden (Anfragen-Generator, Ruf-Stufen), dann Markt, Verschleiß/Monitoring, Strom & Wärme, Desktop, Humor-Features; 3D-Modelle als paralleler Strang | Desktop zuerst; Modelle abwarten | Playtest-Feedback: „nur eine Kundin, ist schnell gespielt“ – ohne Kundenstrom fehlt der Grund für alles andere; Modelle haben noch keinen Termin | [Kunden & Aufträge](features/customers/design.md), alle M2-Features |
 
 ## Open questions
@@ -120,6 +130,8 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
   - *Kabel durch den Raum (D-019):* Physik-Kabel können zappeln oder durch Wände gehen. Erst als einfache Kurve über Stützpunkte bauen, Physik nur wenn nötig.
 
 ## Change log
+**0.13 (2026-12-09):** Steuerungs-Konzept: alles Wichtige allein mit den Maustasten, Linksklick macht, Rechtsklick-Kreismenü, Daumentasten zurück, Hover-Hinweise mit Maussymbol, Klick-zum-Laufen optional (D-024). Aufgaben: Phase 20.
+
 **0.12 (2026-12-09):** Konzept weitergeführt: Server frei im Raum aufstellen, Ort egal (D-018); Kabel als sichtbare Leitungen durch den Raum verlegen (D-019); Einkauf vereinfacht (D-020); Desktop-Überarbeitung (D-021); Nahansicht mit Zoom, Umschauen und Drehen, Wartung am Aufstellort (D-023); neues Feature Grafik & Umgebung mit voller Auflösung, feineren Modellen, Ganzkörper-Schatten und Vorstadt vor der Garage (D-022). Aufgaben: Phasen 14–19.
 
 **0.11 (2026-12-09):** M2-Aufgaben gebaut (Phasen 5–12): Firmen-Cluster; Strom & Wärme mit Sicherung, Raumtemperatur und Kühlung; Rest von Monitoring (Raum-Alarme, 24-Std.-Verlauf, Töne); Garagix Desktop im Vollbild mit Fenstern, Herauslösen und Browser „Surfbrett“ (alle Seiten aus D-014); Kaffee & Energie, Schlafen, Nebenjobs, Kalle in Quassel, Eastereggs; echter Zusammenbau mit Schrauben und Kabeln, Werkbank-Nahansicht, Tragen und Anschließen; neues Comic-Theme und schlankes HUD (D-017). Spielstand Version 5. Ein Bot-Durchlauf (`sim.Tests/PlaythroughTests.cs`) erreicht das M2-Ziel mit den Startzahlen in 13–14 Spieltagen; der echte Playtest steht noch aus.
