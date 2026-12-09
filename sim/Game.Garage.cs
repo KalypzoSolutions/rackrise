@@ -186,6 +186,14 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
+    /// <summary>Automatisch absetzen (Einschlafen, Hinlegen, Nebenjob): erst ein freier Regalplatz, sonst Standardplatz des Clients.</summary>
+    internal void SetDownCarried()
+    {
+        if (CarriedServer is not { } server) return;
+        if (FirstFreeShelfSlot() is { } slot) PlaceInRack(server, slot);
+        else PutDown(server);
+    }
+
     /// <summary>Getragenen Server zurück auf die Werkbank legen (zum Umbauen).</summary>
     public ActionResult PutOnWorkbench(Server server)
     {

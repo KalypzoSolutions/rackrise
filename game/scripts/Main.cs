@@ -870,13 +870,17 @@ public partial class Main : Node3D
     /// <summary>Server im Regal (auf shelf_slot_*) oder frei im Raum (D-018) mit Kollision und E für das Anschluss-Fenster.</summary>
     private (Node3D, StandardMaterial3D?) SpawnServer(Server server, int defaultSpot)
     {
-        var model = Models.Spawn("servers/server_blechkiste_2000.glb");
+        // Fertiges Servermodell mit LEDs gibt es nur für die Blechkiste; Hot-Swap-Gehäuse zeigen ihr eigenes Modell.
+        var model = server.Chassis?.HotSwap == true ? Models.SpawnPart(server.Chassis) : Models.Spawn("servers/server_blechkiste_2000.glb");
         StandardMaterial3D? led = null;
         if (model is null)
         {
-            model = new MeshInstance3D { Mesh = new BoxMesh { Size = ServerSize }, Position = new Vector3(0, ServerSize.Y / 2, 0), MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.2f, 0.2f, 0.22f) } };
+            // Hülle mit Pivot unten, damit Models.Attach (setzt Identity) die Kiste nicht ins Regalbrett schiebt.
+            model = new Node3D();
+            var box = new MeshInstance3D { Mesh = new BoxMesh { Size = ServerSize }, Position = new Vector3(0, ServerSize.Y / 2, 0), MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.2f, 0.2f, 0.22f) } };
+            model.AddChild(box);
             led = new StandardMaterial3D { EmissionEnabled = true };
-            model.AddChild(new MeshInstance3D
+            box.AddChild(new MeshInstance3D
             {
                 Mesh = new BoxMesh { Size = new Vector3(0.03f, 0.03f, 0.01f) },
                 Position = new Vector3(0.06f, 0.2f, ServerSize.Z / 2 + 0.005f),
@@ -897,8 +901,8 @@ public partial class Main : Node3D
             return (model, led);
         }
 
-        // Alte Spielstände ohne Ort: nebeneinander vor dem Regal.
-        var spot = server.Position ?? new Placement(RackPos.X - 1.4 + defaultSpot * 0.45, 0, RackPos.Z + 1.1, 0);
+        // Ohne Ort (alte Spielstände, Regal voll beim Einschlafen): an der rechten Wand vor dem Regal, außerhalb des Laufwegs.
+        var spot = server.Position ?? new Placement(2.6, 0, RackPos.Z + 0.9 + defaultSpot * 0.4, -90);
         var body = new StaticBody3D { Name = $"Frei {server.Name}", Position = new Vector3((float)spot.X, (float)spot.Y, (float)spot.Z), RotationDegrees = new Vector3(0, (float)spot.YawDegrees, 0) };
         body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = ServerSize }, Position = new Vector3(0, ServerSize.Y / 2, 0) });
         body.SetMeta("interact", $"server:{server.Name}");
@@ -932,19 +936,22 @@ public partial class Main : Node3D
         var extra = 0;
         foreach (var device in _game.Devices.Where(d => !d.Carried))
         {
-            var where = $"{device.Position}:{extra}";
-            if (_devices.TryGetValue(device, out var shown) && shown.Where == where) { if (device.Position is null) extra++; continue; }
+            var anchor = device.Id == 1 && _workbench is not null ? Models.Find(_workbench, "anchor_power_strip") : null;
+            var byGate = device.Position is null && anchor is null && !(device.Kind == DeviceKind.Router && device.Id == 2);
+            var index = byGate ? extra++ : 0;
+            var where = $"{device.Position}:{index}";
+            if (_devices.TryGetValue(device, out var shown) && shown.Where == where) continue;
             if (shown.Node is not null) shown.Node.QueueFree();
 
             Transform3D spot;
             if (device.Position is { } p)
                 spot = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad((float)p.YawDegrees)), new Vector3((float)p.X, (float)p.Y, (float)p.Z));
-            else if (device.Id == 1 && _workbench is not null && Models.Find(_workbench, "anchor_power_strip") is { } anchor)
+            else if (anchor is not null)
                 spot = anchor.GlobalTransform;
-            else if (device.Kind == DeviceKind.Router && device.Id == 2)
+            else if (!byGate)
                 spot = new Transform3D(Basis.Identity, RackPos + new Vector3(0, 1.82f, 0));
             else
-                spot = new Transform3D(Basis.Identity, new Vector3(-2.4f + extra++ * 0.45f, 0, 2.2f));
+                spot = new Transform3D(Basis.Identity, new Vector3(-2.4f + index * 0.45f, 0, 2.2f));
 
             var size = DeviceSize(device.Kind);
             var body = new StaticBody3D { Name = $"Gerät {device.Id}", Transform = spot };
@@ -1002,10 +1009,13 @@ public partial class Main : Node3D
         new(new Vector2(-2.3f, -2.05f), new Vector2(1.9f, 0.75f)), // vor Werkbank und Stuhl
     ];
 
-    private static bool InWalkway(Vector3 point, Vector3 size)
+    private static bool InWalkway(Vector3 point, Vector3 size, float yaw)
     {
         if (point.Y > 0.3f) return false; // auf Tischen und Regalen egal
-        var foot = new Rect2(new Vector2(point.X, point.Z) - new Vector2(size.X, size.Z) / 2, new Vector2(size.X, size.Z));
+        // Umschließendes Rechteck der gedrehten Grundfläche
+        var (sin, cos) = (Mathf.Abs(Mathf.Sin(yaw)), Mathf.Abs(Mathf.Cos(yaw)));
+        var extent = new Vector2(cos * size.X + sin * size.Z, sin * size.X + cos * size.Z);
+        var foot = new Rect2(new Vector2(point.X, point.Z) - extent / 2, extent);
         return Walkways.Any(w => w.Intersects(foot));
     }
 
@@ -1033,13 +1043,16 @@ public partial class Main : Node3D
         var hit = GetWorld3D().DirectSpaceState.IntersectRay(ray);
         if (hit.Count == 0) return;
         var point = hit["position"].AsVector3();
-        var flat = hit["normal"].AsVector3().Y > 0.7f;
+        // Nicht auf Server oder Geräte stapeln: sonst schwebt das Obere, wenn das Untere weggetragen wird.
+        var onItem = hit["collider"].AsGodotObject() is Node n && n.HasMeta("interact") && n.GetMeta("interact").AsString() is var tag
+            && (tag.StartsWith("server:") || tag.StartsWith("device:"));
+        var flat = hit["normal"].AsVector3().Y > 0.7f && !onItem;
 
         var yaw = _player.Rotation.Y + Mathf.DegToRad(_placeYawDegrees);
         var center = new Transform3D(new Basis(Vector3.Up, yaw), point + new Vector3(0, size.Y / 2 + 0.01f, 0));
         var overlap = new PhysicsShapeQueryParameters3D { Shape = new BoxShape3D { Size = size - new Vector3(0.02f, 0.02f, 0.02f) }, Transform = center };
         overlap.Exclude = [_player.GetRid()];
-        var free = flat && !InWalkway(point, size) && GetWorld3D().DirectSpaceState.IntersectShape(overlap, 1).Count == 0;
+        var free = flat && !InWalkway(point, size, yaw) && GetWorld3D().DirectSpaceState.IntersectShape(overlap, 1).Count == 0;
 
         _ghost.GlobalTransform = center;
         _ghost.Visible = true;
