@@ -67,6 +67,8 @@ public partial class GaragixDesktop : Control
     private PanelContainer _altTab = null!;
     private Control _overlay = null!;
     private Control? _menu;
+    private Control? _preview;
+    private Control? _previewAnchor;
     private Control _bootScreen = null!;
     private Label _bootText = null!;
     private ProgressBar _bootBar = null!;
@@ -279,6 +281,7 @@ public partial class GaragixDesktop : Control
 
     private void CloseMenus()
     {
+        HidePreview();
         _menu?.QueueFree();
         _menu = null;
         _startMenu.Visible = false;
@@ -417,17 +420,15 @@ public partial class GaragixDesktop : Control
             var info = Info(app);
             var holder = new VBoxContainer();
             holder.AddThemeConstantOverride("separation", 0);
-            var b = TaskbarButton(windows.Any(w => w.PoppedOut) ? "os/popout" : info.Icon, windows.Count switch
-            {
-                0 => info.Name,
-                1 => windows[0].TitleText,
-                _ => string.Join("\n", windows.Select(w => w.TitleText)),
-            });
+            // Mit offenen Fenstern zeigt die Vorschau (Bild + Titel) statt eines Tooltips
+            var b = TaskbarButton(windows.Any(w => w.PoppedOut) ? "os/popout" : info.Icon, windows.Count == 0 ? info.Name : "");
             b.CustomMinimumSize = new Vector2(52, 40);
-            b.Pressed += () => TaskbarClick(appId);
+            b.Pressed += () => { HidePreview(); TaskbarClick(appId); };
+            b.MouseEntered += () => ShowPreview(appId, b);
             b.GuiInput += e =>
             {
                 if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } mb) return;
+                HidePreview();
                 var items = windows.Select(w => new MenuItem(w.TitleText, w.Icon, w.Restore)).ToList();
                 if (items.Count > 0) items.Add(new("-", null, null));
                 items.Add(new(windows.Count > 0 && appId is "konsole" or "editor" ? "Neues Fenster" : info.Name, info.Icon, () => Open(appId)));
@@ -448,6 +449,71 @@ public partial class GaragixDesktop : Control
             _taskButtons.AddChild(holder);
         }
     }
+
+    /// <summary>Vorschaubilder aller Fenster einer App über ihrem Taskleisten-Knopf (Regel 7); Klick holt das Fenster nach vorn.</summary>
+    private void ShowPreview(string app, Control anchor)
+    {
+        var windows = _windows.Where(w => AppOf(w.Id) == app).OrderBy(w => w.Id).ToList();
+        if (windows.Count == 0 || _menu is not null || _startMenu.Visible || _calendar is not null) return;
+        // Bild vor dem Einblenden schneiden: das letzte Bild zeigt die neue Vorschau noch nicht, eine alte wird ausgespart
+        var covering = _preview?.GetGlobalRect() ?? default;
+        foreach (var w in windows) w.TakeSnapshot(covering);
+        HidePreview();
+        var panel = new PanelContainer();
+        panel.AddThemeStyleboxOverride("panel", Ui.Box(new Color(Ui.Ink, 0.94f), border: 2, radius: 10, borderColor: new Color("4a4760"), shadow: 5, pad: 8));
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 8);
+        panel.AddChild(row);
+        foreach (var w in windows)
+        {
+            var window = w;
+            var card = new PanelContainer { MouseFilter = MouseFilterEnum.Stop, TooltipText = w.TitleText };
+            var normal = Ui.Box(Colors.Transparent, border: 0, radius: 8, shadow: 0, pad: 6);
+            var hover = Ui.Box(new Color(Ui.Paper, 0.16f), border: 0, radius: 8, shadow: 0, pad: 6);
+            card.AddThemeStyleboxOverride("panel", normal);
+            card.MouseEntered += () => card.AddThemeStyleboxOverride("panel", hover);
+            card.MouseExited += () => card.AddThemeStyleboxOverride("panel", normal);
+            card.GuiInput += e =>
+            {
+                if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) return;
+                HidePreview();
+                window.Restore();
+            };
+            var column = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+            var title = Ui.IconLabel(w.PoppedOut ? "os/popout" : w.Icon, w.TitleText, Ui.Paper);
+            title.MouseFilter = MouseFilterEnum.Ignore;
+            title.CustomMinimumSize = new Vector2(200, 0);
+            var label = (Label)title.GetChild(1);
+            label.ClipText = true;
+            label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            column.AddChild(title);
+            column.AddChild(w.Snapshot is { } shot
+                ? new TextureRect { Texture = shot, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(200, 120), MouseFilter = MouseFilterEnum.Ignore }
+                : Ui.IconRect(w.Icon, 64)); // noch kein Bild (z. B. minimiert geladen): App-Symbol
+            card.AddChild(column);
+            row.AddChild(card);
+        }
+        _overlay.AddChild(panel);
+        _preview = panel;
+        _previewAnchor = anchor;
+        var at = ToLocal(anchor.GetGlobalRect().GetCenter());
+        Callable.From(() =>
+        {
+            if (!IsInstanceValid(panel)) return;
+            var size = panel.GetCombinedMinimumSize();
+            panel.Position = new Vector2(Mathf.Clamp(at.X - size.X / 2, 8, Mathf.Max(8, Size.X - size.X - 8)), Size.Y - TaskbarHeight - size.Y - 6);
+        }).CallDeferred();
+    }
+
+    private void HidePreview()
+    {
+        _preview?.QueueFree();
+        _preview = null;
+        _previewAnchor = null;
+    }
+
+    /// <summary>Maus über Control (mit etwas Spielraum für die Lücke zwischen Knopf und Vorschau)?</summary>
+    private static bool MouseOver(Control? c) => c is not null && IsInstanceValid(c) && new Rect2(Vector2.Zero, c.Size).Grow(10).HasPoint(c.GetLocalMousePosition());
 
     private void TaskbarClick(string app)
     {
@@ -862,6 +928,7 @@ public partial class GaragixDesktop : Control
             else _escHeld = 0;
         }
         RefreshTaskbar();
+        if (_preview is not null && !MouseOver(_preview) && !MouseOver(_previewAnchor)) HidePreview();
     }
 
     public override void _Input(InputEvent e)
@@ -1182,7 +1249,8 @@ public partial class GaragixDesktop : Control
         if (_windows.Count > 0 || _bootScreen is { Visible: false })
             _state.Windows = _windows.Select(w => new WindowState(w.Id, w.Position.X, w.Position.Y, w.Size.X, w.Size.Y, w.Minimized, w.Maximized,
                 w.PoppedOut, w.Native?.CurrentScreen ?? -1, w.Native?.Position.X ?? 0, w.Native?.Position.Y ?? 0,
-                w.Native?.Size.X ?? 0, w.Native?.Size.Y ?? 0, (w.Content as EditorApp)?.Path)).ToList();
+                w.Native?.Size.X ?? 0, w.Native?.Size.Y ?? 0, (w.Content as EditorApp)?.Path,
+                w.RestoreRect.Position.X, w.RestoreRect.Position.Y, w.RestoreRect.Size.X, w.RestoreRect.Size.Y, w.Snapped)).ToList();
         using var file = FileAccess.Open(StatePath, FileAccess.ModeFlags.Write);
         file?.StoreString(JsonSerializer.Serialize(_state));
     }
@@ -1203,8 +1271,16 @@ public partial class GaragixDesktop : Control
             var window = Open(app);
             if (window is null) continue;
             if (s.File is { } file && window.Content is EditorApp editor) editor.Load(file);
-            window.Position = new Vector2(s.X, s.Y);
-            window.Size = new Vector2(Mathf.Max(s.W, DesktopWindow.MinSize.X), Mathf.Max(s.H, DesktopWindow.MinSize.Y));
+            // Maximiert: erst die alte Größe setzen, dann maximieren, damit „Wiederherstellen“ sie zurückholt
+            var restore = new Rect2(s.RX, s.RY, s.RW, s.RH);
+            var rect = s.Maximized && s.RW > 0 ? restore : new Rect2(s.X, s.Y, s.W, s.H);
+            window.Position = rect.Position;
+            window.Size = rect.Size.Max(DesktopWindow.MinSize);
+            if (s.Snapped && s.RW > 0)
+            {
+                window.RestoreRect = restore;
+                window.Snapped = true;
+            }
             Callable.From(window.FitToArea).CallDeferred();
             if (s.Maximized) window.CallDeferred(DesktopWindow.MethodName.ToggleMaximize);
             if (s.PoppedOut)
@@ -1226,7 +1302,8 @@ public partial class GaragixDesktop : Control
     }
 
     private sealed record WindowState(string Id, float X, float Y, float W, float H, bool Minimized, bool Maximized,
-        bool PoppedOut, int Screen, int NX, int NY, int NW, int NH, string? File = null);
+        bool PoppedOut, int Screen, int NX, int NY, int NW, int NH, string? File = null,
+        float RX = 0, float RY = 0, float RW = 0, float RH = 0, bool Snapped = false);
 }
 
 /// <summary>Apps, deren Eingabefeld beim Fokussieren den Cursor bekommen soll.</summary>
