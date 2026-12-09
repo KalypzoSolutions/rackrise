@@ -60,6 +60,7 @@ SPEC = {
     "rubber_duck": ("props", (0.09, 0.10, 0.11), 1000, {"fx_tip"}, {"squeak", "idle_loop"}, set()),
     "server_altar": ("props", (0.16, 0.12, 0.08), 1000, set(), {"flame_flicker_loop", "appear"}, set()),
     "flyer_stack": ("props", (0.15, 0.05, 0.21), 400, set(), set(), {"state_voll", "state_wenig"}),
+    "parcel_box": ("props", (0.40, 0.30, 0.30), 500, set(), set(), set()),
     "pizza_box": ("props", (0.33, 0.05, 0.33), 800, set(), {"lid_open", "lid_close"}, set()),
     "fp_arms": ("player", None, 6000, {"grip_r"},
                 {"idle_loop", "grab", "hold_loop", "insert", "pull", "type_loop", "drink", "shield_eyes"}, set()),

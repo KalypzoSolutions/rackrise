@@ -44,7 +44,7 @@ public sealed partial class Game
     {
         var game = new Game(GameInfo.StartingCashEuro, seed is { } s ? new GameRandom(s) : null);
         game.Inventory.AddRange(Catalog.StarterKit());
-        game.RefreshMarket();
+        game.FillMarket();
         game.OfferSideJobs();
         game._inquiries.Add(new Inquiry(
             "Lena (Informatikstudentin)",
@@ -246,8 +246,6 @@ public sealed partial class Game
     /// <summary>Jeden Morgen um 08:00: Pakete kommen, neue Inserate, neue Anfragen.</summary>
     private void OnMorning()
     {
-        DeliverParts();
-        RefreshMarket();
         OnInquiryHour();
         OfferSideJobs();
     }
@@ -289,6 +287,7 @@ public sealed partial class Game
         SimulatePower(seconds);
 
         var now = Clock.TotalDays;
+        SimulateMarket(now + seconds / Tuning.RealSecondsPerDay);
         ExpireInquiries(now + seconds / Tuning.RealSecondsPerDay);
         foreach (var contract in _contracts)
         {

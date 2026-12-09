@@ -1,3 +1,4 @@
+using RackRise.Sim.Market;
 using RackRise.Sim.Customers;
 using RackRise.Sim.Parts;
 using RackRise.Sim.Servers;
@@ -90,7 +91,7 @@ public class PlaythroughTests(ITestOutputHelper output)
         foreach (var type in missing)
         {
             var listing = game.Listings
-                .Where(l => l.Part.GetType() == type && Fits(l.Part) && l.Part.ConditionPercent >= 50)
+                .Where(l => Plain(l) && l.Part.GetType() == type && Fits(l.Part) && l.StatedCondition >= 50)
                 .OrderBy(l => l.PriceEuro).FirstOrDefault();
             if (listing is null || game.Wallet.Balance - listing.PriceEuro < 60) continue;
             game.Buy(listing);
@@ -98,10 +99,13 @@ public class PlaythroughTests(ITestOutputHelper output)
         // Eine Ersatzplatte auf Lager halten.
         if (game.Servers.Count >= 2 && !game.Inventory.OfType<Drive>().Any() && !game.Deliveries.Any(d => d.Part is Drive))
         {
-            var drive = game.Listings.Where(l => l.Part is Drive d && d.SizeGb >= 500).OrderBy(l => l.PriceEuro).FirstOrDefault();
+            var drive = game.Listings.Where(l => Plain(l) && l.Part is Drive d && d.SizeGb >= 500).OrderBy(l => l.PriceEuro).FirstOrDefault();
             if (drive is not null && game.Wallet.Balance - drive.PriceEuro > 60) game.Buy(drive);
         }
     }
+
+    /// <summary>Was der Bot kauft: Festpreis, einzeln, getestet, mit Versand.</summary>
+    private static bool Plain(Listing l) => l.Kind == ListingKind.FixedPrice && !l.IsBundle && !l.Untested && !l.PickupOnly;
 
     private static bool Fits(Part part) => part switch
     {

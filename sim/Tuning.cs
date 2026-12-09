@@ -56,7 +56,34 @@ public static class Tuning
     public const int MaxMails = 50;
 
     // docs/features/used-market/design.md
-    public const int MarketListingsPerDay = 8;
+    // Bitbasar als großer Marktplatz (docs/features/used-market/design.md, Regel 11, D-025)
+    public const int MarketListingsTarget = 150;
+    public const double MarketNewPerHourDay = 3;
+    public const double MarketNewPerHourNight = 0.5;
+    public const double MarketDayStartHour = 8, MarketDayEndHour = 22;
+    public const double ListingMinDays = 1, ListingMaxDays = 7;
+    public static readonly double[] TierWeights = [45, 30, 12]; // Stufe 1/2/3; E1 10 und E2 3, sobald der Katalog sie hat
+    public const double NoveltyPriceFactor = 1.5;
+    public const double BargainChance = 10, RipOffChance = 12.5;
+    public const double BargainFactorMin = 0.35, BargainFactorMax = 0.6;
+    public const double RipOffFactorMin = 1.6, RipOffFactorMax = 2.5;
+    public const double BargainGoneHours = 3;
+    public const double NormalSoldChance = 25;
+    public const double AuctionChance = 30;
+    public const double AuctionStartMaxFactor = 0.5;
+    public const double NpcBidMin = 0.6, NpcBidMax = 1.1;
+    public const double UntestedChance = 12, UntestedPriceFactor = 0.5, UntestedBrokenChance = 30;
+    public const int LowStarsLieMax = 25;
+    public const double BundleChance = 5;
+    public const double ExpressSellerChance = 50, PickupOnlyChance = 4;
+    public const double BidBanDays = 1;
+    // Versand (Regel 12)
+    public const decimal BitbasarSparEuro = 1.99m, BitbasarStandardEuro = 4.99m, BitbasarExpressEuro = 12.99m;
+    public const int SparMinDays = 2, SparMaxDays = 4, StandardDays = 2, ExpressDays = 1;
+    public const double DentChance = 10;
+    public const int DentPoints = 5;
+    public const decimal BlechbudeStandardEuro = 5.99m, BlechbudeFreeFromEuro = 150m, BlechbudeExpressEuro = 9.99m, CourierEuro = 24.99m;
+    public const double ExpressOrderBeforeHour = 14, ExpressArriveHour = 18, CourierHours = 2;
     public const int MarketConditionMin = 30;
     public const int MarketConditionMax = 95;
     public const double MarketPriceFactorMin = 0.7;
@@ -64,7 +91,6 @@ public static class Tuning
     public const double HaggleSurePercent = 90;
     public const double HaggleRiskPercent = 70;
     public const double HaggleLuckChance = 50;
-    public const int DeliveryDays = 1;
     public const decimal SellFactor = 0.5m;
     public const int ReputationDealer = 30;
     public const decimal DealerMarkup = 1.4m;

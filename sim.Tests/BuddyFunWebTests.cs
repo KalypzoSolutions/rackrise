@@ -1,3 +1,4 @@
+using RackRise.Sim.Market;
 using RackRise.Sim.Customers;
 using RackRise.Sim.Parts;
 using static RackRise.Sim.Tests.TestHelpers;
@@ -135,24 +136,24 @@ public class BuddyFunWebTests
     public void Wallet_keeps_a_statement()
     {
         var game = Game.NewGame(seed: 1);
-        var listing = game.Listings[0];
+        var listing = game.Listings.First(l => l.Kind == ListingKind.FixedPrice && !l.PickupOnly);
         Assert.True(game.Buy(listing).Ok);
-        Assert.Contains(game.Wallet.Transactions, t => t.Text.Contains(listing.Part.Name) && t.Amount == -listing.PriceEuro);
+        Assert.Contains(game.Wallet.Transactions, t => t.Text.Contains(listing.Title) && t.Amount == -(listing.PriceEuro + Tuning.BitbasarStandardEuro));
         game.Update(Tuning.RealSecondsPerDay * 7);
         Assert.Contains(game.Wallet.Transactions, t => t.Text.Contains("Strom Woche 1"));
     }
 
     [Fact]
-    public void Purchases_go_from_ordered_to_delivered_at_eight()
+    public void Parcels_go_from_ordered_to_delivered()
     {
         var game = Game.NewGame(seed: 1);
-        game.Buy(game.Listings[0]);
-        var purchase = game.Purchases.Single();
-        Assert.Equal(PurchaseStatus.Ordered, game.StatusOf(purchase));
-        game.Update(Tuning.RealSecondsPerDay * 1.1); // Tag 2, 02:24
-        Assert.Equal(PurchaseStatus.OnTheWay, game.StatusOf(purchase));
-        game.Update(Tuning.RealSecondsPerDay * 0.3);  // nach 08:00
-        Assert.Equal(PurchaseStatus.Delivered, game.StatusOf(purchase));
+        game.Buy(game.Listings.First(l => l.Kind == ListingKind.FixedPrice && !l.PickupOnly));
+        var parcel = game.Parcels.Single();
+        Assert.Equal(ParcelStatus.Ordered, parcel.StatusAt(game.Clock.TotalDays));
+        game.Update(Tuning.RealSecondsPerDay * 1.1);
+        Assert.Equal(ParcelStatus.OnTheWay, parcel.StatusAt(game.Clock.TotalDays));
+        game.Update(Tuning.RealSecondsPerDay * 1.3);  // Standard: 2 Tage, 08:00
+        Assert.Equal(ParcelStatus.Delivered, parcel.StatusAt(game.Clock.TotalDays));
     }
 
     [Fact]
@@ -162,7 +163,7 @@ public class BuddyFunWebTests
         var listing = game.Listings[0];
         game.ToggleWatch(listing);
         Assert.True(game.IsWatched(listing.Id));
-        game.Update(Tuning.RealSecondsPerDay * 1.5); // neue Inserate
+        game.Update(Tuning.RealSecondsPerDay * 8); // Laufzeit höchstens 7 Tage
         Assert.Null(game.FindListing(listing.Id));
         Assert.Single(game.Watchlist);
     }
@@ -191,7 +192,7 @@ public class BuddyFunWebTests
         game.BuyEquipment(Equipment.Laptop);
         game.BuyEquipment(Equipment.Cot);
         game.ToggleWatch(game.Listings[1]);
-        game.Buy(game.Listings[0]);
+        game.Buy(game.Listings.First(l => l.Kind == ListingKind.FixedPrice && !l.PickupOnly));
         game.ToggleBookmark("wetter.gx");
         game.CompanyName = "Kabelsalat GmbH";
         game.Energy = 42;
@@ -206,7 +207,7 @@ public class BuddyFunWebTests
         Assert.Equal(game.RoomCelsius, loaded.RoomCelsius, 6);
         Assert.Equal(game.History.Count, loaded.History.Count);
         Assert.Equal(game.Watchlist, loaded.Watchlist);
-        Assert.Equal(game.Purchases, loaded.Purchases);
+        Assert.Equal(game.Parcels.Select(p => (p.Id, p.Title, p.ArriveAt)), loaded.Parcels.Select(p => (p.Id, p.Title, p.ArriveAt)));
         Assert.Equal(game.Bookmarks, loaded.Bookmarks);
         Assert.Equal("Kabelsalat GmbH", loaded.CompanyName);
         Assert.True(loaded.Chat.Count >= game.Chat.Count); // Nachrichten in der Warteschlange werden beim Speichern zugestellt

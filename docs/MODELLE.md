@@ -468,7 +468,7 @@ Details und Zahlen: [Grafik & Umgebung](features/graphics/design.md).
 
 #### 30 · `parcel_box` – Lieferkarton
 - **Aussehen:** Brauner Karton mit Klebeband in `klebeband` und einem Bitbasar-Aufkleber (erfunden). Leicht eingedellt.
-- **Maße/Pivot:** 0,40 × 0,30 × 0,30 m, Pivot Mitte unten. Budget 1 500.
+- **Maße/Pivot:** 0,40 × 0,30 × 0,30 m, Pivot Mitte unten. Budget 1 500. *Stand: gebaut (`tools/blender/models/parcel_box.py`, ca. 450 Dreiecke).*
 
 #### 31 · Kabel-Bauteile für verlegte Kabel (D-019)
 - `props/cable_plug_power.glb` (Kaltgerätestecker und Schuko-Stecker), `props/cable_plug_lan.glb` (RJ45 mit Knickschutz), `props/cable_clip.glb` (Wandclip), `props/cable_tie.glb` (Kabelbinder). Je ≤ 1 500 Dreiecke. Das Kabel selbst baut das Spiel als Rohr entlang einer Kurve; Materialien `mat_plastik_schwarz` (Strom) und `mat_kabel_blau` (LAN, neue Palettenfarbe `#3E7CCF` `[ANNAHME]`).

@@ -276,9 +276,8 @@ public class PlayerTests
     {
         var game = Game.NewGame(seed: 1);
         Force(game, "neffe");
-        var count = game.Listings.Count;
+        Assert.DoesNotContain(game.Listings, l => l.Seller == "Neffe_vom_Bäcker");
         Assert.True(game.DoSideJob(game.SideJobOffers.First(j => j.Id == "neffe"), 0).Ok);
-        Assert.Equal(count + 1, game.Listings.Count);
         Assert.Contains(game.Listings, l => l.Seller == "Neffe_vom_Bäcker");
     }
 

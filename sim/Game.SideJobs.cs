@@ -141,7 +141,10 @@ public sealed partial class Game
         var entry = Random.Pick(Catalog.AvailableAt(Reputation.Value));
         var condition = Random.Range(50, 85);
         var price = Math.Max(1m, decimal.Round(entry.BasePriceEuro * condition / 100m * 0.6m, 0));
-        _listings.Add(new Listing(_nextListingId++, entry.Create(condition), price, "Neffe_vom_Bäcker", "Brauch Geld für ne neue Sonnenbrille. Teil läuft, Ehrenwort."));
+        _listings.Add(new Listing(_nextListingId++, entry.Create(condition), price, "Neffe_vom_Bäcker", "Brauch Geld für ne neue Sonnenbrille. Teil läuft, Ehrenwort.")
+        {
+            PostedAt = Clock.TotalDays, EndsAt = Clock.TotalDays + 3, Stars = 4, ValueEuro = entry.BasePriceEuro * condition / 100m,
+        });
         MarketVersion++;
     }
 }
