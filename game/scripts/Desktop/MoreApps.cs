@@ -46,7 +46,7 @@ public partial class OverviewApp(Sim.Game game, GaragixDesktop desktop) : ListAp
         {
             var row = new HBoxContainer();
             row.AddChild(new ColorRect { Color = Led(s), CustomMinimumSize = new Vector2(12, 12), SizeFlagsVertical = SizeFlags.ShrinkCenter });
-            row.AddChild(Ui.Label($"{s.Name} · {(s.IsUp ? "läuft" : s.IsBooting ? "startet" : s.IsPoweredOn ? "an" : "aus")}", wrap: false));
+            row.AddChild(Ui.Label($"{s.Name} · {ServerListApp.StateText(s)}", wrap: false));
             servers.AddChild(row);
         }
         if (game.Servers.Count == 0) servers.AddChild(Ui.Label("Noch keiner. Ab an die Werkbank!", Ui.Muted));
@@ -129,7 +129,7 @@ public partial class FilesApp(Sim.Game game, GaragixDesktop desktop) : VBoxConta
         _address = new LineEdit { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _address.TextSubmitted += t => Navigate(t.Trim().Length == 0 ? Sim.Game.AdminHome : t.Trim().TrimEnd('/'));
         bar.AddChild(_address);
-        bar.AddChild(Ui.Button("Neues Dokument", () => desktop.Open("editor"), icon: "app/editor"));
+        bar.AddChild(Ui.Button("Neues Dokument", () => desktop.Open("editor", newWindow: true), icon: "app/editor"));
         AddChild(bar);
 
         var split = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -561,7 +561,7 @@ public partial class TaskManagerApp(Sim.Game game, GaragixDesktop desktop) : VBo
             var item = sroot.CreateChild();
             item.SetText(0, s.Name);
             item.SetIcon(0, Ui.Icon("app/server_list", 18));
-            item.SetText(1, s.IsUp ? "läuft" : s.IsBooting ? "startet" : s.IsPoweredOn ? "an" : "aus");
+            item.SetText(1, ServerListApp.StateText(s));
             item.SetText(2, s.IsUp ? $"{game.CpuLoadPercent(s):0} %" : "–");
             item.SetText(3, s.IsPoweredOn ? $"{game.CpuCelsius(s):0} °C" : "–");
             item.SetText(4, $"{s.LoadWatts} W");
