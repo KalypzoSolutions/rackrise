@@ -2,7 +2,7 @@
 
 **Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
-In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen VPS, ein Verein Webhosting, ein Discord-Server einen Minecraft-Server. Du nimmst an, was deine Hardware schafft, stellst den Dienst bereit und kassierst jede Spielwoche. Läuft alles stabil, steigt dein Ruf und größere Kunden fragen an. Fällt etwas aus, sinkt er. Treibt den Core Loop und Pillar 1 (Aufstieg verdienen).
+In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen VPS, ein Verein Webhosting, ein Discord-Server einen Minecraft-Server. Du nimmst an, was deine Hardware schafft, stellst den Dienst bereit und kassierst jeden Spieltag. Läuft alles stabil, steigt dein Ruf und größere Kunden fragen an. Fällt etwas aus, sinkt er. Treibt den Core Loop und Pillar 1 (Aufstieg verdienen).
 
 ## Rules
 1. Jede Anfrage kommt als kurze, witzige Mail einer Person mit Persönlichkeit (Pillar 5). Sie enthält: Produkt, Ressourcenbedarf (Kerne, RAM, Speicher, Bandbreite), Preis pro Woche, SLA (versprochene Verfügbarkeit), Laufzeit, Annahmefrist.
@@ -18,7 +18,7 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
    Alle Werte [ASSUMPTION].
 3. Annehmen → Kunde wird einem Server zugewiesen (Spieler wählt oder „automatisch“) → Bereitstellung per [Konsole](../terminal/design.md) oder Klick-Weg → erst dann läuft die Abrechnung.
 4. Bereitstellungsfrist: 1 Spieltag. Danach kündigt der Kunde und der Ruf sinkt (siehe Numbers).
-5. Abrechnung jede Spielwoche: Einnahmen anteilig zur aktiven Zeit in der Woche, minus Strom (Verbrauch jedes eingeschalteten Servers × Strompreis; Details später im Feature „Strom & Wärme“). Unter 0 € darfst du bis −300 € ins Minus (Dispo), danach ist der Kauf gesperrt. Ausweg ohne Game Over: Nebenjobs (Feature „Nebenjobs“, D-007).
+5. **Abrechnung jeden Spieltag um Mitternacht** (D-031, ersetzt die Wochenabrechnung): Jeder Kunde zahlt seinen Tagespreis (Wochenpreis ÷ 7) anteilig zur aktiven Zeit des Tages; davon ab geht der Strom des Tages (Verbrauch jedes eingeschalteten Servers × Strompreis), dazu Kreditraten und Dispozinsen ([Bank](../bank/design.md)). Die Tagesabrechnung landet als kurze Mail im Briefkasten und auf `sparschwein.gx`; das Geld kommt sofort. SLA, Ruf und Gutschriften bleiben wöchentlich (Regel 6): am Wochenende kommt dazu ein Wochenbericht mit Summe, SLA je Kunde und Gutschriften. Unter 0 € darfst du bis −300 € ins Minus (Dispo), danach ist der Kauf gesperrt. Ausweg ohne Game Over: [Nebenjobs](../side-jobs/design.md) und Kredite.
 6. Verfügbarkeit wird pro Kunde gemessen. Unterschreitet sie das SLA in einer Woche, gibt es 50 % Gutschrift und Ruf −5. Zwei Verstöße hintereinander: Kündigung.
 7. Ruf 0–100, Start 10. Ruf bestimmt, welche Anfragen kommen (Ruf ≥ 30: Firmenkunden, ≥ 60: Großaufträge) und wie viele.
 8. Überbuchung erlaubt: Man kann mehr VPS auf einen Server legen, als Kerne da sind. Dann steigt die Last, und ab 90 % CPU-Last sinkt die Verfügbarkeit aller Kunden darauf (Regel 12).
@@ -39,6 +39,11 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
 13. **Mails mit Persönlichkeit:** Je Produkt mindestens 5 Mail-Vorlagen und eine Namensliste (fiktiv, D-003). Ist ein Kunde länger als 2 Spielstunden offline, schreibt er eine Beschwerde („Das Internet ist kaputt!“); nach der Reparatur manchmal ein Dankeschön.
 14. **Zufall** läuft über einen Seed im Spielstand, damit Laden denselben Verlauf ergibt und Tests reproduzierbar sind.
 
+### Aufträge im Griff (D-031)
+15. **Auftragsübersicht:** App „Aufträge“ auf dem Desktop (auch im Startmenü und als Kachel in der „Übersicht“) und Konsole `contracts`. Eine Zeile je Auftrag: Kunde, Produkt, Server, Status (wartet auf Bereitstellung / läuft / gestört / endet), Preis pro Woche und pro Tag, Verfügbarkeit diese Woche gegen SLA (grün/gelb/rot), Restlaufzeit, Chance auf Verlängerung (70/30 %). Oben die Summen: heute schon verdient, erwartete Einnahmen pro Tag und pro Woche, geschätzter Strom pro Woche, Gewinn pro Woche. Sortieren nach Einnahmen, Restlaufzeit, Server. Klick auf eine Zeile öffnet die Kundenmail und die Aktionen „Umziehen“, „Kündigen“, „Konsole auf dem Server“.
+16. **Umziehen:** Konsole `migrate <kunde> <server>` oder Knopf in der Auftragsübersicht und der Serverliste. Der Zielserver muss dieselben Bedingungen erfüllen wie bei der Bereitstellung (Regel 3: an, System, Dienste, freier RAM und Speicher; dediziert/Cluster: frei). Der Umzug dauert (siehe Numbers); in der Zeit ist der Dienst weg und die Ausfallzeit zählt (Edge case). Danach läuft der Kunde auf dem neuen Server, Laufzeit und Preis bleiben. Ein dedizierter Kunde bekommt den Preis des neuen Servers erst bei der nächsten Verlängerung.
+17. **Kündigen:** Konsole `cancel <kunde>` oder Knopf mit Rückfrage. Der Auftrag endet sofort, die Abrechnung des Tages zählt bis dahin; Ruf −10 (auch beim Verkauf eines Servers mit Kunden, Edge case). Zum Laufzeitende kündigen („nicht verlängern“) kostet keinen Ruf: Knopf „Nicht verlängern“ in der Übersicht. Der Kunde schickt eine beleidigte Abschiedsmail.
+
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |
 |---|---|---|---|
@@ -48,6 +53,9 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
 | Startruf | 10 | Punkte (0–100) | |
 | Ruf bei voller SLA-Woche | +1 | pro Kunde, max. +5/Woche | |
 | Dispo-Grenze | −300 | € | |
+| Abrechnung | täglich 00:00 | Spielzeit | Kommt das Geld jetzt oft genug? (D-031) |
+| Umzug: Dauer | 30 + 1 je 10 GB Speicher [ASSUMPTION] | Spielminuten | Game-Server (20 GB) = 32 min |
+| Kündigen durch dich | −10 | Ruf je Kunde | |
 | Überlast-Schwelle | 90 | % CPU | |
 | Ruf-Verlust bei verpasster Bereitstellung | −3 [ASSUMPTION] | Punkte | |
 | Strompreis | 0,35 [ASSUMPTION] | €/kWh | Startserver (~170 W) kostet ~10 €/Woche; ein Mini-VPS (12 €) trägt ihn knapp (D-009) |
@@ -77,4 +85,5 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
 - 2026-12-08: Nebenjobs als Ausweg aus dem Dispo (D-007).
 - 2026-12-08: M2-Regeln 9–14 gebaut außer Firmen-Cluster (Phase 5).
 - 2026-12-08: M2-Regeln 9–14 entworfen (Anfragen-Generator, Ruf-Stufen, Laufzeit, Überlast, Mails, Seed) nach Playtest-Feedback (D-011).
+- 2026-12-09: Tägliche Abrechnung statt wöchentlich, Auftragsübersicht, Umziehen und Kündigen (Regeln 5, 15–17, D-031).
 - 2026-12-09: Firmen-Cluster gebaut: Annehmen nur mit 3 freien, laufenden Servern; Bereitstellen auf alle drei; Ausfall eines Servers = Ausfall des Clusters (`sim.Tests/PlayerTests.cs` › Cluster_*).

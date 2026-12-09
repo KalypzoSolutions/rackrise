@@ -13,7 +13,7 @@ Auf dem [Admin-PC](../admin-desktop/design.md) läuft ein eigener Browser mit ei
    | `findefix.gx` | Suchmaschine, Startseite | Suchfeld; findet alle Seiten und Bitbasar-Inserate |
    | `bitbasar.gx` | [Gebrauchtmarkt](../used-market/design.md) | Kleinanzeigen, siehe Gebrauchtmarkt Regel 9 |
    | `blechbude.gx` | Händler (Ruf ≥ 30) | Shop mit Kategorien, Warenkorb und Kasse |
-   | `sparschwein.gx` | Bank | Kontostand, Umsätze, Wochenabrechnungen, Dispo |
+   | `sparschwein.gx` | Bank | Kontostand, Umsätze, Tagesabrechnungen, Wochenberichte, Dispo, Kredite ([Bank](../bank/design.md), D-031) |
    | `nebenher.gx` | Jobbörse | [Nebenjobs](../side-jobs/design.md) |
    | Hersteller-Seiten, z. B. `taktwerk.gx` | [Hardware-Katalog](../hardware-catalog/design.md) | Datenblätter mit Sockel, RAM-Typ und Watt; hilft beim Kompatibilität-Prüfen |
    | `nerdpedia.gx` | Lexikon | Erklärt Konsolen-Befehle, RAID und Begriffe; Hilfe ohne Handbuch (Pillar 4) |

@@ -306,6 +306,17 @@ Reihenfolge so, dass nach jedem Schritt etwas Sichtbares im Spiel ist. Modelle a
 - [ ] Kalle-Tipp ab 5 laufenden Servern; Wachhund „Schaltzentrale nicht erreichbar“
 - [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter; alte Spielstände laufen (Adressen, DNS = Router, Funkloch-Freigaben für bestehende Kunden)
 
+### Phase 28: Geld, Aufträge und Bank ([Kunden](features/customers/design.md) Regeln 5, 15–17, [Bank](features/bank/design.md), D-031)
+- [ ] Sim: Tagesabrechnung um Mitternacht (Tagespreis anteilig zur aktiven Zeit, Strom des Tages, Raten, Dispozinsen); Wochenbericht mit SLA, Ruf und Gutschriften bleibt wöchentlich; Spielstand-Version erhöhen (Tests)
+- [ ] Tagesabrechnung als kurze Mail und auf `sparschwein.gx`; Übersicht-Kachel „nächste Abrechnung“ auf Mitternacht; Kalle erklärt die erste
+- [ ] Sim: `migrate <kunde> <server>` mit Prüfung wie Bereitstellung, Dauer nach Speicher, Ausfallzeit zählt (Tests)
+- [ ] Sim: `cancel <kunde>` (Ruf −10, Abschiedsmail) und „nicht verlängern“ ohne Ruf-Verlust; Server mit Kunden verkaufen nur nach Umzug oder Kündigung (Tests)
+- [ ] Konsole `contracts` (Liste mit Einnahmen, SLA, Restlaufzeit)
+- [ ] App „Aufträge“ (Desktop, Startmenü, Kachel in der Übersicht): Summen heute/Tag/Woche, Strom, Gewinn; Zeilen mit Status, SLA-Ampel, Restlaufzeit; Umziehen, Kündigen, Nicht verlängern; Umziehen auch in der Serverliste
+- [ ] Sim: Kredite nach Ruf (Rahmen, max. 2, Zins je Woche, tägliche Rate, früh zurückzahlen ohne Strafe), geplatzte Raten mit Mahngebühr und Sperre, Dispozinsen (Tests)
+- [ ] `sparschwein.gx`: Seiten Konto (Umsätze 7 Tage, Tagesabrechnungen), Kredit (Rechner, Rückfrage, Bonitäts-Gag, Schweinchen-Score), laufende Kredite mit „Zurückzahlen“; Mahnungen im Briefkasten
+- [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter; Vergleich mit und ohne Kredit; alte Spielstände laden
+
 ## Später: Playtests (nach dem Merge von M2)
 - [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade). *Stand 2026-12-09: Bot-Durchlauf `sim.Tests/PlaythroughTests.cs` (3 Seeds) kommt mit 800 € in 13–14 Spieltagen auf 5 laufende Server mit Plattenausfall, Tiefststand 310–340 €. Ersetzt nicht das eigene Durchspielen.*
 - [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen *(braucht echte Menschen)*
