@@ -87,7 +87,7 @@ public partial class Main : Node3D
         if (_saveEnabled) _game = SaveSystem.LoadOrNew(out notice);
         else (_game, notice) = (Sim.Game.NewGame(), "");
         GetTree().AutoAcceptQuit = false;
-        GraphicsSettings.Load();
+        if (_saveEnabled) GraphicsSettings.Load(); // Screenshots immer mit Standard-Grafik
         GraphicsSettings.Apply(GetViewport());
         GetTree().Root.Theme = Ui.Theme;
 
@@ -335,6 +335,11 @@ public partial class Main : Node3D
             case "licht_werkbank": SetWorkLamp(!_workLampOn); return;
             case "admin": SitDown(); return;
             case "tor":
+                if (_game.DoorOpen && Mathf.Abs(_player.GlobalPosition.Z - GarageSize.Z / 2) < 0.4f)
+                {
+                    _hud.Notify("Erst aus dem Tor gehen, sonst gibt's Beule.");
+                    return;
+                }
                 _game.SetDoor(!_game.DoorOpen);
                 return;
             case "ente":
@@ -1155,7 +1160,7 @@ public partial class Main : Node3D
             else if (arg == "--demo-bau") DemoHalfBuilt();
             else if (arg == "--demo-wachhund") DemoWatchdog();
             else if (arg == "--tor=auf") _game.SetDoor(true);
-            else if (arg.StartsWith("--uhr=")) _game.Tick((double.Parse(arg["--uhr=".Length..]) - _game.HourOfDay + 24) % 24 / 24 * Sim.Tuning.RealSecondsPerDay);
+            else if (arg.StartsWith("--uhr=")) _game.Tick((double.Parse(arg["--uhr=".Length..], System.Globalization.CultureInfo.InvariantCulture) - _game.HourOfDay + 24) % 24 / 24 * Sim.Tuning.RealSecondsPerDay);
             else if (arg == "--demo-hitze") DemoHeat();
             else if (arg == "--demo-schlaf") { _game.Tick(600); Sleep(SleepPlan.UntilMorning); }
         }

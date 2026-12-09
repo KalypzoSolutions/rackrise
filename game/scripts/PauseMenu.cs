@@ -41,6 +41,7 @@ public partial class PauseMenu : Control
         {
             Change(GraphicsSettings.Low);
             Ui.Clear(this);
+            _confirmNewGame = false; // Rückfrage für „Neues Spiel“ gilt nach dem Neuaufbau wieder
             _Ready(); // Auswahl neu anzeigen
         }));
         box.AddChild(Ui.Label("Das Spiel speichert auch automatisch alle 30 Sekunden.", Ui.Muted));

@@ -180,8 +180,19 @@ public partial class Player : CharacterBody3D
     {
         if (_bodyAnim is null) return;
         var animation = Seated ? "type_loop" : Carrying ? "carry_loop" : moving ? "walk_loop" : "idle_loop";
+        var hold = Carrying && !moving; // stehend mit Server: Pose ohne Schritt halten
+        if (hold)
+        {
+            if (_bodyAnim.CurrentAnimation != animation || _bodyAnim.SpeedScale != 0)
+            {
+                _bodyAnim.Play(animation, 0); // ohne Überblendung, die liefe bei SpeedScale 0 nie ab
+                _bodyAnim.Seek(0.25, true);   // Beine nebeneinander
+                _bodyAnim.SpeedScale = 0;
+            }
+            return;
+        }
+        _bodyAnim.SpeedScale = 1;
         if (_bodyAnim.CurrentAnimation != animation && _bodyAnim.HasAnimation(animation)) _bodyAnim.Play(animation, 0.2);
-        _bodyAnim.SpeedScale = Carrying && !moving ? 0 : 1; // stehend mit Server: Pose halten
     }
 
     /// <summary>Blick auf einen Punkt richten (für Screenshots und Tests).</summary>
