@@ -253,6 +253,28 @@ Reihenfolge so, dass nach jedem Schritt etwas Sichtbares im Spiel ist. Modelle a
 - [ ] Gag-Funde auf nicht gelöschten Platten mit `wipe` in der Konsole
 - [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter
 
+### Phase 24: Netzwerkgeräte und Stapeln ([Hardware-Katalog](features/hardware-catalog/design.md) Abschnitt 10, [Zusammenbau](features/server-assembly/design.md) Regel 15, D-029)
+**Netzwerkgeräte (Sim, mit Tests)**
+- [ ] Geräte-Modelle statt fester Werte: Hersteller, Modell, Stufe, Art (Router/Switch), Bauform (Desktop/19″), Ports, Watt, Lautstärke, gemanagt, Grundpreis; Tabelle aus dem Katalog; `Tuning.RouterPorts`/`SwitchPorts` entfallen
+- [ ] Start-Geräte heißen „Funkloch Kistchen 4“ und „Weichensteller Weiche 8“; alte Spielstände übernehmen sie (Spielstand-Version erhöhen)
+- [ ] Watt der Geräte zählt für Sicherung und Stromrechnung; laute Geräte zählen zum Lärm-Pegel
+- [ ] Verschleiß (halbe Netzteil-Rate), defektes Gerät nimmt alles dahinter vom Netz, einzelner Port kann ausfallen
+- [ ] Funkloch hängt sich auf (1 / 0,5 pro Woche); „Neu starten“ am Gerät; Wachhund-Meldung
+- [ ] Bitbasar-Kategorie „Netzwerk“ (~10 %), alle Inserat-Regeln; Blechbude Stufe 1–3 zum Listenpreis; Paket „Switch + Router“ aus Firmenauflösung
+- [ ] Gemanagte Switches: Port-Status im Wachhund, Konsole `switch status <name>`
+
+**Stapeln (Sim, mit Tests)**
+- [ ] Gerät steht auf einem anderen (Bezug im Spielstand); Prüfung Auflage ≥ 70 %, Gewichtsklasse, max. 4 Ebenen, Oberkante ≤ 1,9 m
+- [ ] Nur oberstes Gerät aufheben; Kabel ziehen mit
+- [ ] Stapel-Wärme: Verschleiß × 1,2 für laufende Server mit laufendem Gerät obendrauf
+- [ ] Flaches Gerät auf Server im Regalplatz
+
+**Spiel und Modelle**
+- [ ] Tragen-Umriss rastet auf `anchor_stack_top` ein, rot mit Grund; Wackeln ab Ebene 4; Kalle-Sprüche
+- [ ] 12 Netzwerk-Modelle (MODELLE.md 33) in `tools/blender/`; `anchor_stack_top` für Server und Geräte; Server-/Geräte-Licht (D-026) für alle Modelle
+- [ ] Logos für Funkloch, Weichensteller, Knotenpunkt (`docs/features/hardware-catalog/logos/`)
+- [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter
+
 ## Später: Playtests (nach dem Merge von M2)
 - [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade). *Stand 2026-12-09: Bot-Durchlauf `sim.Tests/PlaythroughTests.cs` (3 Seeds) kommt mit 800 € in 13–14 Spieltagen auf 5 laufende Server mit Plattenausfall, Tiefststand 310–340 €. Ersetzt nicht das eigene Durchspielen.*
 - [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen *(braucht echte Menschen)*

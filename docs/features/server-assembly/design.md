@@ -66,6 +66,15 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
     - **Warten am Aufstellort:** Ein ausgeschalteter Server muss für Wartung nicht zur Werkbank. „Aufschrauben“ im Fenster eines abgestellten Servers (E am Server oder am Regal) öffnet dieselbe Nahansicht vor Ort: Seitenteil ab, Platte tauschen, RAM nachstecken, entstauben ([Verschleiß](../wear/design.md)). Platten in Hot-Swap-Schächten gehen auch im laufenden Betrieb. Die Werkbank bleibt nötig für den Erstaufbau und für Board, CPU, Netzteil und Netzwerkkarte [ASSUMPTION].
     - **Hilfen:** Kleine Tastenleiste unten zeigt die Steuerung (ausblendbar). Teile, die verdeckt sind, werden beim Darüberfahren durchsichtig umrissen. Maus-Empfindlichkeit und „Y umkehren“ aus den Einstellungen gelten auch hier.
 
+15. **Stapeln** (D-029): Server, Switches, Router und Steckdosenleisten lassen sich aufeinanderstellen, auch frei im Raum.
+    - Beim Tragen rastet der Umriss auch auf der Oberseite eines abgestellten Geräts ein (Mausrad dreht weiter in 15°-Schritten). Grün, wenn mindestens 70 % der Grundfläche aufliegen und das untere Gerät das obere tragen kann; sonst rot mit Grund.
+    - **Tragfähigkeit nach Gewichtsklasse:** leicht (Desktop-Router, Desktop-Switch, Leiste), mittel (19″-Geräte, Tower-Server), schwer (Rack-Server ab 2 HE). Auf ein Gerät passt nur Gleiches oder Leichteres („Der Switch ist doch kein Hocker.“).
+    - **Höhe:** höchstens 4 Ebenen und Oberkante höchstens 1,9 m. Ab der 4. Ebene wackelt der Stapel beim Vorbeilaufen leicht (nur Optik). Kalle: „Server-Jenga. Mutig.“
+    - **Abheben:** Nur das oberste Gerät eines Stapels lässt sich aufheben. Unten ziehen geht nicht („Erst den Turm abbauen.“). Kabel bleiben stecken und ziehen mit (Regel 13).
+    - **Wärme:** Ein laufender Server, auf dem ein anderes laufendes Gerät steht, wird wärmer: Verschleiß seiner Lüfter und Netzteile × 1,2 (Stapel-Wärme). Desktop-Router und -Switches zählen nicht. Platz sparen kostet also ein bisschen Haltbarkeit.
+    - **Warten am Aufstellort** (Regel 14) geht auch im Stapel: Seitenteil, Platten und RAM sind von der Seite erreichbar. Fürs Zerlegen an der Werkbank muss er oben liegen.
+    - Funktion bleibt ortsunabhängig (Regel 12, Pillar 4): Ein Gerät im Stapel läuft wie jedes andere.
+    - Im Regal gilt das auch: Auf einem Regalplatz kann ein flaches Gerät (Switch, Router, 19″) auf einem Server liegen.
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |
 |---|---|---|---|
@@ -100,6 +109,8 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
 | CPU-Lüfterkabel fehlt: Notaus nach | 300 [ASSUMPTION] | s Echtzeit | |
 | Wärmeleitpaste fehlt | +15 °C, Leistung ×0,8 [ASSUMPTION] | — | |
 | Lose Schraube / Gehäuse offen | Verschleiß ×2 / Staub ×1,5 [ASSUMPTION] | — | |
+| Stapel: Auflage mindestens / Ebenen / Höhe | 70 % / 4 / 1,9 m [ASSUMPTION] | — | Zu streng? Will man höher stapeln? |
+| Stapel-Wärme (laufendes Gerät obendrauf) | Verschleiß Lüfter und Netzteil × 1,2 [ASSUMPTION] | — | Merkt man das? |
 
 ## Edge cases
 - Teil fällt beim Ausbauen runter? Nein, kein Zufallsschaden beim Schrauben.
@@ -128,3 +139,4 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
 - 2026-12-09: Nahansicht mit Zoom, Umschauen per Maus, Server drehen per Tasten und Warten am Aufstellort (Regel 14, D-023).
 - 2026-12-09: Server frei im Raum aufstellen, Ort ohne Einfluss auf Funktion (Regel 12, D-018); Kabel als sichtbare Leitungen durch den Raum verlegen (Regel 13, D-019).
 - 2026-12-09: Kabel gebaut (Phase 15): Platz je Stecker, Verlauf als Stützpunkte, Leisten an der Wand, Switches am Router, Rückseiten-Ansicht. Clips, Kabelbinder und eigene Stecker-Modelle fehlen noch.
+- 2026-12-09: Stapeln von Servern und Netzwerkgeräten (Regel 15, D-029).
