@@ -24,6 +24,8 @@ public class DesktopTests
     [InlineData("1 , 5 * 2 =", "3")]
     [InlineData("1 2 3 4 5 6 7", "1.234.567")]
     [InlineData("9 + 9 CE 1 =", "10")]
+    [InlineData("5 0 + 1 0 % + 1 =", "56")] // %-Ergebnis zählt, auch wenn danach ein Rechenzeichen kommt
+    [InlineData("5 0 * 1 0 % + 1 =", "6")]
     public void Calculator_behaves_like_a_pocket_calculator(string keys, string display) =>
         Assert.Equal(display, Type(keys));
 
@@ -42,6 +44,16 @@ public class DesktopTests
     }
 
     [Fact]
+    public void Calculator_percent_overflow_shows_an_error_instead_of_throwing()
+    {
+        var calc = new Calculator();
+        foreach (var k in "9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 * 9 9 9 9 9 9 9 9 9 9 9 9 = +".Split(' ')) calc.Press(k);
+        Assert.False(calc.HasError); // ca. 1e28 passt noch
+        foreach (var k in "9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 % ".Trim().Split(' ')) calc.Press(k);
+        Assert.True(calc.HasError);
+    }
+
+    [Fact]
     public void Documents_are_saved_listed_and_survive_saving()
     {
         var game = Game.NewGame(1);
@@ -53,6 +65,9 @@ public class DesktopTests
         Assert.Equal("Bohnen", files[$"{Game.DocumentsFolder}/einkauf.txt"]);
         Assert.Null(files[Game.DocumentsFolder]);
         Assert.Contains($"{Game.AdminHome}/todo.txt", files.Keys);
+
+        Assert.False(game.SaveDocument("einkauf", "anderes").Ok); // nicht still überschreiben
+        Assert.True(game.SaveDocument("einkauf", "Bohnen", replacing: "einkauf.txt").Ok);
 
         var loaded = Game.FromSaveJson(game.ToSaveJson());
         Assert.Equal("Bohnen", loaded.Documents["einkauf.txt"]);

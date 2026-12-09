@@ -15,6 +15,7 @@ public sealed class Calculator
     private char? _lastOp;
     private string _entry = "0";
     private bool _fresh = true; // nächste Ziffer beginnt eine neue Zahl
+    private bool _pending; // Eingabe (auch ein %-Ergebnis) wartet noch auf die offene Rechnung
 
     /// <summary>Anzeige, z. B. "1.234,5" oder eine Fehlermeldung.</summary>
     public string Display { get; private set; } = "0";
@@ -31,7 +32,7 @@ public sealed class Calculator
         switch (key)
         {
             case "C": Reset(); return;
-            case "CE": _entry = "0"; _fresh = true; HasError = false; Show(); return;
+            case "CE": _entry = "0"; _fresh = true; _pending = true; HasError = false; Show(); return;
             case "⌫":
                 if (_fresh) return;
                 _entry = _entry.Length > 1 ? _entry[..^1] : "0";
@@ -40,20 +41,26 @@ public sealed class Calculator
             case ",":
                 if (_fresh) { _entry = "0"; _fresh = false; }
                 if (!_entry.Contains(',')) _entry += ",";
+                _pending = true;
                 break;
             case "±":
                 if (_entry != "0") _entry = _entry.StartsWith('-') ? _entry[1..] : "-" + _entry;
+                _pending = true;
                 break;
             case "%":
                 // Wie üblich: Prozent vom linken Wert (50 + 10 % = 55), ohne linken Wert geteilt durch 100.
-                Set(_left is { } l && _op is '+' or '-' ? l * Entry / 100 : Entry / 100);
-                break;
+                var percent = _left is { } l && _op is '+' or '-' ? Compute(l, '*', Entry / 100) : Entry / 100;
+                if (percent is null) return;
+                Set(percent.Value);
+                _pending = true;
+                return;
             case "+" or "-" or "*" or "/":
-                if (_op is not null && !_fresh) Apply();
+                if (_op is not null && _pending) Apply();
                 else if (_op is null) _left = Entry;
                 if (HasError) return;
                 _op = key[0];
                 _fresh = true;
+                _pending = false;
                 Expression = $"{Format(_left ?? 0)} {Symbol(_op.Value)}";
                 return;
             case "=":
@@ -77,12 +84,14 @@ public sealed class Calculator
                 _op = null;
                 _left = null;
                 _fresh = true;
+                _pending = false;
                 return;
             default:
                 if (key.Length != 1 || !char.IsAsciiDigit(key[0])) return;
                 if (_fresh) { _entry = "0"; _fresh = false; }
                 if (_entry.Replace("-", "").Replace(",", "").Length >= 16) return;
                 _entry = _entry == "0" ? key : _entry == "-0" ? "-" + key : _entry + key;
+                _pending = true;
                 break;
         }
         Show();
@@ -153,6 +162,7 @@ public sealed class Calculator
         _lastOp = null;
         _entry = "0";
         _fresh = true;
+        _pending = false;
         HasError = false;
         Expression = "";
         Display = "0";

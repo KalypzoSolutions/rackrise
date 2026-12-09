@@ -244,17 +244,14 @@ public partial class FilesApp(Sim.Game game, GaragixDesktop desktop) : VBoxConta
     {
         var name = path[(path.LastIndexOf('/') + 1)..];
         var own = Parent(path) == Sim.Game.DocumentsFolder && game.Documents.ContainsKey(name);
-        var popup = new PopupMenu();
-        popup.AddItem("Öffnen", 0);
-        if (own) popup.AddItem("Löschen", 1);
-        popup.IdPressed += id =>
+        var items = new List<GaragixDesktop.MenuItem> { new("Öffnen", null, () => Activate(path)) };
+        if (own) items.Add(new("Löschen", null, () =>
         {
-            if (id == 0) Activate(path);
-            else if (game.DeleteDocument(name)) _status.Text = $"{name} gelöscht. Ganz ohne Papierkorb. Mutig.";
-        };
-        AddChild(popup);
-        popup.Position = (Vector2I)GetGlobalMousePosition();
-        popup.Popup();
+            if (!game.DeleteDocument(name)) return;
+            ShowFolder();
+            _status.Text = $"{name} gelöscht. Ganz ohne Papierkorb. Mutig.";
+        }));
+        desktop.ShowMenuAtMouse(items);
     }
 
     private static string Parent(string path)
@@ -345,7 +342,8 @@ public partial class EditorApp(Sim.Game game) : VBoxContainer, IFocusable
 
     private void Save()
     {
-        var result = game.SaveDocument(_name.Text, _text.Text);
+        var own = Path is { } p && !_readOnly && p.StartsWith(Sim.Game.DocumentsFolder + "/") ? p[(Sim.Game.DocumentsFolder.Length + 1)..] : null;
+        var result = game.SaveDocument(_name.Text, _text.Text, replacing: own);
         if (!result.Ok)
         {
             _status.Text = result.Reason!;

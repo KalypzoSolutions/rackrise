@@ -231,7 +231,10 @@ public partial class GaragixDesktop : Control
 
     // ---------- eigene Menüs (Kontextmenü, Fenstermenü, Taskleiste); im Desktop gezeichnet, damit sie mitskalieren ----------
 
-    private readonly record struct MenuItem(string Text, string? Icon, Action? Action, bool Enabled = true);
+    public readonly record struct MenuItem(string Text, string? Icon, Action? Action, bool Enabled = true);
+
+    /// <summary>Kontextmenü an der Maus, im Desktop gezeichnet (skaliert mit, auch für Apps).</summary>
+    public void ShowMenuAtMouse(IEnumerable<MenuItem> items) => ShowMenu(GetLocalMousePosition(), items);
 
     private void ShowMenu(Vector2 at, IEnumerable<MenuItem> items, bool above = false)
     {
@@ -403,7 +406,7 @@ public partial class GaragixDesktop : Control
         var running = _windows.Select(w => AppOf(w.Id)).Distinct().ToList();
         var apps = Pinned.Concat(running.Where(a => !Pinned.Contains(a))).ToList();
         var active = _windows.LastOrDefault(w => w.Visible && !w.PoppedOut);
-        var signature = string.Join(",", apps.Select(a => $"{a}:{_windows.Count(w => AppOf(w.Id) == a)}:{_windows.Count(w => AppOf(w.Id) == a && w.PoppedOut)}")) + "|" + active?.Id;
+        var signature = string.Join(",", apps.Select(a => $"{a}:{_windows.Count(w => AppOf(w.Id) == a)}:{_windows.Count(w => AppOf(w.Id) == a && w.PoppedOut)}")) + "|" + active?.Id + "|" + string.Join(",", _windows.Select(w => w.TitleText));
         if (signature == _taskbarSignature) return;
         _taskbarSignature = signature;
         Ui.Clear(_taskButtons);
@@ -976,8 +979,8 @@ public partial class GaragixDesktop : Control
         var offset = 28 * (_windowCounter++ % 8);
         window.Position = new Vector2(Mathf.Max(20, (area.X - size.X) / 2 - 120 + offset), Mathf.Max(10, (area.Y - size.Y) / 2 - 60 + offset));
         window.Size = size;
+        if (content is EditorApp editor) editor.TitleChanged += window.SetTitle; // vor AddWindow: _Ready setzt schon den ersten Titel
         AddWindow(window);
-        if (content is EditorApp editor) editor.TitleChanged += window.SetTitle;
         return window;
     }
 

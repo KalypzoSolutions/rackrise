@@ -18,8 +18,11 @@ public sealed partial class Game
     /// <summary>Eigene Dokumente: Dateiname (mit .txt) → Text.</summary>
     public IReadOnlyDictionary<string, string> Documents => _documents;
 
-    /// <summary>Speichert ein Dokument unter „Dokumente“. Der Name bekommt „.txt“, wenn keine Endung da ist.</summary>
-    public ActionResult<string> SaveDocument(string name, string text)
+    /// <summary>
+    /// Speichert ein Dokument unter „Dokumente“. Der Name bekommt „.txt“, wenn keine Endung da ist.
+    /// Ein anderes vorhandenes Dokument wird nicht überschrieben; nur <paramref name="replacing"/> (die gerade offene Datei) darf es.
+    /// </summary>
+    public ActionResult<string> SaveDocument(string name, string text, string? replacing = null)
     {
         name = name.Trim();
         if (name.Length == 0) return ActionResult<string>.Fail("Ohne Namen geht es nicht. Wie wäre es mit „Notiz“?");
@@ -27,6 +30,8 @@ public sealed partial class Game
             return ActionResult<string>.Fail("Dateinamen dürfen kein / \\ : * ? \" < > | enthalten.");
         if (!name.Contains('.')) name += ".txt";
         if (name.Length > 40) return ActionResult<string>.Fail("Der Name ist zu lang (höchstens 40 Zeichen).");
+        if (_documents.ContainsKey(name) && name != replacing)
+            return ActionResult<string>.Fail($"„{name}“ gibt es schon. Anderer Name, sonst ist die alte Notiz weg.");
         if (text.Length > MaxDocumentLength) return ActionResult<string>.Fail($"Zu viel Text (höchstens {MaxDocumentLength} Zeichen).");
         if (!_documents.ContainsKey(name) && _documents.Count >= MaxDocuments)
             return ActionResult<string>.Fail($"Die Platte ist voll. Mit {MaxDocuments} Notizen. Respekt.");
