@@ -5,28 +5,46 @@ using FileAccess = Godot.FileAccess;
 namespace RackRise.Client.Desktop;
 
 /// <summary>
-/// „Garagix Desktop“ am Admin-PC (docs/features/admin-desktop/design.md, D-013): Hochfahren, Anmelden, Taskleiste, Startmenü,
-/// Fenster, Benachrichtigungen, Alt+Tab, Super-Taste, Esc halten zum Aufstehen, Herunterfahren.
+/// „Garagix Desktop“ am Admin-PC (docs/features/admin-desktop/design.md, D-013, D-021): verhält sich wie ein gewohnter PC.
+/// Hochfahren, Anmelden, Symbolraster, Taskleiste mit Startknopf, Suche, angehefteten und laufenden Apps, Infobereich,
+/// Startmenü mit Suche, Kontextmenüs, Fenster, Benachrichtigungen mit Aktionen, Alt+Tab, Super-Taste, Esc halten zum Aufstehen.
 /// Der Desktop lebt die ganze Zeit (auch wenn man aufsteht), damit herausgelöste Fenster offen und aktuell bleiben (Regel 4).
 /// </summary>
 public partial class GaragixDesktop : Control
 {
     public const int MaxConsoles = 4;
+    public const int MaxEditors = 4;
+    public const float TaskbarHeight = 52;
     private const double BootSeconds = 5;
     private const double StandUpHoldSeconds = 0.5;
     private const string StatePath = "user://desktop.json";
+    public static readonly int[] UiScales = [100, 125, 150];
 
-    private static readonly (string Id, string Name, string Icon)[] Apps =
+    /// <summary>Alle Apps: Kennung, Name, Icon. Reihenfolge = Startmenü.</summary>
+    public static readonly (string Id, string Name, string Icon)[] Apps =
     [
+        ("uebersicht", "Übersicht", "app/overview"),
+        ("dateien", "Dateien", "app/files"),
         ("konsole", "Konsole", "app/console"),
-        ("surfbrett", "Surfbrett", "app/browser"),
-        ("briefkasten", "Briefkasten", "app/mail"),
-        ("wachhund", "Wachhund", "app/watchdog"),
-        ("quassel", "Quassel", "app/chat"),
         ("serverliste", "Serverliste", "app/server_list"),
-        ("papierkorb", "Papierkorb", "app/trash"),
+        ("wachhund", "Wachhund", "app/watchdog"),
+        ("briefkasten", "Briefkasten", "app/mail"),
+        ("quassel", "Quassel", "app/chat"),
+        ("surfbrett", "Surfbrett", "app/browser"),
+        ("einkaufen", "Einkaufen", "app/shop"),
+        ("editor", "Editor", "app/editor"),
+        ("rechner", "Rechner", "app/calculator"),
+        ("taskmanager", "Task-Manager", "app/task_manager"),
         ("einstellungen", "Einstellungen", "app/settings"),
+        ("papierkorb", "Papierkorb", "app/trash"),
     ];
+
+    /// <summary>Symbole auf dem Desktop, gruppiert (Regel 7): System · Arbeit · Kontakt · Internet.</summary>
+    private static readonly string[] DesktopIcons =
+        ["papierkorb", "dateien", "uebersicht", "konsole", "serverliste", "wachhund", "briefkasten", "quassel", "surfbrett", "einkaufen"];
+
+    /// <summary>In der Taskleiste angeheftet.</summary>
+    private static readonly string[] Pinned = ["dateien", "surfbrett", "konsole", "briefkasten", "wachhund"];
 
     public static readonly string[] Wallpapers = ["Sonnenbrillen-Server", "Kabelsalat", "Nachtschicht"];
 
@@ -35,23 +53,34 @@ public partial class GaragixDesktop : Control
     private readonly Action _openPause;
     private readonly List<DesktopWindow> _windows = [];
     private Control _wallpaper = null!;
+    private Control _iconArea = null!;
     private Control _windowArea = null!;
     private HBoxContainer _taskButtons = null!;
     private Label _clock = null!;
+    private Label _date = null!;
     private Label _money = null!;
+    private Label _watts = null!;
     private PanelContainer _startMenu = null!;
+    private LineEdit _startSearch = null!;
+    private VBoxContainer _startBody = null!;
     private VBoxContainer _notifications = null!;
     private PanelContainer _altTab = null!;
+    private Control _overlay = null!;
+    private Control? _menu;
     private Control _bootScreen = null!;
     private Label _bootText = null!;
     private ProgressBar _bootBar = null!;
     private Control _loginScreen = null!;
     private Button _skipBoot = null!;
     private PanelContainer? _calendar;
+    private string? _selectedIcon;
+    private List<DesktopWindow>? _shownBeforeDesktopPeek;
     private double _bootLeft;
     private double _escHeld;
+    private bool _metaAlone;
     private int _altTabIndex = -1;
     private int _windowCounter;
+    private string _taskbarSignature = "";
     private DesktopState _state = new();
     private bool _wasPcOn;
 
@@ -61,9 +90,11 @@ public partial class GaragixDesktop : Control
         _standUp = standUp;
         _openPause = openPause;
         Theme = Ui.Theme;
-        _game.MailArrived += text => Notify("Briefkasten", text, "briefkasten");
-        _game.AlertRaised += a => Notify("Wachhund", a.Text, "wachhund", a.Critical);
-        _game.BuddyMessage += m => Notify(m.From, m.Text, "quassel");
+        _game.MailArrived += text => Notify("Briefkasten", text, "briefkasten", actions: [("Ansehen", () => Open("briefkasten"))]);
+        _game.AlertRaised += a => Notify("Wachhund", a.Text, "wachhund", a.Critical, actions: a.Server.Length > 0 && _game.Servers.Any(s => s.Name == a.Server)
+            ? [("Zum Server", () => OpenConsoleFor(a.Server)), ("Wachhund", () => Open("wachhund"))]
+            : [("Wachhund", () => Open("wachhund"))]);
+        _game.BuddyMessage += m => Notify(m.From, m.Text, "quassel", actions: [("Antworten", () => Open("quassel"))]);
         _game.PartDelivered += p => Notify("Lieferung", $"{p.Name} liegt jetzt im Lager.", null, icon: "os/delivery");
     }
 
@@ -71,6 +102,12 @@ public partial class GaragixDesktop : Control
     public bool Seated { get; private set; }
 
     public IReadOnlyList<DesktopWindow> Windows => _windows;
+
+    /// <summary>UI-Skalierung (1,0 / 1,25 / 1,5), bezogen auf 1080p (Regel 7).</summary>
+    public float UiScale => _state.UiScale / 100f;
+
+    /// <summary>UI-Skalierung hat sich geändert: Main passt die Ebene an.</summary>
+    public event Action? ScaleChanged;
 
     public override void _Ready()
     {
@@ -81,28 +118,35 @@ public partial class GaragixDesktop : Control
         _wallpaper.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_wallpaper);
 
-        var icons = new VBoxContainer { Position = new Vector2(18, 18) };
-        icons.AddThemeConstantOverride("separation", 6);
-        foreach (var (id, name, icon) in Apps) icons.AddChild(DesktopIcon(id, name, icon));
-        AddChild(icons);
+        _iconArea = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        _iconArea.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _iconArea.OffsetBottom = -TaskbarHeight;
+        _iconArea.Resized += LayoutIcons;
+        AddChild(_iconArea);
+        foreach (var id in DesktopIcons) _iconArea.AddChild(DesktopIcon(id));
 
         _windowArea = new Control { MouseFilter = MouseFilterEnum.Pass };
         _windowArea.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        _windowArea.OffsetBottom = -48;
+        _windowArea.OffsetBottom = -TaskbarHeight;
+        _windowArea.Resized += () => { foreach (var w in _windows.Where(w => !w.PoppedOut)) w.FitToArea(); };
         AddChild(_windowArea);
 
         BuildTaskbar();
         BuildStartMenu();
 
         _notifications = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.End, MouseFilter = MouseFilterEnum.Ignore };
+        _notifications.AddThemeConstantOverride("separation", 8);
         _notifications.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight);
-        _notifications.OffsetLeft = -360; _notifications.OffsetTop = -420; _notifications.OffsetRight = -12; _notifications.OffsetBottom = -58;
+        _notifications.OffsetLeft = -380; _notifications.OffsetTop = -560; _notifications.OffsetRight = -12; _notifications.OffsetBottom = -TaskbarHeight - 10;
         _notifications.GrowHorizontal = GrowDirection.Begin;
         AddChild(_notifications);
 
         _altTab = new PanelContainer { Visible = false };
-        _altTab.SetAnchorsPreset(LayoutPreset.Center);
         AddChild(_altTab);
+
+        _overlay = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        _overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(_overlay);
 
         BuildBootAndLogin();
         LoadState();
@@ -111,116 +155,510 @@ public partial class GaragixDesktop : Control
         else ShowOff();
     }
 
-    // ---------- Aufbau ----------
+    private static (string Id, string Name, string Icon) Info(string id) => Apps.First(a => a.Id == id);
 
-    private Control DesktopIcon(string id, string name, string icon)
+    // ---------- Desktop-Symbole (Raster, spaltenweise wie gewohnt) ----------
+
+    private Control DesktopIcon(string id)
     {
-        var button = new Button
+        var (_, name, icon) = Info(id);
+        // Eigene Kachel statt Button: Symbol oben, Beschriftung darunter (umbrechend), Auswahl wie gewohnt hervorgehoben
+        var tile = new PanelContainer { Name = id, Size = new Vector2(96, 96), CustomMinimumSize = new Vector2(96, 96), MouseFilter = MouseFilterEnum.Stop, TooltipText = $"{name} · Doppelklick öffnet" };
+        var column = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        column.AddThemeConstantOverride("separation", 2);
+        var image = Ui.IconRect(icon, 48);
+        image.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        column.AddChild(image);
+        var label = new Label { Text = name, HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = MouseFilterEnum.Ignore };
+        label.AddThemeFontSizeOverride("font_size", 15);
+        label.AddThemeColorOverride("font_color", Ui.Paper);
+        label.AddThemeColorOverride("font_outline_color", Ui.Ink);
+        label.AddThemeConstantOverride("outline_size", 5);
+        column.AddChild(label);
+        tile.AddChild(column);
+        SetIconStyle(tile, selected: false, hover: false);
+        tile.MouseEntered += () => SetIconStyle(tile, _selectedIcon == id, hover: true);
+        tile.MouseExited += () => SetIconStyle(tile, _selectedIcon == id, hover: false);
+        tile.GuiInput += e =>
         {
-            Text = name, Icon = Ui.Icon(icon, 48), IconAlignment = HorizontalAlignment.Center, VerticalIconAlignment = VerticalAlignment.Top,
-            CustomMinimumSize = new Vector2(96, 88), FocusMode = FocusModeEnum.None, TooltipText = "Doppelklick öffnet",
+            if (e is not InputEventMouseButton { Pressed: true } mb) return;
+            tile.AcceptEvent();
+            if (mb.ButtonIndex == MouseButton.Left)
+            {
+                if (mb.DoubleClick) Open(id);
+                else Select(id);
+            }
+            else if (mb.ButtonIndex == MouseButton.Right)
+            {
+                Select(id);
+                var menu = new List<MenuItem> { new("Öffnen", icon, () => Open(id)) };
+                if (id == "papierkorb") menu.Add(new("Papierkorb leeren", null, () => Notify("Papierkorb", "Der Papierkorb ist schon leer. Wie dein Urlaubskonto.", null)));
+                if (id is "konsole" or "editor") menu.Add(new("Neues Fenster", null, () => Open(id)));
+                ShowMenu(ToLocal(tile.GetGlobalTransform() * mb.Position), menu);
+            }
         };
-        button.AddThemeConstantOverride("icon_max_width", 48);
-        button.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
-        button.AddThemeStyleboxOverride("hover", Ui.Box(new Color(Ui.Paper, 0.35f), border: 2, radius: 10, shadow: 0, pad: 4));
-        button.AddThemeStyleboxOverride("pressed", Ui.Box(new Color(Ui.Yellow, 0.6f), border: 2, radius: 10, shadow: 0, pad: 4));
-        button.AddThemeColorOverride("font_color", Ui.Paper);
-        button.AddThemeColorOverride("font_hover_color", Ui.Paper);
-        button.AddThemeColorOverride("font_outline_color", Ui.Ink);
-        button.AddThemeConstantOverride("outline_size", 5);
-        button.GuiInput += e =>
-        {
-            if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, DoubleClick: true }) Open(id);
-            else if (e is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } rb) ContextMenu(id, button.GetScreenPosition() + rb.Position);
-        };
-        return button;
+        return tile;
     }
 
-    private void ContextMenu(string id, Vector2 at)
+    private static void SetIconStyle(PanelContainer tile, bool selected, bool hover)
     {
-        var popup = new PopupMenu();
-        popup.AddItem("Öffnen", 0);
-        if (id == "papierkorb") popup.AddItem("Leeren", 1);
-        popup.IdPressed += item =>
-        {
-            if (item == 0) Open(id);
-            else Notify("Papierkorb", "Der Papierkorb ist schon leer. Wie dein Urlaubskonto.", null);
-        };
-        AddChild(popup);
-        popup.Position = (Vector2I)at;
-        popup.Popup();
+        var style = selected
+            ? Ui.Box(new Color(Ui.Blue, hover ? 0.6f : 0.5f), border: 2, radius: 8, borderColor: new Color(Ui.Paper, 0.85f), shadow: 0, pad: 4)
+            : hover ? Ui.Box(new Color(Ui.Paper, 0.25f), border: 2, radius: 8, borderColor: new Color(Ui.Paper, 0.5f), shadow: 0, pad: 4)
+            : Ui.Box(Colors.Transparent, border: 0, radius: 8, shadow: 0, pad: 4);
+        tile.AddThemeStyleboxOverride("panel", style);
     }
+
+    private void Select(string? id)
+    {
+        _selectedIcon = id;
+        foreach (var tile in _iconArea.GetChildren().OfType<PanelContainer>()) SetIconStyle(tile, id is not null && tile.Name == id, hover: false);
+    }
+
+    private void LayoutIcons()
+    {
+        const float cellW = 100, cellH = 100, margin = 10;
+        var rows = Math.Max(1, (int)((_iconArea.Size.Y - margin) / cellH));
+        var i = 0;
+        foreach (var tile in _iconArea.GetChildren().OfType<PanelContainer>())
+        {
+            tile.Position = new Vector2(margin + i / rows * cellW, margin + i % rows * cellH);
+            i++;
+        }
+    }
+
+    private Vector2 ToLocal(Vector2 global) => GetGlobalTransform().AffineInverse() * global;
+
+    // ---------- eigene Menüs (Kontextmenü, Fenstermenü, Taskleiste); im Desktop gezeichnet, damit sie mitskalieren ----------
+
+    public readonly record struct MenuItem(string Text, string? Icon, Action? Action, bool Enabled = true);
+
+    /// <summary>Kontextmenü an der Maus, im Desktop gezeichnet (skaliert mit, auch für Apps).</summary>
+    public void ShowMenuAtMouse(IEnumerable<MenuItem> items) => ShowMenu(GetLocalMousePosition(), items);
+
+    private void ShowMenu(Vector2 at, IEnumerable<MenuItem> items, bool above = false)
+    {
+        CloseMenus();
+        var panel = new PanelContainer();
+        panel.AddThemeStyleboxOverride("panel", Ui.Box(Ui.Paper, border: 3, radius: 10, shadow: 5, pad: 6));
+        var list = new VBoxContainer();
+        list.AddThemeConstantOverride("separation", 2);
+        panel.AddChild(list);
+        foreach (var item in items)
+        {
+            if (item.Text == "-")
+            {
+                list.AddChild(new HSeparator());
+                continue;
+            }
+            var b = new Button { Text = item.Text, Icon = item.Icon is null ? null : Ui.Icon(item.Icon, 20), Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None, Disabled = !item.Enabled, CustomMinimumSize = new Vector2(220, 34) };
+            b.AddThemeConstantOverride("icon_max_width", 20);
+            b.AddThemeStyleboxOverride("normal", Ui.Box(Colors.Transparent, border: 0, radius: 6, shadow: 0, pad: 8));
+            b.AddThemeStyleboxOverride("hover", Ui.Box(Ui.Yellow, border: 0, radius: 6, shadow: 0, pad: 8));
+            b.AddThemeStyleboxOverride("pressed", Ui.Box(Ui.Orange, border: 0, radius: 6, shadow: 0, pad: 8));
+            b.AddThemeStyleboxOverride("disabled", Ui.Box(Colors.Transparent, border: 0, radius: 6, shadow: 0, pad: 8));
+            var action = item.Action;
+            b.Pressed += () =>
+            {
+                CloseMenus();
+                action?.Invoke();
+            };
+            list.AddChild(b);
+        }
+        _overlay.AddChild(panel);
+        _menu = panel;
+        // Nach dem Layout an die Stelle schieben und im Bild halten
+        Callable.From(() =>
+        {
+            if (!IsInstanceValid(panel)) return;
+            var size = panel.GetCombinedMinimumSize();
+            var pos = above ? at - new Vector2(0, size.Y) : at;
+            panel.Position = pos.Clamp(Vector2.Zero, Size - size);
+        }).CallDeferred();
+    }
+
+    private void CloseMenus()
+    {
+        _menu?.QueueFree();
+        _menu = null;
+        _startMenu.Visible = false;
+        _calendar?.QueueFree();
+        _calendar = null;
+    }
+
+    public override void _GuiInput(InputEvent e)
+    {
+        // Klick ins Leere: Auswahl weg; Rechtsklick: Desktop-Menü
+        if (e is not InputEventMouseButton { Pressed: true } mb) return;
+        Select(null);
+        if (mb.ButtonIndex == MouseButton.Right && !_bootScreen.Visible && !_loginScreen.Visible)
+            ShowMenu(mb.Position, [
+                new("Aktualisieren", null, () => { Sfx.Play("click", -14); LayoutIcons(); }),
+                new("-", null, null),
+                new("Anzeigeeinstellungen", "settings/display", () => OpenSettings("anzeige")),
+                new("Hintergrund ändern", "app/settings", () => OpenSettings("personalisierung")),
+                new("-", null, null),
+                new("Übersicht öffnen", "app/overview", () => Open("uebersicht")),
+                new("Konsole hier öffnen", "app/console", () => Open("konsole")),
+            ]);
+    }
+
+    // ---------- Taskleiste ----------
 
     private void BuildTaskbar()
     {
-        var bar = new PanelContainer { CustomMinimumSize = new Vector2(0, 48) };
+        var bar = new PanelContainer { CustomMinimumSize = new Vector2(0, TaskbarHeight) };
         bar.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
-        bar.OffsetTop = -48;
-        bar.AddThemeStyleboxOverride("panel", Ui.Box(Ui.Ink, border: 0, radius: 0, shadow: 0, pad: 6));
+        bar.OffsetTop = -TaskbarHeight;
+        var style = Ui.Box(new Color(Ui.Ink, 0.94f), border: 0, radius: 0, shadow: 0, pad: 4);
+        style.BorderWidthTop = 3;
+        style.BorderColor = new Color("38344f");
+        bar.AddThemeStyleboxOverride("panel", style);
         AddChild(bar);
 
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 8);
+        row.AddThemeConstantOverride("separation", 6);
         bar.AddChild(row);
-        var start = new Button { Text = "Garagix", Icon = Ui.Icon("os/logo"), FocusMode = FocusModeEnum.None };
-        start.Pressed += ToggleStartMenu;
+
+        var start = TaskbarButton("os/logo", "Start (Super-Taste)", 32);
+        start.Pressed += () => ToggleStartMenu();
         row.AddChild(start);
 
+        var search = new LineEdit { PlaceholderText = "Suchen", CustomMinimumSize = new Vector2(220, 0), RightIcon = Ui.Icon("os/search", 10), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        search.AddThemeStyleboxOverride("normal", Ui.Box(new Color("38344f"), border: 2, radius: 18, borderColor: new Color("4a4760"), shadow: 0, pad: 12));
+        search.AddThemeStyleboxOverride("focus", Ui.Box(Colors.Transparent, border: 2, radius: 18, borderColor: Ui.Yellow, shadow: 0, pad: 12));
+        search.AddThemeColorOverride("font_color", Ui.Paper);
+        search.AddThemeColorOverride("font_placeholder_color", new Color(Ui.Paper, 0.6f));
+        search.FocusEntered += () =>
+        {
+            search.ReleaseFocus();
+            ToggleStartMenu(open: true);
+        };
+        row.AddChild(search);
+
         _taskButtons = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _taskButtons.AddThemeConstantOverride("separation", 6);
+        _taskButtons.AddThemeConstantOverride("separation", 2);
         row.AddChild(_taskButtons);
 
-        _money = new Label { VerticalAlignment = VerticalAlignment.Center };
-        _money.AddThemeColorOverride("font_color", Ui.Paper);
-        row.AddChild(_money);
-        var tray = new HBoxContainer { TooltipText = "Netz: verbunden · Lautstärke: ja", MouseFilter = MouseFilterEnum.Stop };
-        tray.AddChild(Ui.IconRect("os/network", 20));
-        tray.AddChild(Ui.IconRect("os/volume", 20));
+        var tray = new HBoxContainer();
+        tray.AddThemeConstantOverride("separation", 12);
         row.AddChild(tray);
-        _clock = new Label { VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Stop, TooltipText = "Kalender" };
-        _clock.AddThemeColorOverride("font_color", Ui.Paper);
-        _clock.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) ToggleCalendar(); };
-        row.AddChild(_clock);
+        _money = TrayLabel(tray, "hud/money", "Kontostand");
+        _watts = TrayLabel(tray, "alert/power", "Stromverbrauch der Garage");
+        var net = TaskbarButton("os/network", "Netz: verbunden (das Kabel hält, solange keiner stolpert)", 20, 34);
+        tray.AddChild(net);
+        var volume = TaskbarButton("os/volume", "Lautstärke", 20, 34);
+        volume.Pressed += () => ShowVolume(volume);
+        tray.AddChild(volume);
+
+        var clockBox = new VBoxContainer { MouseFilter = MouseFilterEnum.Stop, TooltipText = "Kalender", Alignment = BoxContainer.AlignmentMode.Center };
+        clockBox.AddThemeConstantOverride("separation", -4);
+        _clock = new Label { HorizontalAlignment = HorizontalAlignment.Right, MouseFilter = MouseFilterEnum.Ignore };
+        _date = new Label { HorizontalAlignment = HorizontalAlignment.Right, MouseFilter = MouseFilterEnum.Ignore };
+        foreach (var l in new[] { _clock, _date })
+        {
+            l.AddThemeColorOverride("font_color", Ui.Paper);
+            l.AddThemeFontSizeOverride("font_size", 15);
+            clockBox.AddChild(l);
+        }
+        clockBox.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) ToggleCalendar(); };
+        tray.AddChild(clockBox);
+
+        // Schmaler Streifen ganz rechts: Desktop anzeigen
+        var peek = new Button { CustomMinimumSize = new Vector2(10, 0), FocusMode = FocusModeEnum.None, TooltipText = "Desktop anzeigen" };
+        peek.AddThemeStyleboxOverride("normal", Ui.Box(Colors.Transparent, border: 0, radius: 0, shadow: 0, pad: 0));
+        peek.AddThemeStyleboxOverride("hover", Ui.Box(new Color(Ui.Paper, 0.2f), border: 0, radius: 0, shadow: 0, pad: 0));
+        var line = Ui.Box(Colors.Transparent, border: 0, radius: 0, shadow: 0, pad: 0);
+        line.BorderWidthLeft = 2;
+        line.BorderColor = new Color(Ui.Paper, 0.35f);
+        peek.AddThemeStyleboxOverride("normal", line);
+        peek.Pressed += ShowDesktopPeek;
+        row.AddChild(peek);
     }
+
+    private static Button TaskbarButton(string icon, string tooltip, int iconSize = 28, float width = 48)
+    {
+        var b = new Button { Icon = Ui.Icon(icon, iconSize), IconAlignment = HorizontalAlignment.Center, TooltipText = tooltip, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(width, 44) };
+        b.AddThemeConstantOverride("icon_max_width", iconSize);
+        b.AddThemeStyleboxOverride("normal", Ui.Box(Colors.Transparent, border: 0, radius: 8, shadow: 0, pad: 4));
+        b.AddThemeStyleboxOverride("hover", Ui.Box(new Color(Ui.Paper, 0.14f), border: 0, radius: 8, shadow: 0, pad: 4));
+        b.AddThemeStyleboxOverride("pressed", Ui.Box(new Color(Ui.Paper, 0.24f), border: 0, radius: 8, shadow: 0, pad: 4));
+        return b;
+    }
+
+    private static Label TrayLabel(HBoxContainer tray, string icon, string tooltip)
+    {
+        var box = new HBoxContainer { MouseFilter = MouseFilterEnum.Stop, TooltipText = tooltip };
+        box.AddThemeConstantOverride("separation", 4);
+        var rect = Ui.IconRect(icon, 20);
+        box.AddChild(rect);
+        var label = new Label { VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+        label.AddThemeColorOverride("font_color", Ui.Paper);
+        label.AddThemeFontSizeOverride("font_size", 15);
+        box.AddChild(label);
+        tray.AddChild(box);
+        return label;
+    }
+
+    /// <summary>Ein Knopf je App (angeheftet oder offen); Strich darunter = läuft, langer gelber Strich = aktiv.</summary>
+    private void RefreshTaskbar()
+    {
+        var running = _windows.Select(w => AppOf(w.Id)).Distinct().ToList();
+        var apps = Pinned.Concat(running.Where(a => !Pinned.Contains(a))).ToList();
+        var active = _windows.LastOrDefault(w => w.Visible && !w.PoppedOut);
+        var signature = string.Join(",", apps.Select(a => $"{a}:{_windows.Count(w => AppOf(w.Id) == a)}:{_windows.Count(w => AppOf(w.Id) == a && w.PoppedOut)}")) + "|" + active?.Id + "|" + string.Join(",", _windows.Select(w => w.TitleText));
+        if (signature == _taskbarSignature) return;
+        _taskbarSignature = signature;
+        Ui.Clear(_taskButtons);
+        foreach (var app in apps)
+        {
+            var appId = app;
+            var windows = _windows.Where(w => AppOf(w.Id) == app).OrderBy(w => w.Id).ToList();
+            var info = Info(app);
+            var holder = new VBoxContainer();
+            holder.AddThemeConstantOverride("separation", 0);
+            var b = TaskbarButton(windows.Any(w => w.PoppedOut) ? "os/popout" : info.Icon, windows.Count switch
+            {
+                0 => info.Name,
+                1 => windows[0].TitleText,
+                _ => string.Join("\n", windows.Select(w => w.TitleText)),
+            });
+            b.CustomMinimumSize = new Vector2(52, 40);
+            b.Pressed += () => TaskbarClick(appId);
+            b.GuiInput += e =>
+            {
+                if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } mb) return;
+                var items = windows.Select(w => new MenuItem(w.TitleText, w.Icon, w.Restore)).ToList();
+                if (items.Count > 0) items.Add(new("-", null, null));
+                items.Add(new(windows.Count > 0 && appId is "konsole" or "editor" ? "Neues Fenster" : info.Name, info.Icon, () => Open(appId)));
+                if (windows.Count > 0) items.Add(new(windows.Count > 1 ? "Alle Fenster schließen" : "Fenster schließen", "os/close", () => { foreach (var w in windows) w.Close(); }));
+                ShowMenu(ToLocal(b.GetGlobalTransform() * mb.Position) - new Vector2(0, 8), items, above: true);
+                b.AcceptEvent();
+            };
+            holder.AddChild(b);
+            var isActive = windows.Contains(active!);
+            var line = new ColorRect
+            {
+                Color = isActive ? Ui.Yellow : new Color(Ui.Paper, 0.7f),
+                CustomMinimumSize = new Vector2(isActive ? 22 : windows.Count > 0 ? 8 : 0, 3),
+                SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            holder.AddChild(line);
+            _taskButtons.AddChild(holder);
+        }
+    }
+
+    private void TaskbarClick(string app)
+    {
+        var windows = _windows.Where(w => AppOf(w.Id) == app).OrderBy(w => w.Id).ToList();
+        if (windows.Count == 0)
+        {
+            Open(app);
+            return;
+        }
+        var top = _windows.LastOrDefault(w => w.Visible && !w.PoppedOut);
+        if (windows.Count == 1)
+        {
+            // Klick auf das aktive Fenster minimiert, sonst nach vorn
+            if (top == windows[0]) windows[0].Minimize();
+            else windows[0].Restore();
+            return;
+        }
+        // Mehrere Fenster: reihum nach vorn holen
+        var next = top is not null && windows.Contains(top) ? windows[(windows.IndexOf(top) + 1) % windows.Count] : windows[0];
+        next.Restore();
+    }
+
+    private static string AppOf(string windowId) => windowId.Split('-')[0];
+
+    private void ShowVolume(Control anchor)
+    {
+        var slider = new HSlider { MinValue = 0, MaxValue = 100, Step = 5, Value = GraphicsSettings.Volume, CustomMinimumSize = new Vector2(220, 24) };
+        var label = Ui.Label(GraphicsSettings.Volume == 0 ? "stumm" : $"{GraphicsSettings.Volume} %", wrap: false);
+        slider.ValueChanged += v =>
+        {
+            GraphicsSettings.Volume = (int)v;
+            GraphicsSettings.ApplyVolume();
+            GraphicsSettings.Save();
+            label.Text = v == 0 ? "stumm" : $"{v:0} %";
+        };
+        CloseMenus();
+        var panel = new PanelContainer();
+        panel.AddThemeStyleboxOverride("panel", Ui.Box(Ui.Paper, border: 3, radius: 10, shadow: 5, pad: 10));
+        var row = new HBoxContainer();
+        row.AddChild(Ui.IconRect("os/volume", 24));
+        row.AddChild(slider);
+        row.AddChild(label);
+        panel.AddChild(row);
+        _overlay.AddChild(panel);
+        _menu = panel;
+        var at = ToLocal(anchor.GetGlobalRect().Position);
+        Callable.From(() =>
+        {
+            if (!IsInstanceValid(panel)) return;
+            var size = panel.GetCombinedMinimumSize();
+            panel.Position = new Vector2(Mathf.Min(at.X, Size.X - size.X - 8), Size.Y - TaskbarHeight - size.Y - 8);
+        }).CallDeferred();
+    }
+
+    /// <summary>Alle Fenster weg (und beim zweiten Klick wieder da), wie der Streifen ganz rechts.</summary>
+    private void ShowDesktopPeek()
+    {
+        if (_shownBeforeDesktopPeek is { } list)
+        {
+            foreach (var w in list.Where(w => IsInstanceValid(w) && _windows.Contains(w))) w.Restore();
+            _shownBeforeDesktopPeek = null;
+            return;
+        }
+        _shownBeforeDesktopPeek = _windows.Where(w => w.Visible && !w.PoppedOut).ToList();
+        foreach (var w in _shownBeforeDesktopPeek) w.Minimize();
+    }
+
+    // ---------- Startmenü mit Suche ----------
 
     private void BuildStartMenu()
     {
-        _startMenu = new PanelContainer { Visible = false, CustomMinimumSize = new Vector2(260, 0) };
+        _startMenu = new PanelContainer { Visible = false, CustomMinimumSize = new Vector2(680, 0) };
+        _startMenu.AddThemeStyleboxOverride("panel", Ui.Box(Ui.Paper, border: 3, radius: 14, shadow: 8, pad: 16));
         _startMenu.SetAnchorsPreset(LayoutPreset.BottomLeft);
         _startMenu.GrowVertical = GrowDirection.Begin;
-        _startMenu.OffsetBottom = -54;
-        _startMenu.OffsetLeft = 6;
+        _startMenu.OffsetBottom = -TaskbarHeight - 8;
+        _startMenu.OffsetLeft = 8;
         AddChild(_startMenu);
-        var list = new VBoxContainer();
-        _startMenu.AddChild(list);
-        list.AddChild(Ui.Title("Garagix", 20));
-        foreach (var (id, name, icon) in Apps)
+        var column = new VBoxContainer();
+        column.AddThemeConstantOverride("separation", 12);
+        _startMenu.AddChild(column);
+
+        _startSearch = new LineEdit { PlaceholderText = "Apps und Webseiten durchsuchen", RightIcon = Ui.Icon("os/search", 10), ClearButtonEnabled = true };
+        _startSearch.AddThemeStyleboxOverride("normal", Ui.Box(Colors.White, border: 3, radius: 18, shadow: 0, pad: 14));
+        _startSearch.AddThemeStyleboxOverride("focus", Ui.Box(Colors.Transparent, border: 3, radius: 18, borderColor: Ui.Blue, shadow: 0, pad: 14));
+        _startSearch.TextChanged += _ => BuildStartBody();
+        _startSearch.TextSubmitted += _ => LaunchFirstResult();
+        column.AddChild(_startSearch);
+
+        _startBody = new VBoxContainer { CustomMinimumSize = new Vector2(0, 340) };
+        _startBody.AddThemeConstantOverride("separation", 8);
+        column.AddChild(_startBody);
+
+        column.AddChild(new HSeparator());
+        var bottom = new HBoxContainer();
+        bottom.AddChild(Ui.IconLabel("hud/reputation", "admin"));
+        bottom.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        var standUp = Ui.Button("Aufstehen", () => { CloseMenus(); _standUp(); }, icon: "os/stand_up");
+        bottom.AddChild(standUp);
+        var power = Ui.Button("", () => { }, icon: "os/shutdown");
+        power.TooltipText = "Ein/Aus";
+        power.Pressed += () =>
         {
-            var appId = id;
-            list.AddChild(Ui.Button(name, () => { _startMenu.Visible = false; Open(appId); }, icon: icon));
-        }
-        list.AddChild(new HSeparator());
-        list.AddChild(Ui.Button("Spiel (Pause, Speichern)", () => { _startMenu.Visible = false; _openPause(); }, icon: "os/pause"));
-        list.AddChild(Ui.Button("Aufstehen", () => { _startMenu.Visible = false; _standUp(); }, icon: "os/stand_up"));
-        list.AddChild(Ui.Button("Herunterfahren", () => { _startMenu.Visible = false; ShutDown(); }, icon: "os/shutdown"));
+            var at = ToLocal(power.GetGlobalRect().Position);
+            ShowMenu(at, [
+                new("Spiel (Pause, Speichern)", "os/pause", _openPause),
+                new("Aufstehen", "os/stand_up", _standUp),
+                new("-", null, null),
+                new("Herunterfahren", "os/shutdown", ShutDown),
+            ], above: true);
+        };
+        bottom.AddChild(power);
+        column.AddChild(bottom);
+        BuildStartBody();
     }
 
-    private void ToggleStartMenu() => _startMenu.Visible = !_startMenu.Visible;
+    private void BuildStartBody()
+    {
+        Ui.Clear(_startBody);
+        var q = _startSearch.Text.Trim().ToLowerInvariant();
+        if (q.Length == 0)
+        {
+            _startBody.AddChild(Ui.Title("Angeheftet", 18));
+            var grid = new GridContainer { Columns = 6 };
+            grid.AddThemeConstantOverride("h_separation", 4);
+            grid.AddThemeConstantOverride("v_separation", 4);
+            foreach (var (id, name, icon) in Apps)
+            {
+                var appId = id;
+                var tile = new Button { Text = name, Icon = Ui.Icon(icon, 40), IconAlignment = HorizontalAlignment.Center, VerticalIconAlignment = VerticalAlignment.Top, CustomMinimumSize = new Vector2(104, 88), FocusMode = FocusModeEnum.None, ClipText = true };
+                tile.AddThemeConstantOverride("icon_max_width", 40);
+                tile.AddThemeFontSizeOverride("font_size", 13);
+                tile.AddThemeStyleboxOverride("normal", Ui.Box(Colors.Transparent, border: 0, radius: 8, shadow: 0, pad: 4));
+                tile.AddThemeStyleboxOverride("hover", Ui.Box(Ui.Yellow, border: 2, radius: 8, shadow: 0, pad: 4));
+                tile.AddThemeStyleboxOverride("pressed", Ui.Box(Ui.Orange, border: 2, radius: 8, shadow: 0, pad: 4));
+                tile.Pressed += () => { CloseMenus(); Open(appId); };
+                grid.AddChild(tile);
+            }
+            _startBody.AddChild(grid);
+            _startBody.AddChild(Ui.Label("Tipp: Einfach lostippen, Enter startet den ersten Treffer.", Ui.Muted));
+            return;
+        }
+        var results = SearchResults(q).Take(8).ToList();
+        _startBody.AddChild(Ui.Title(results.Count == 0 ? "Nichts gefunden" : "Beste Treffer", 18));
+        foreach (var (text, icon, action) in results)
+        {
+            var b = Ui.Button(text, () => { CloseMenus(); action(); }, icon: icon);
+            b.Alignment = HorizontalAlignment.Left;
+            _startBody.AddChild(b);
+        }
+        if (results.Count == 0) _startBody.AddChild(Ui.Label("Findefix fragen? Enter sucht im Surfbrett.", Ui.Muted));
+    }
+
+    private IEnumerable<(string Text, string Icon, Action Action)> SearchResults(string q)
+    {
+        foreach (var (id, name, icon) in Apps.Where(a => a.Name.ToLowerInvariant().Contains(q) || a.Id.Contains(q)))
+        {
+            var appId = id;
+            yield return ($"{name} · App", icon, () => Open(appId));
+        }
+        foreach (var (address, name) in WebPages.Sites(_game).Where(s => s.Name.ToLowerInvariant().Contains(q) || s.Address.Contains(q)))
+        {
+            var url = address;
+            yield return ($"{name} · {address}", "app/browser", () => OpenUrl(url));
+        }
+        foreach (var s in _game.Servers.Where(s => s.Name.ToLowerInvariant().Contains(q)))
+        {
+            var name = s.Name;
+            yield return ($"ssh {name} · Konsole", "app/console", () => OpenConsoleFor(name));
+        }
+    }
+
+    private void LaunchFirstResult()
+    {
+        var q = _startSearch.Text.Trim().ToLowerInvariant();
+        if (q.Length == 0) return;
+        var first = SearchResults(q).FirstOrDefault();
+        CloseMenus();
+        if (first.Action is not null) first.Action();
+        else OpenUrl("findefix.gx/suche?q=" + q);
+    }
+
+    public void ShowStartMenu() => ToggleStartMenu(open: true);
+
+    private void ToggleStartMenu(bool? open = null)
+    {
+        var show = open ?? !_startMenu.Visible;
+        CloseMenus();
+        if (!show || _bootScreen.Visible || _loginScreen.Visible) return;
+        _startSearch.Text = "";
+        BuildStartBody();
+        _startMenu.Visible = true;
+        _startSearch.CallDeferred(Control.MethodName.GrabFocus);
+    }
 
     private void ToggleCalendar()
     {
         if (_calendar is not null)
         {
-            _calendar.QueueFree();
-            _calendar = null;
+            CloseMenus();
             return;
         }
+        CloseMenus();
         _calendar = new PanelContainer();
+        _calendar.AddThemeStyleboxOverride("panel", Ui.Box(Ui.Paper, border: 3, radius: 12, shadow: 6, pad: 14));
         _calendar.SetAnchorsPreset(LayoutPreset.BottomRight);
         _calendar.GrowHorizontal = GrowDirection.Begin;
         _calendar.GrowVertical = GrowDirection.Begin;
-        _calendar.OffsetRight = -8; _calendar.OffsetBottom = -54;
+        _calendar.OffsetRight = -8; _calendar.OffsetBottom = -TaskbarHeight - 8;
         var grid = new GridContainer { Columns = 7 };
+        grid.AddThemeConstantOverride("h_separation", 14);
         var week = _game.Clock.Week;
         var firstDay = (week - 1) * Sim.Tuning.DaysPerWeek + 1;
         foreach (var name in new[] { "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So" }) grid.AddChild(Ui.Label(name, Ui.Muted, wrap: false));
@@ -236,8 +674,10 @@ public partial class GaragixDesktop : Control
         box.AddChild(grid);
         box.AddChild(Ui.Label("[x] = Abrechnung um Mitternacht", Ui.Muted, wrap: false));
         _calendar.AddChild(box);
-        AddChild(_calendar);
+        _overlay.AddChild(_calendar);
     }
+
+    // ---------- Hochfahren und Anmelden ----------
 
     private void BuildBootAndLogin()
     {
@@ -266,7 +706,7 @@ public partial class GaragixDesktop : Control
 
         _loginScreen = new Wallpaper(dim: true);
         _loginScreen.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var (panel, content) = Ui.Dialog("Anmelden", 360);
+        var (panel, content) = Ui.Dialog("Anmelden", 360, icon: "hud/reputation");
         content.AddChild(Ui.Label("Benutzer", Ui.Muted));
         content.AddChild(new LineEdit { Text = "admin", Editable = false });
         content.AddChild(Ui.Label("Passwort", Ui.Muted));
@@ -283,6 +723,7 @@ public partial class GaragixDesktop : Control
 
     private void ShowOff()
     {
+        CloseMenus();
         _bootScreen.Visible = true;
         _bootText.Text = "Der PC ist aus. Klick auf den Knopf, um ihn hochzufahren.";
         _bootBar.Visible = false;
@@ -332,6 +773,7 @@ public partial class GaragixDesktop : Control
         _state.BootSeen = true;
         SaveState();
         RestoreWindows();
+        Open("uebersicht"); // Startseite beim Anmelden (Regel 7)
     }
 
     private void ShowDesktopDirectly()
@@ -360,13 +802,13 @@ public partial class GaragixDesktop : Control
         MouseFilter = MouseFilterEnum.Stop;
         _escHeld = 0;
         if (_game.AdminPcOn && !_wasPcOn) StartBoot();
-        if (_windows.FirstOrDefault(w => w.Visible) is { } top) Focus(top);
+        if (_windows.LastOrDefault(w => w.Visible) is { } top) Focus(top);
     }
 
     public void StandUp()
     {
         Seated = false;
-        _startMenu.Visible = false;
+        CloseMenus();
         SaveState();
     }
 
@@ -399,9 +841,12 @@ public partial class GaragixDesktop : Control
         }
 
         var minutes = (int)(_game.HourOfDay * 60);
-        _clock.Text = $"Tag {_game.Clock.Day} · {minutes / 60:00}:{minutes % 60:00}";
+        _clock.Text = $"{minutes / 60:00}:{minutes % 60:00}";
+        _date.Text = $"Tag {_game.Clock.Day} · W{_game.Clock.Week}";
         _money.Text = Ui.Euro(_game.Wallet.Balance);
         _money.AddThemeColorOverride("font_color", _game.Wallet.Balance < 0 ? Ui.Red.Lightened(0.3f) : Ui.Paper);
+        _watts.Text = $"{_game.TotalWatts} W";
+        _watts.AddThemeColorOverride("font_color", _game.TotalWatts > Sim.Tuning.FuseLimitWatts * 0.85 ? Ui.Orange : Ui.Paper);
 
         if (Seated)
         {
@@ -424,25 +869,42 @@ public partial class GaragixDesktop : Control
         if (!Seated || !Visible) return;
         if (e is InputEventKey key)
         {
+            // Super-Taste allein (beim Loslassen) öffnet das Startmenü, wie gewohnt
+            if (key.Keycode == Key.Meta)
+            {
+                if (key.Pressed && !key.Echo) _metaAlone = true;
+                else if (!key.Pressed && _metaAlone)
+                {
+                    ToggleStartMenu();
+                    GetViewport().SetInputAsHandled();
+                }
+                return;
+            }
+            if (key.Pressed) _metaAlone = false;
             if (key.Keycode == Key.Tab && key.AltPressed)
             {
                 if (key.Pressed) CycleAltTab();
                 GetViewport().SetInputAsHandled();
             }
             else if (key.Keycode == Key.Alt && !key.Pressed && _altTab.Visible) FinishAltTab();
-            else if (key.Keycode == Key.Meta && key.Pressed && !key.Echo)
+            else if (key.Keycode == Key.Escape && key.Pressed && !key.Echo && (_startMenu.Visible || _menu is not null || _calendar is not null))
             {
-                ToggleStartMenu();
+                CloseMenus();
                 GetViewport().SetInputAsHandled();
             }
-            else if (key.Keycode == Key.Escape && key.Pressed && !key.Echo && _startMenu.Visible)
+            else if (key.Pressed && key.Keycode == Key.Enter && _selectedIcon is { } sel && GetViewport().GuiGetFocusOwner() is null)
             {
-                _startMenu.Visible = false;
+                Open(sel);
                 GetViewport().SetInputAsHandled();
             }
         }
-        else if (e is InputEventMouseButton { Pressed: true } && _startMenu.Visible && !_startMenu.GetGlobalRect().HasPoint(GetGlobalMousePosition()))
-            _startMenu.Visible = false;
+        else if (e is InputEventMouseButton { Pressed: true })
+        {
+            var mouse = GetLocalMousePosition();
+            if (_menu is not null && !_menu.GetRect().HasPoint(mouse)) { _menu.QueueFree(); _menu = null; }
+            if (_calendar is not null && !_calendar.GetRect().HasPoint(mouse) && mouse.Y < Size.Y - TaskbarHeight) { _calendar.QueueFree(); _calendar = null; }
+            if (_startMenu.Visible && !_startMenu.GetRect().HasPoint(mouse) && _menu is null) _startMenu.Visible = false;
+        }
     }
 
     private void CycleAltTab()
@@ -466,6 +928,7 @@ public partial class GaragixDesktop : Control
         }
         _altTab.AddChild(row);
         _altTab.Visible = true;
+        _altTab.Size = Vector2.Zero;
         _altTab.Position = (Size - _altTab.GetCombinedMinimumSize()) / 2;
     }
 
@@ -482,48 +945,95 @@ public partial class GaragixDesktop : Control
     public DesktopWindow? Open(string app)
     {
         if (!_game.AdminPcOn || _bootScreen.Visible || _loginScreen.Visible) return null;
-        if (app == "papierkorb")
+        CloseMenus();
+        switch (app)
         {
-            Notify("Papierkorb", "Hier liegt nur deine Hoffnung auf Urlaub.", null);
-            return null;
+            case "papierkorb":
+                Notify("Papierkorb", "Hier liegt nur deine Hoffnung auf Urlaub.", null, icon: "app/trash");
+                return null;
+            case "einkaufen":
+                return OpenUrl("bitbasar.gx");
         }
-        // Die meisten Apps gibt es einmal; Konsolen bis zu vier.
-        if (app != "konsole" && _windows.FirstOrDefault(w => w.Id.StartsWith(app)) is { } existing)
+        // Die meisten Apps gibt es einmal; Konsole und Editor mehrfach.
+        var multi = app is "konsole" or "editor";
+        if (!multi && _windows.FirstOrDefault(w => AppOf(w.Id) == app) is { } existing)
         {
             existing.Restore();
             return existing;
         }
-        var consoles = _windows.Count(w => w.Id.StartsWith("konsole"));
-        if (app == "konsole" && consoles >= MaxConsoles)
+        var max = app == "konsole" ? MaxConsoles : MaxEditors;
+        if (multi && _windows.Count(w => AppOf(w.Id) == app) >= max)
         {
-            Notify("Konsole", $"Mehr als {MaxConsoles} Konsolen? Du hast doch nur zwei Hände.", null);
+            Notify(Info(app).Name, app == "konsole" ? $"Mehr als {MaxConsoles} Konsolen? Du hast doch nur zwei Hände." : $"Mehr als {MaxEditors} Editoren? Schreib lieber einen Roman.", null);
             return null;
         }
-        var info = Apps.First(a => a.Id == app);
-        var id = app == "konsole" ? $"konsole-{NextConsoleNumber()}" : app;
+        var info = Info(app);
+        var number = multi ? NextNumber(app) : 0;
+        var id = multi ? $"{app}-{number}" : app;
         var content = CreateApp(app, id);
-        var window = new DesktopWindow(id, info.Name + (app == "konsole" && id != "konsole-1" ? $" {id[^1]}" : ""), info.Icon, content);
-        var offset = 30 * (_windowCounter++ % 8);
-        window.Position = new Vector2(140 + offset, 40 + offset);
-        window.Size = DefaultSize(app);
+        var window = new DesktopWindow(id, info.Name + (multi && number > 1 ? $" {number}" : ""), info.Icon, content);
+        var size = DefaultSize(app);
+        // Beim Laden hat der Desktop noch keine Größe: dann mit Full HD rechnen
+        var area = _windowArea.Size.X > 0 ? _windowArea.Size : new Vector2(1920, 1080 - TaskbarHeight);
+        size = new Vector2(Mathf.Min(size.X, area.X - 40), Mathf.Min(size.Y, area.Y - 40));
+        var offset = 28 * (_windowCounter++ % 8);
+        window.Position = new Vector2(Mathf.Max(20, (area.X - size.X) / 2 - 120 + offset), Mathf.Max(10, (area.Y - size.Y) / 2 - 60 + offset));
+        window.Size = size;
+        if (content is EditorApp editor) editor.TitleChanged += window.SetTitle; // vor AddWindow: _Ready setzt schon den ersten Titel
         AddWindow(window);
         return window;
     }
 
-    private int NextConsoleNumber()
+    /// <summary>Surfbrett öffnen (oder nach vorn holen) und eine Adresse aufrufen.</summary>
+    public DesktopWindow? OpenUrl(string url)
+    {
+        var window = Open("surfbrett");
+        if (window?.Content is BrowserApp browser) browser.Navigate(url);
+        return window;
+    }
+
+    /// <summary>Neue Konsole mit „ssh &lt;server&gt;“ (Doppelklick in Serverliste, Wachhund, Suche, Alarm).</summary>
+    public void OpenConsoleFor(string server)
+    {
+        if (Open("konsole")?.Content is ConsoleApp console) console.Terminal.Execute($"ssh {server}");
+    }
+
+    /// <summary>Einstellungen auf einer Seite öffnen (anzeige, personalisierung, …).</summary>
+    public void OpenSettings(string page)
+    {
+        if (Open("einstellungen")?.Content is SettingsApp settings) settings.ShowPage(page);
+    }
+
+    /// <summary>Datei im Editor öffnen (eigenes Fenster je Datei; schon offen = nach vorn).</summary>
+    public void OpenFile(string path)
+    {
+        if (_windows.FirstOrDefault(w => w.Content is EditorApp e && e.Path == path) is { } open)
+        {
+            open.Restore();
+            return;
+        }
+        if (Open("editor")?.Content is EditorApp editor) editor.Load(path);
+    }
+
+    private int NextNumber(string app)
     {
         for (var n = 1; ; n++)
-            if (_windows.All(w => w.Id != $"konsole-{n}")) return n;
+            if (_windows.All(w => w.Id != $"{app}-{n}")) return n;
     }
 
     private static Vector2 DefaultSize(string app) => app switch
     {
-        "surfbrett" => new Vector2(980, 640),
-        "konsole" => new Vector2(760, 460),
-        "wachhund" => new Vector2(900, 600),
-        "quassel" => new Vector2(420, 520),
-        "einstellungen" => new Vector2(480, 420),
-        _ => new Vector2(760, 520),
+        "surfbrett" => new Vector2(1180, 760),
+        "konsole" => new Vector2(820, 500),
+        "wachhund" => new Vector2(980, 680),
+        "quassel" => new Vector2(460, 580),
+        "einstellungen" => new Vector2(820, 560),
+        "uebersicht" => new Vector2(900, 600),
+        "dateien" => new Vector2(860, 540),
+        "editor" => new Vector2(720, 520),
+        "rechner" => new Vector2(340, 520),
+        "taskmanager" => new Vector2(720, 520),
+        _ => new Vector2(820, 580),
     };
 
     private Control CreateApp(string app, string id) => app switch
@@ -531,9 +1041,14 @@ public partial class GaragixDesktop : Control
         "konsole" => new ConsoleApp(_game, id == "konsole-1" ? _game.Terminal : new Sim.Console.Terminal(_game)),
         "surfbrett" => new BrowserApp(_game),
         "briefkasten" => new MailApp(_game),
-        "wachhund" => new WatchdogApp(_game),
+        "wachhund" => new WatchdogApp(_game, this),
         "quassel" => new ChatApp(_game),
-        "serverliste" => new ServerListApp(_game),
+        "serverliste" => new ServerListApp(_game, this),
+        "uebersicht" => new OverviewApp(_game, this),
+        "dateien" => new FilesApp(_game, this),
+        "editor" => new EditorApp(_game),
+        "rechner" => new CalculatorApp(),
+        "taskmanager" => new TaskManagerApp(_game, this),
         _ => new SettingsApp(_game, this),
     };
 
@@ -542,8 +1057,17 @@ public partial class GaragixDesktop : Control
         _windows.Add(window);
         _windowArea.AddChild(window);
         window.Focused += Focus;
-        window.Closed += w => { _windows.Remove(w); SaveState(); };
-        window.Changed += _ => SaveState();
+        window.Closed += w => { _windows.Remove(w); UpdateActive(); SaveState(); };
+        window.Changed += _ => { UpdateActive(); SaveState(); };
+        window.MenuRequested += (w, at) => ShowMenu(at, [
+            new(w.Maximized ? "Wiederherstellen" : "Maximieren", w.Maximized ? "os/restore" : "os/maximize", w.ToggleMaximize),
+            new("Minimieren", "os/minimize", w.Minimize),
+            new("Links andocken", null, () => w.SnapTo(DesktopWindow.Zone.Left)),
+            new("Rechts andocken", null, () => w.SnapTo(DesktopWindow.Zone.Right)),
+            new("Herauslösen", "os/popout", w.PopOut),
+            new("-", null, null),
+            new("Schließen", "os/close", w.Close),
+        ]);
         Focus(window);
     }
 
@@ -553,44 +1077,52 @@ public partial class GaragixDesktop : Control
         _windows.Remove(window);
         _windows.Add(window);
         if (window.GetParent() == _windowArea) _windowArea.MoveChild(window, -1);
+        _shownBeforeDesktopPeek = null;
+        UpdateActive();
         if (window.Content is IFocusable f) f.FocusInput();
     }
 
-    private void RefreshTaskbar()
+    private void UpdateActive()
     {
-        if (_taskButtons.GetChildCount() == _windows.Count && _windows.Select((w, i) => ((Button)_taskButtons.GetChild(i)).Text == Caption(w)).All(x => x)) return;
-        Ui.Clear(_taskButtons);
-        foreach (var w in _windows.OrderBy(w => w.Id))
-        {
-            var window = w;
-            var b = new Button { Text = Caption(w), Icon = Ui.Icon(w.PoppedOut ? "os/popout" : w.Icon), FocusMode = FocusModeEnum.None, ClipText = true, CustomMinimumSize = new Vector2(150, 0) };
-            b.Pressed += () =>
-            {
-                if (window.Visible && _windows[^1] == window && !window.PoppedOut) window.Minimize();
-                else window.Restore();
-            };
-            _taskButtons.AddChild(b);
-        }
+        var top = _windows.LastOrDefault(w => w.Visible && !w.PoppedOut);
+        foreach (var w in _windows) w.SetActive(w == top);
     }
 
-    // Herausgelöst zeigt der Knopf das Icon os/popout statt des App-Icons; der Text wechselt mit, damit RefreshTaskbar neu baut.
-    private static string Caption(DesktopWindow w) => $"{w.TitleText}{(w.PoppedOut ? " " : w.Minimized ? " _" : "")}";
+    // ---------- Benachrichtigungen mit Aktionen (Regel 7) ----------
 
-    // ---------- Benachrichtigungen ----------
-
-    public void Notify(string title, string text, string? app, bool critical = false, string? icon = null)
+    public void Notify(string title, string text, string? app, bool critical = false, string? icon = null, (string Label, Action Action)[]? actions = null)
     {
         if (!_game.AdminPcOn || _notifications is null) return;
         icon ??= critical ? "alert/critical" : Apps.FirstOrDefault(a => a.Id == app).Icon ?? "alert/info";
         var box = new VBoxContainer();
-        box.AddChild(Ui.IconLabel(icon, title, critical ? Ui.Red : Ui.Blue));
-        box.AddChild(Ui.Label(text.Length > 140 ? text[..140] + " …" : text));
-        var card = Ui.Card(critical ? new Color("ffe1dc") : Ui.Paper, box);
-        card.CustomMinimumSize = new Vector2(340, 0);
+        var head = new HBoxContainer();
+        var name = Ui.IconLabel(icon, title, critical ? Ui.Red : Ui.Blue);
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        head.AddChild(name);
+        PanelContainer? card = null;
+        var close = new Button { Icon = Ui.Icon("os/close", 14), FocusMode = FocusModeEnum.None, TooltipText = "Schließen" };
+        close.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
+        close.AddThemeStyleboxOverride("hover", Ui.Box(new Color(Ui.Ink, 0.1f), border: 0, radius: 6, shadow: 0, pad: 2));
+        close.Pressed += () => card?.QueueFree();
+        head.AddChild(close);
+        box.AddChild(head);
+        box.AddChild(Ui.Label(text.Length > 160 ? text[..160] + " …" : text));
+        if (actions is { Length: > 0 })
+        {
+            var row = new HBoxContainer();
+            foreach (var (label, action) in actions)
+            {
+                var act = action;
+                row.AddChild(Ui.Button(label, () => { card?.QueueFree(); act(); }));
+            }
+            box.AddChild(row);
+        }
+        card = Ui.Card(critical ? new Color("ffe1dc") : Ui.Paper, box);
+        card.CustomMinimumSize = new Vector2(360, 0);
         card.MouseFilter = MouseFilterEnum.Stop;
         card.GuiInput += e =>
         {
-            if (e is not InputEventMouseButton { Pressed: true }) return;
+            if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) return;
             if (app is not null) Open(app);
             card.QueueFree();
         };
@@ -601,7 +1133,8 @@ public partial class GaragixDesktop : Control
             _notifications.RemoveChild(oldest); // QueueFree allein entfernt erst später: sonst Endlosschleife
             oldest.QueueFree();
         }
-        GetTree().CreateTimer(critical ? 10 : 6).Timeout += () => { if (IsInstanceValid(card)) card.QueueFree(); };
+        var shown = card;
+        GetTree().CreateTimer(critical ? 12 : 7).Timeout += () => { if (IsInstanceValid(shown)) shown.QueueFree(); };
     }
 
     // ---------- desktop.json (Regel 5) ----------
@@ -617,6 +1150,18 @@ public partial class GaragixDesktop : Control
         }
     }
 
+    /// <summary>UI-Skalierung in Prozent (100, 125, 150).</summary>
+    public int UiScalePercent
+    {
+        get => _state.UiScale;
+        set
+        {
+            _state.UiScale = UiScales.Contains(value) ? value : 100;
+            SaveState();
+            ScaleChanged?.Invoke();
+        }
+    }
+
     private void LoadState()
     {
         try
@@ -628,6 +1173,7 @@ public partial class GaragixDesktop : Control
         {
             _state = new DesktopState();
         }
+        if (!UiScales.Contains(_state.UiScale)) _state.UiScale = 100;
         ((Wallpaper)_wallpaper).Index = _state.Wallpaper;
     }
 
@@ -636,7 +1182,7 @@ public partial class GaragixDesktop : Control
         if (_windows.Count > 0 || _bootScreen is { Visible: false })
             _state.Windows = _windows.Select(w => new WindowState(w.Id, w.Position.X, w.Position.Y, w.Size.X, w.Size.Y, w.Minimized, w.Maximized,
                 w.PoppedOut, w.Native?.CurrentScreen ?? -1, w.Native?.Position.X ?? 0, w.Native?.Position.Y ?? 0,
-                w.Native?.Size.X ?? 0, w.Native?.Size.Y ?? 0)).ToList();
+                w.Native?.Size.X ?? 0, w.Native?.Size.Y ?? 0, (w.Content as EditorApp)?.Path)).ToList();
         using var file = FileAccess.Open(StatePath, FileAccess.ModeFlags.Write);
         file?.StoreString(JsonSerializer.Serialize(_state));
     }
@@ -647,17 +1193,19 @@ public partial class GaragixDesktop : Control
         var saved = _state.Windows;
         if (saved.Count == 0)
         {
-            Open("konsole");
+            Open("uebersicht");
             return;
         }
         foreach (var s in saved)
         {
-            var app = s.Id.Split('-')[0];
+            var app = AppOf(s.Id);
             if (Apps.All(a => a.Id != app)) continue;
             var window = Open(app);
             if (window is null) continue;
+            if (s.File is { } file && window.Content is EditorApp editor) editor.Load(file);
             window.Position = new Vector2(s.X, s.Y);
             window.Size = new Vector2(Mathf.Max(s.W, DesktopWindow.MinSize.X), Mathf.Max(s.H, DesktopWindow.MinSize.Y));
+            Callable.From(window.FitToArea).CallDeferred();
             if (s.Maximized) window.CallDeferred(DesktopWindow.MethodName.ToggleMaximize);
             if (s.PoppedOut)
             {
@@ -673,11 +1221,12 @@ public partial class GaragixDesktop : Control
     {
         public int Wallpaper { get; set; }
         public bool BootSeen { get; set; }
+        public int UiScale { get; set; } = 100;
         public List<WindowState> Windows { get; set; } = [];
     }
 
     private sealed record WindowState(string Id, float X, float Y, float W, float H, bool Minimized, bool Maximized,
-        bool PoppedOut, int Screen, int NX, int NY, int NW, int NH);
+        bool PoppedOut, int Screen, int NX, int NY, int NW, int NH, string? File = null);
 }
 
 /// <summary>Apps, deren Eingabefeld beim Fokussieren den Cursor bekommen soll.</summary>
@@ -712,6 +1261,7 @@ public partial class Wallpaper(bool dim = false) : Control
     public override void _Draw()
     {
         var s = Size;
+        var k = s.Y / 1080f; // Linien wachsen mit (Vorschau in den Einstellungen ist klein)
         switch (_index)
         {
             case 0: // Server mit Sonnenbrille
@@ -721,17 +1271,17 @@ public partial class Wallpaper(bool dim = false) : Control
                 {
                     var a = i * Mathf.Tau / 12;
                     var c = new Vector2(s.X * 0.8f, s.Y * 0.25f);
-                    DrawLine(c + Vector2.FromAngle(a) * s.Y * 0.19f, c + Vector2.FromAngle(a) * s.Y * 0.26f, Ui.Yellow, 6);
+                    DrawLine(c + Vector2.FromAngle(a) * s.Y * 0.19f, c + Vector2.FromAngle(a) * s.Y * 0.26f, Ui.Yellow, 6 * k);
                 }
                 var box = new Rect2(s.X * 0.42f, s.Y * 0.42f, s.X * 0.22f, s.Y * 0.38f);
                 DrawRect(box, new Color("6c7a89"));
-                DrawRect(box, Ui.Ink, false, 6);
-                for (var i = 1; i < 4; i++) DrawLine(new Vector2(box.Position.X, box.Position.Y + box.Size.Y * i / 4), new Vector2(box.End.X, box.Position.Y + box.Size.Y * i / 4), Ui.Ink, 3);
+                DrawRect(box, Ui.Ink, false, 6 * k);
+                for (var i = 1; i < 4; i++) DrawLine(new Vector2(box.Position.X, box.Position.Y + box.Size.Y * i / 4), new Vector2(box.End.X, box.Position.Y + box.Size.Y * i / 4), Ui.Ink, 3 * k);
                 var g = new Vector2(box.GetCenter().X, box.Position.Y + box.Size.Y * 0.12f);
-                DrawRect(new Rect2(g.X - 60, g.Y - 14, 52, 28), Ui.Ink);
-                DrawRect(new Rect2(g.X + 8, g.Y - 14, 52, 28), Ui.Ink);
-                DrawLine(new Vector2(g.X - 8, g.Y - 6), new Vector2(g.X + 8, g.Y - 6), Ui.Ink, 4);
-                DrawCircle(box.Position + new Vector2(18, box.Size.Y - 18), 7, Ui.Green);
+                DrawRect(new Rect2(g.X - 60 * k, g.Y - 14 * k, 52 * k, 28 * k), Ui.Ink);
+                DrawRect(new Rect2(g.X + 8 * k, g.Y - 14 * k, 52 * k, 28 * k), Ui.Ink);
+                DrawLine(new Vector2(g.X - 8 * k, g.Y - 6 * k), new Vector2(g.X + 8 * k, g.Y - 6 * k), Ui.Ink, 4 * k);
+                DrawCircle(box.Position + new Vector2(18, box.Size.Y - 18) * k, 7 * k, Ui.Green);
                 break;
             case 1: // Kabelsalat
                 DrawRect(new Rect2(Vector2.Zero, s), new Color("4f7cac"));
@@ -741,24 +1291,24 @@ public partial class Wallpaper(bool dim = false) : Control
                 {
                     var pts = new Vector2[24];
                     var y = (float)rnd.NextDouble() * s.Y;
-                    for (var k = 0; k < pts.Length; k++)
-                        pts[k] = new Vector2(s.X * k / (pts.Length - 1), y + Mathf.Sin(k * 0.6f + i) * 60 + (float)rnd.NextDouble() * 20);
-                    DrawPolyline(pts, Ui.Ink, 14, true);
-                    DrawPolyline(pts, colors[i % colors.Length], 8, true);
+                    for (var n = 0; n < pts.Length; n++)
+                        pts[n] = new Vector2(s.X * n / (pts.Length - 1), y + (Mathf.Sin(n * 0.6f + i) * 60 + (float)rnd.NextDouble() * 20) * k);
+                    DrawPolyline(pts, Ui.Ink, 14 * k, true);
+                    DrawPolyline(pts, colors[i % colors.Length], 8 * k, true);
                 }
                 break;
             default: // Nachtschicht
                 DrawRect(new Rect2(Vector2.Zero, s), new Color("1e1b2e"));
                 var stars = new Random(3);
-                for (var i = 0; i < 80; i++) DrawCircle(new Vector2((float)stars.NextDouble() * s.X, (float)stars.NextDouble() * s.Y * 0.7f), 2, Ui.Paper);
-                DrawCircle(new Vector2(s.X * 0.2f, s.Y * 0.2f), 50, Ui.Cream);
-                DrawCircle(new Vector2(s.X * 0.2f + 22, s.Y * 0.2f - 10), 44, new Color("1e1b2e"));
+                for (var i = 0; i < 80; i++) DrawCircle(new Vector2((float)stars.NextDouble() * s.X, (float)stars.NextDouble() * s.Y * 0.7f), 2 * k, Ui.Paper);
+                DrawCircle(new Vector2(s.X * 0.2f, s.Y * 0.2f), 50 * k, Ui.Cream);
+                DrawCircle(new Vector2(s.X * 0.2f + 22 * k, s.Y * 0.2f - 10 * k), 44 * k, new Color("1e1b2e"));
                 for (var i = 0; i < 5; i++)
                 {
                     var r = new Rect2(s.X * (0.35f + i * 0.12f), s.Y * 0.55f, s.X * 0.08f, s.Y * 0.45f);
                     DrawRect(r, new Color("2c2a40"));
-                    DrawRect(r, Ui.Ink, false, 4);
-                    for (var k = 0; k < 6; k++) DrawCircle(r.Position + new Vector2(14, 20 + k * 30), 4, k % 3 == 0 ? Ui.Orange : Ui.Green);
+                    DrawRect(r, Ui.Ink, false, 4 * k);
+                    for (var n = 0; n < 6; n++) DrawCircle(r.Position + new Vector2(14, 20 + n * 30) * k, 4 * k, n % 3 == 0 ? Ui.Orange : Ui.Green);
                 }
                 break;
         }
