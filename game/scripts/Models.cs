@@ -65,16 +65,58 @@ public static class Models
     {
         if (node is MeshInstance3D mesh && mesh.Mesh is not null)
         {
-            var glowing = mesh.Name.ToString().EndsWith("_glow") || mesh.Name == "screen" || mesh.Name == "sun_patch";
+            var name = mesh.Name.ToString();
+            // Leuchtteile, Glanzstreifen und Lichtkegel (MODELLE.md 2.4, D-026) bekommen keinen Umriss.
+            var glowingName = name.EndsWith("_glow") || name == "screen" || name == "sun_patch" || name.Contains("_cone");
+            var glowing = glowingName;
             for (var i = 0; i < mesh.Mesh.GetSurfaceCount(); i++)
-                if (mesh.Mesh.SurfaceGetMaterial(i) is BaseMaterial3D m && Tooned.Add(m) && !glowing)
+            {
+                if (mesh.Mesh.SurfaceGetMaterial(i) is not BaseMaterial3D m) continue;
+                var mat = m.ResourceName;
+                var surfaceGlow = glowingName || mat.StartsWith("mat_glow_") || mat == "mat_glanz"; // je Fläche, sonst steckt eine Leuchtfläche die übrigen an
+                glowing |= surfaceGlow;
+                if (name.Contains("_cone"))
                 {
-                    m.DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon;
-                    m.SpecularMode = BaseMaterial3D.SpecularModeEnum.Toon;
+                    // Laternen-Lichtkegel: eigene, halbtransparente Kopie (das Glow-Material teilen sich auch die Fenster).
+                    var cone = (BaseMaterial3D)m.Duplicate();
+                    cone.Transparency = BaseMaterial3D.TransparencyEnum.Alpha;
+                    cone.ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded;
+                    cone.AlbedoColor = m.AlbedoColor with { A = 0.07f };
+                    cone.EmissionEnabled = false;
+                    cone.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
+                    mesh.SetSurfaceOverrideMaterial(i, cone);
+                    continue;
                 }
+                if (!Tooned.Add(m)) continue;
+                if (mat == "mat_glanz") MakeShine(m);
+                if (surfaceGlow) continue;
+                m.DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon;
+                m.SpecularMode = BaseMaterial3D.SpecularModeEnum.Toon;
+                if (Gloss.TryGetValue(mat, out var roughness))
+                {
+                    m.Roughness = roughness;
+                    m.MetallicSpecular = 0.6f;
+                }
+            }
             if (outline && !glowing) mesh.MaterialOverlay = Outline;
         }
         foreach (var child in node.GetChildren()) ApplyLook(child, outline);
+    }
+
+    /// <summary>Glanz-Ausnahmen (MODELLE.md 2.4): nur diese Materialien weichen von Roughness 1 ab; Spiegelung kommt aus Probes/SSR.</summary>
+    private static readonly Dictionary<string, float> Gloss = new()
+    {
+        ["mat_glas"] = 0.1f, ["mat_lack_blau"] = 0.3f, ["mat_lack_gelb"] = 0.3f, ["mat_auto_rot"] = 0.3f,
+        ["mat_chrom"] = 0.25f, ["mat_pfuetze"] = 0.05f,
+    };
+
+    /// <summary>Gemalter Comic-Glanz auf Glas: weiß, unbeleuchtet, 30 % deckend (design.md Numbers).</summary>
+    private static void MakeShine(BaseMaterial3D m)
+    {
+        m.ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded;
+        m.Transparency = BaseMaterial3D.TransparencyEnum.Alpha;
+        m.AlbedoColor = Colors.White with { A = 0.3f };
+        m.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
     }
 
     /// <summary>Setzt ein Modell an einen Anker/Slot: Anker wird Eltern-Node, lokale Transformation = Einheitsmatrix (MODELLE.md 3.1).</summary>

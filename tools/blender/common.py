@@ -51,6 +51,9 @@ PALETTE = {
     "haus_rosa": "#F0B8B0", "haus_weiss": "#EFEAE0", "gehweg": "#C9C3B8", "bordstein": "#A9A49B",
     "fenster": "#3D5A80", "auto_rot": "#E0584A", "huegel": "#8CC46E", "huegel_fern": "#A9D4C2",
     "wolke": "#FFFFFF", "jeans": "#4A6FA5", "haar": "#4A2E1A", "markierung": "#F4F1EA",
+    # Nachbarschaft (D-026, MODELLE.md 2.5)
+    "glas": "#8FB8D8", "glanz": "#FFFFFF", "pfuetze": "#4A5560", "lack_blau": "#3B6FB6",
+    "lack_gelb": "#E8C547", "gardine": "#F1E6CF", "ziegel": "#B5553C",
 }
 # LED-Materialien in Aus-Farbe (Emission 0) und ihre Glow-Materialien (Emission 1)
 LED = {  # led-name -> (aus-hex, glow-farbe)
@@ -58,7 +61,7 @@ LED = {  # led-name -> (aus-hex, glow-farbe)
     "disk": ("#5A3A12", "orange"),
     "error": ("#5A1A1A", "rot"),
 }
-GLOW = {"gruen": "#3BE36B", "orange": "#FFA62B", "rot": "#FF3B3B", "sun": "#FFF2B0", "window": "#FFE29A"}
+GLOW = {"gruen": "#3BE36B", "orange": "#FFA62B", "rot": "#FF3B3B", "sun": "#FFF2B0", "window": "#FFE29A", "tv": "#8FB4FF"}
 
 
 def hex_lin(h):
@@ -94,8 +97,26 @@ def _flat_material(name, hex_color, emission=0.0):
 
 
 def mat(palette_name):
-    """Material aus der Palette: mat('blech_blau') -> mat_blech_blau."""
+    """Material aus der Palette: mat('blech_blau') -> mat_blech_blau. Glanz-Farben (GLOSS) glänzen automatisch."""
+    if palette_name in GLOSS:
+        return mat_gloss(palette_name)
     return _flat_material(f"mat_{palette_name}", PALETTE[palette_name])
+
+
+# Glanz-Ausnahmen (MODELLE.md 2.4, D-026): nur diese Materialien weichen von Roughness 1 ab.
+GLOSS = {"glas": 0.1, "lack_blau": 0.3, "lack_gelb": 0.3, "auto_rot": 0.3, "chrom": 0.25, "pfuetze": 0.05}
+
+
+def mat_gloss(palette_name):
+    """Glänzendes Material (Godot setzt Toon-Glanz/Spiegelung je Grafik-Stufe): glas, lack_*, chrom, pfuetze."""
+    m = _flat_material(f"mat_{palette_name}", PALETTE[palette_name])
+    bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Roughness"].default_value = GLOSS[palette_name]
+    for spec in ("Specular IOR Level", "Specular"):
+        if spec in bsdf.inputs:
+            bsdf.inputs[spec].default_value = 0.5
+            break
+    return m
 
 
 def mat_led(led):
