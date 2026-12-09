@@ -42,6 +42,7 @@ public partial class WorkbenchView : Control
     private VBoxContainer _inventory = null!;
     private VBoxContainer _steps = null!;
     private Label _stats = null!;
+    private Control _psuWarning = null!;
     private Label _message = null!;
     private ProgressBar _progress = null!;
     private CheckButton _undo = null!;
@@ -110,6 +111,8 @@ public partial class WorkbenchView : Control
         _stats.AddThemeFontOverride("font", Ui.Mono);
         _stats.AddThemeFontSizeOverride("font_size", 14);
         rightBox.AddChild(_stats);
+        _psuWarning = Ui.IconLabel("bench/warning", "Netzteil zu schwach!", Ui.Red);
+        rightBox.AddChild(_psuWarning);
         _undo = new CheckButton { Text = "Lösen statt festmachen" };
         _undo.Toggled += _ => Rebuild(force: true);
         rightBox.AddChild(_undo);
@@ -274,6 +277,7 @@ public partial class WorkbenchView : Control
         if (s is null)
         {
             _stats.Text = "";
+            _psuWarning.Visible = false;
             _steps.AddChild(Ui.Label("Die Werkbank ist leer.", Ui.Muted));
             _steps.AddChild(Ui.Button("+ Neuen Server anfangen", () =>
             {
@@ -290,8 +294,8 @@ public partial class WorkbenchView : Control
 
         _stats.Text =
             $"{s.Name}: {(s.IsComplete ? "vollständig" : "unvollständig")}{(s.Chassis is null ? "" : s.SidePanelOn ? ", zu" : ", offen")}\n" +
-            $"{s.Cores} Kerne · {s.RamGb} GB · {s.StorageGb} GB · {s.LoadWatts}/{s.Psu?.CapacityWatts ?? 0} W" +
-            (s.Psu is not null && !s.PsuSufficient ? "\n⚠ Netzteil zu schwach!" : "");
+            $"{s.Cores} Kerne · {s.RamGb} GB · {s.StorageGb} GB · {s.LoadWatts}/{s.Psu?.CapacityWatts ?? 0} W";
+        _psuWarning.Visible = s.Psu is not null && !s.PsuSufficient;
 
         var undo = _undo.ButtonPressed;
         var steps = Steps(s).ToList();
@@ -302,7 +306,7 @@ public partial class WorkbenchView : Control
             foreach (var issue in group)
             {
                 var i = issue;
-                var b = Ui.Button(Icon(i.Step) + " " + Assembly.Describe(i.Step), () => StartStep(i.Part, i.Step));
+                var b = Ui.Button(Assembly.Describe(i.Step), () => StartStep(i.Part, i.Step), icon: Icon(i.Step));
                 b.AddThemeFontSizeOverride("font_size", 14);
                 flow.AddChild(b);
             }
@@ -319,32 +323,32 @@ public partial class WorkbenchView : Control
             foreach (var part in removable)
             {
                 var p = part;
-                flow.AddChild(Ui.Button($"↑ {p.Name}", () => Busy(_game.InstallSeconds, () => Do(_game.RemovePart(s, p, handsOn: true), $"{p.Name} ist raus.")), true));
+                flow.AddChild(Ui.Button(p.Name, () => Busy(_game.InstallSeconds, () => Do(_game.RemovePart(s, p, handsOn: true), $"{p.Name} ist raus.")), true, "bench/remove"));
             }
             _steps.AddChild(flow);
         }
         var actions = new HFlowContainer();
-        actions.AddChild(Ui.Button($"Entstauben ({_game.DustSprays})", () => Do(_game.Dust(s), "Pffft! Staubwolke."), _game.DustSprays > 0));
+        actions.AddChild(Ui.Button($"Entstauben ({_game.DustSprays})", () => Do(_game.Dust(s), "Pffft! Staubwolke."), _game.DustSprays > 0, "bench/dust"));
         if (AtWorkbench) // vor Ort bleibt der Server stehen; Aufheben geht im Fenster des Servers
             actions.AddChild(Ui.Button("Aufheben", () =>
             {
                 var r = _game.PickUp(s);
                 Do(r, $"{s.Name} ist in deinen Armen. Ab ins Regal (E am Regal).");
                 if (r.Ok) _arms("grab");
-            }, s.IsClosed && s.IsComplete));
+            }, s.IsClosed && s.IsComplete, "action/pick_up"));
         _steps.AddChild(actions);
         if (_game.LeftoverScrews > 0) _steps.AddChild(Ui.Label($"Übrige Schrauben: {_game.LeftoverScrews}. Das ist normal. Glaube ich.", Ui.Muted));
     }
 
     private static string Icon(string step) =>
-        Assembly.IsScrew(step) ? "⊕" : Assembly.IsCable(step) ? "⌁" : step switch
+        Assembly.IsScrew(step) ? "bench/screw" : Assembly.IsCable(step) ? "bench/cable" : step switch
         {
-            Assembly.Panel => "□",
-            Assembly.Lever => "↓",
-            Assembly.Paste => "●",
-            Assembly.Cooler => "❄",
-            Assembly.IoShield => "▭",
-            _ => "•",
+            Assembly.Panel => "bench/panel",
+            Assembly.Lever => "bench/lever",
+            Assembly.Paste => "bench/paste",
+            Assembly.Cooler => "bench/cooler",
+            Assembly.IoShield => "bench/io_shield",
+            _ => "bench/next_step",
         };
 
     // ---------- Hotspots in 3D ----------

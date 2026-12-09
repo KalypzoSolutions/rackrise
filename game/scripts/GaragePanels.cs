@@ -5,7 +5,7 @@ using RackRise.Sim.Servers;
 namespace RackRise.Client;
 
 /// <summary>Gemeinsame Basis für Dialoge in der Garage: Kärtchen in der Mitte, Esc schließt (über Main).</summary>
-public abstract partial class GarageDialog(string title, float width = 520) : Control
+public abstract partial class GarageDialog(string title, float width = 520, string? icon = null) : Control
 {
     protected VBoxContainer Content = null!;
     private Label _message = null!;
@@ -17,7 +17,7 @@ public abstract partial class GarageDialog(string title, float width = 520) : Co
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Theme = Ui.Theme;
         AddChild(new ColorRect { Color = new Color(0, 0, 0, 0.25f), AnchorRight = 1, AnchorBottom = 1, MouseFilter = MouseFilterEnum.Ignore });
-        var (root, box) = Ui.Dialog(title, width);
+        var (root, box) = Ui.Dialog(title, width, icon);
         AddChild(root);
         Content = new VBoxContainer();
         Content.AddThemeConstantOverride("separation", 8);
@@ -56,7 +56,7 @@ public abstract partial class GarageDialog(string title, float width = 520) : Co
 /// Regal von hinten (docs/features/server-assembly/design.md, Regeln 12–13): 12 Plätze, getragenen Server einschieben,
 /// Strom- und Netzkabel stecken, Einschaltknopf, Server herausnehmen. Dazu Steckdosenleiste und Router mit ihren Plätzen.
 /// </summary>
-public partial class RackPanel(Sim.Game game, Action<string> arms, Action<Server> service, Action<Server, bool> takeCable) : GarageDialog("Regal (Rückseite)", 780)
+public partial class RackPanel(Sim.Game game, Action<string> arms, Action<Server> service, Action<Server, bool> takeCable) : GarageDialog("Regal (Rückseite)", 780, "device/server")
 {
     protected override void Build()
     {
@@ -112,15 +112,15 @@ public static class ServerControls
         box.AddChild(Ui.Label($"{s.Name} · {state}", s.IsUp ? Ui.Green : s.IsPoweredOn ? Ui.Warn : Ui.Red, wrap: false));
         var cables = new HFlowContainer();
         cables.AddChild(s.PowerPlugged
-            ? Ui.Button("⚡ Strom ziehen", () => { game.DisconnectPower(s); arms("pull"); say(ActionResult.Success, "Stecker raus. Der Server ist aus."); })
-            : Ui.Button("⚡ Stromkabel nehmen", () => takeCable(s, true)));
+            ? Ui.Button("Strom ziehen", () => { game.DisconnectPower(s); arms("pull"); say(ActionResult.Success, "Stecker raus. Der Server ist aus."); }, icon: "action/power_unplug")
+            : Ui.Button("Stromkabel nehmen", () => takeCable(s, true), icon: "action/power_plug"));
         cables.AddChild(s.NetworkPlugged
-            ? Ui.Button("⇄ Netz ziehen", () => { game.DisconnectNetwork(s); arms("pull"); say(ActionResult.Success, "Netzkabel raus. Kunden sehen nichts mehr."); })
-            : Ui.Button("⇄ Netzkabel nehmen", () => takeCable(s, false)));
+            ? Ui.Button("Netz ziehen", () => { game.DisconnectNetwork(s); arms("pull"); say(ActionResult.Success, "Netzkabel raus. Kunden sehen nichts mehr."); }, icon: "action/net_unplug")
+            : Ui.Button("Netzkabel nehmen", () => takeCable(s, false), icon: "action/net_plug"));
         box.AddChild(cables);
         var actions = new HFlowContainer();
         if (s.IsPoweredOn)
-            actions.AddChild(Ui.Button("Ausschalten (hart)", () => { s.PowerOff(); say(ActionResult.Success, $"{s.Name} ist aus. Hart, aber fair."); }));
+            actions.AddChild(Ui.Button("Ausschalten (hart)", () => { s.PowerOff(); say(ActionResult.Success, $"{s.Name} ist aus. Hart, aber fair."); }, icon: "os/shutdown"));
         else
         {
             actions.AddChild(Ui.Button("Einschalten", () =>
@@ -128,23 +128,23 @@ public static class ServerControls
                 var r = game.PowerOn(s);
                 if (r.Ok) Sfx.Play("boot", -12);
                 say(r, $"{s.Name} fährt hoch. Weiter am Admin-PC: ssh {s.Name}");
-            }));
+            }, icon: "action/power_button"));
             actions.AddChild(Ui.Button("Aufheben", () =>
             {
                 var r = game.PickUp(s);
                 if (r.Ok) arms("grab");
                 say(r, $"{s.Name} ist in deinen Armen. Zur Werkbank (E) oder abstellen (G).");
-            }));
+            }, icon: "action/pick_up"));
         }
-        actions.AddChild(Ui.Button("🔧 Aufschrauben", () => service(s)));
+        actions.AddChild(Ui.Button("Aufschrauben", () => service(s), icon: "action/open_case"));
         box.AddChild(actions);
-        if (Sim.Game.HasAltar(s)) box.AddChild(Ui.Label($"✦ Uptime {s.UptimeDays:0} Tage. Ein Altar ist erschienen.", Ui.Orange));
+        if (Sim.Game.HasAltar(s)) box.AddChild(Ui.IconLabel("state/altar", $"Uptime {s.UptimeDays:0} Tage. Ein Altar ist erschienen.", Ui.Orange));
         return box;
     }
 }
 
 /// <summary>Ein frei im Raum abgestellter Server von hinten (D-018): Kabel stecken, einschalten, aufheben.</summary>
-public partial class ServerPanel(Sim.Game game, Server server, Action<string> arms, Action<Server> service, Action<Server, bool> takeCable) : GarageDialog($"{server.Name} (Rückseite)", 460)
+public partial class ServerPanel(Sim.Game game, Server server, Action<string> arms, Action<Server> service, Action<Server, bool> takeCable) : GarageDialog($"{server.Name} (Rückseite)", 460, "device/server")
 {
     protected override void Build()
     {
@@ -159,7 +159,7 @@ public partial class ServerPanel(Sim.Game game, Server server, Action<string> ar
 }
 
 /// <summary>Sicherungskasten (docs/features/power-heat/design.md): Verbrauch, Grenze, Hebel wieder hoch.</summary>
-public partial class FusePanel(Sim.Game game) : GarageDialog("Sicherungskasten", 460)
+public partial class FusePanel(Sim.Game game) : GarageDialog("Sicherungskasten", 460, "device/fuse_box")
 {
     protected override void Build()
     {
@@ -179,16 +179,16 @@ public partial class FusePanel(Sim.Game game) : GarageDialog("Sicherungskasten",
         }
         else Content.AddChild(Ui.Label("Der Hebel ist oben. Alles gut. Noch.", Ui.Green));
         var climate = new HFlowContainer();
-        climate.AddChild(Ui.Button(game.DoorOpen ? "Tor schließen" : "Tor öffnen", () => game.SetDoor(!game.DoorOpen)));
-        if (game.OwnsFan) climate.AddChild(Ui.Button(game.FanOn ? "Ventilator aus" : "Ventilator an", () => Say(game.SetFan(!game.FanOn), "Ok.")));
-        if (game.OwnsAirConditioner) climate.AddChild(Ui.Button(game.AirConditionerOn ? "Klimagerät aus" : "Klimagerät an", () => Say(game.SetAirConditioner(!game.AirConditionerOn), "Ok.")));
+        climate.AddChild(Ui.Button(game.DoorOpen ? "Tor schließen" : "Tor öffnen", () => game.SetDoor(!game.DoorOpen), icon: "device/garage_door"));
+        if (game.OwnsFan) climate.AddChild(Ui.Button(game.FanOn ? "Ventilator aus" : "Ventilator an", () => Say(game.SetFan(!game.FanOn), "Ok."), icon: "device/fan"));
+        if (game.OwnsAirConditioner) climate.AddChild(Ui.Button(game.AirConditionerOn ? "Klimagerät aus" : "Klimagerät an", () => Say(game.SetAirConditioner(!game.AirConditionerOn), "Ok."), icon: "device/air_conditioner"));
         Content.AddChild(climate);
         if (!game.OwnsFan || !game.OwnsAirConditioner) Content.AddChild(Ui.Label("Ventilator und Klimagerät gibt's in der Blechbude (blechbude.gx).", Ui.Muted));
     }
 }
 
 /// <summary>Kaffeemaschine (docs/features/coffee/design.md).</summary>
-public partial class CoffeePanel(Sim.Game game) : GarageDialog("Kaffeemaschine „Brühbert“", 440)
+public partial class CoffeePanel(Sim.Game game) : GarageDialog("Kaffeemaschine „Brühbert“", 440, "device/coffee_machine")
 {
     protected override double RefreshSeconds => 0.2;
 
@@ -218,14 +218,14 @@ public partial class CoffeePanel(Sim.Game game) : GarageDialog("Kaffeemaschine �
 }
 
 /// <summary>Schlafplatz (docs/features/sleep/design.md): bis morgen oder Nickerchen.</summary>
-public partial class SleepPanel(Sim.Game game, Action<SleepPlan> sleep) : GarageDialog("Schlafplatz", 440)
+public partial class SleepPanel(Sim.Game game, Action<SleepPlan> sleep) : GarageDialog("Schlafplatz", 440, "device/bed")
 {
     protected override void Build()
     {
         Content.AddChild(Ui.Label($"{Sim.Game.BedName(game.Bed)} · +{Sim.Game.EnergyPerHour(game.Bed):0} Energie pro Stunde · Energie jetzt {game.Energy:0}"));
         var can = game.CanLieDown();
         if (!can.Ok) Content.AddChild(Ui.Label(can.Reason!, Ui.Muted));
-        Content.AddChild(Ui.Button($"Bis morgen {Tuning.WakeUpHour:00}:00 schlafen", () => sleep(SleepPlan.UntilMorning), can.Ok));
+        Content.AddChild(Ui.Button($"Bis morgen {Tuning.WakeUpHour:00}:00 schlafen", () => sleep(SleepPlan.UntilMorning), can.Ok, "hud/night"));
         Content.AddChild(Ui.Button($"Nickerchen ({Tuning.NapHours:0} Std.)", () => sleep(SleepPlan.Nap), can.Ok));
         var wake = new CheckBox { Text = "Bei kritischem Alarm wecken", ButtonPressed = game.WakeOnCriticalAlert };
         wake.Toggled += on => game.WakeOnCriticalAlert = on;
@@ -312,7 +312,7 @@ public partial class LaptopPanel(Sim.Game game) : Control
 
 /// <summary>Leiste, Router oder Switch (Regel 13): belegte Plätze, eigenes Kabel nehmen oder ziehen, aufheben.</summary>
 public partial class DevicePanel(Sim.Game game, GarageDevice device, Action<string> arms, Action<GarageDevice> takeCable, Action<GarageDevice> pickUp)
-    : GarageDialog(device.Name, 420)
+    : GarageDialog(device.Name, 420, device.Kind switch { DeviceKind.PowerStrip => "device/power_strip", DeviceKind.Router => "device/router", _ => "device/switch" })
 {
     protected override void Build()
     {
@@ -328,9 +328,9 @@ public partial class DevicePanel(Sim.Game game, GarageDevice device, Action<stri
         var row = new HFlowContainer();
         if (device.Kind != DeviceKind.Router)
             row.AddChild(device.Uplink is null
-                ? Ui.Button(device.Kind == DeviceKind.PowerStrip ? "⚡ Kabel nehmen" : "⇄ Kabel nehmen", () => takeCable(device))
-                : Ui.Button("Kabel ziehen", () => { game.UnplugDevice(device); arms("pull"); Say(ActionResult.Success, "Stecker raus. Alles, was dranhängt, hat jetzt Pause."); }));
-        row.AddChild(Ui.Button("Aufheben", () => pickUp(device)));
+                ? Ui.Button("Kabel nehmen", () => takeCable(device), icon: device.Kind == DeviceKind.PowerStrip ? "action/power_plug" : "action/net_plug")
+                : Ui.Button("Kabel ziehen", () => { game.UnplugDevice(device); arms("pull"); Say(ActionResult.Success, "Stecker raus. Alles, was dranhängt, hat jetzt Pause."); }, icon: device.Kind == DeviceKind.PowerStrip ? "action/power_unplug" : "action/net_unplug"));
+        row.AddChild(Ui.Button("Aufheben", () => pickUp(device), icon: "action/pick_up"));
         Content.AddChild(row);
     }
 }

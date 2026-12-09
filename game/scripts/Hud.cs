@@ -17,7 +17,9 @@ public partial class Hud : CanvasLayer
     private Label _room = null!;
     private ProgressBar _energy = null!;
     private Label _energyText = null!;
-    private Label _crosshair = null!;
+    private TextureRect _crosshair = null!;
+    private TextureRect _night = null!;
+    private const int CrosshairSize = 28;
     private HBoxContainer _prompt = null!;
     private VBoxContainer _toasts = null!;
     private string? _shownPrompt;
@@ -48,13 +50,14 @@ public partial class Hud : CanvasLayer
         _time = Ui.Label("", wrap: false);
         _money = Ui.Label("", wrap: false);
         _rep = Ui.Label("", Ui.Muted, wrap: false);
-        top.AddChild(_time);
-        top.AddChild(_money);
-        top.AddChild(_rep);
+        _night = Ui.IconRect("hud/night", 20);
+        top.AddChild(Row(Ui.IconRect("hud/clock", 22), _time, _night));
+        top.AddChild(Row(Ui.IconRect("hud/money", 22), _money));
+        top.AddChild(Row(Ui.IconRect("hud/reputation", 22), _rep));
         column.AddChild(top);
         var energyRow = new HBoxContainer();
         energyRow.AddThemeConstantOverride("separation", 8);
-        energyRow.AddChild(Ui.Label("☕", wrap: false));
+        energyRow.AddChild(Ui.IconRect("hud/energy", 22));
         _energy = Ui.Bar(1, Ui.Green, 160);
         _energy.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         energyRow.AddChild(_energy);
@@ -64,12 +67,10 @@ public partial class Hud : CanvasLayer
         energyRow.AddChild(_room);
         column.AddChild(energyRow);
 
-        _crosshair = new Label { Text = "•", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        _crosshair.SetAnchorsPreset(Control.LayoutPreset.Center);
-        _crosshair.AddThemeColorOverride("font_color", Ui.Paper);
-        _crosshair.AddThemeColorOverride("font_outline_color", Ui.Ink);
-        _crosshair.AddThemeConstantOverride("outline_size", 6);
-        _crosshair.AddThemeFontSizeOverride("font_size", 22);
+        _crosshair = Ui.IconRect("hud/crosshair", CrosshairSize);
+        _crosshair.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
+        _crosshair.GrowHorizontal = Control.GrowDirection.Both;
+        _crosshair.GrowVertical = Control.GrowDirection.Both;
         _root.AddChild(_crosshair);
 
         _prompt = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -85,6 +86,14 @@ public partial class Hud : CanvasLayer
         _root.AddChild(_toasts);
     }
 
+    private static HBoxContainer Row(params Control[] items)
+    {
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", 4);
+        foreach (var item in items) row.AddChild(item);
+        return row;
+    }
+
     /// <summary>Ganzes HUD ein-/ausblenden (am PC, D-013).</summary>
     public void ShowHud(bool visible) => _root.Visible = visible;
 
@@ -93,6 +102,7 @@ public partial class Hud : CanvasLayer
     {
         _crosshair.Visible = walking;
         if (text == _shownPrompt) return;
+        _crosshair.Texture = Ui.Icon(text is null ? "hud/crosshair" : "hud/crosshair_use", CrosshairSize); // Rahmen = hier geht was
         _shownPrompt = text;
         Ui.Clear(_prompt);
         if (text is null) return;
@@ -109,7 +119,8 @@ public partial class Hud : CanvasLayer
     public override void _Process(double delta)
     {
         var minutes = (int)(_game.HourOfDay * 60);
-        _time.Text = $"W{_game.Clock.Week} · Tag {_game.Clock.Day} · {minutes / 60:00}:{minutes % 60:00}{(_game.IsNight ? " ☾" : "")}";
+        _time.Text = $"W{_game.Clock.Week} · Tag {_game.Clock.Day} · {minutes / 60:00}:{minutes % 60:00}";
+        _night.Visible = _game.IsNight;
         _money.Text = Ui.Euro(_game.Wallet.Balance);
         _money.AddThemeColorOverride("font_color", _game.Wallet.Balance < 0 ? Ui.Red : Ui.Ink);
         _rep.Text = $"Ruf {_game.Reputation.Value}";

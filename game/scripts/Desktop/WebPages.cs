@@ -232,7 +232,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             var price = Ui.Title(Ui.Euro(l.PriceEuro), 20);
             price.AddThemeColorOverride("font_color", Ui.Orange);
             box.AddChild(price);
-            var watch = Ui.Button(game.IsWatched(l.Id) ? "♥ gemerkt" : "♡ merken", () => { game.ToggleWatch(listing); browser.Rerender(); });
+            var watch = Ui.Button(game.IsWatched(l.Id) ? "gemerkt" : "merken", () => { game.ToggleWatch(listing); browser.Rerender(); }, icon: game.IsWatched(l.Id) ? "web/watch_set" : "web/watch");
             box.AddChild(watch);
             grid.AddChild(Ui.Card(Colors.White, box));
         }
@@ -266,7 +266,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             Show(feedback, r, $"Gekauft! {l.Part.Name} kommt morgen früh um 08:00.");
             if (r.Ok) browser.Rerender();
         }, game.Wallet.CanBuy));
-        buttons.AddChild(Ui.Button(game.IsWatched(l.Id) ? "♥ gemerkt" : "♡ merken", () => { game.ToggleWatch(l); browser.Rerender(); }));
+        buttons.AddChild(Ui.Button(game.IsWatched(l.Id) ? "gemerkt" : "merken", () => { game.ToggleWatch(l); browser.Rerender(); }, icon: game.IsWatched(l.Id) ? "web/watch_set" : "web/watch"));
         box.AddChild(buttons);
         box.AddChild(feedback);
         body.AddChild(Ui.Card(Colors.White, box));
@@ -370,8 +370,8 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             box.AddChild(Ui.Title(o.Name, 18));
             box.AddChild(Ui.Label(o.Description));
             var owned = game.Owns(o.Item);
-            box.AddChild(Ui.Button(owned ? "✔ hast du" : $"Kaufen · {Ui.Euro(o.PriceEuro)}",
-                () => { Show(feedback, game.BuyEquipment(o.Item), $"{o.Name} gehört jetzt dir."); browser.Rerender(); }, !owned && game.Wallet.CanBuy));
+            box.AddChild(Ui.Button(owned ? "hast du" : $"Kaufen · {Ui.Euro(o.PriceEuro)}",
+                () => { Show(feedback, game.BuyEquipment(o.Item), $"{o.Name} gehört jetzt dir."); browser.Rerender(); }, !owned && game.Wallet.CanBuy, owned ? "state/ok" : "web/cart"));
             body.AddChild(Ui.Card(Colors.White, box));
         }
     }
@@ -413,7 +413,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             text.AddChild(Ui.Label(o.Description, Ui.Muted));
             box.AddChild(text);
             var owned = game.Owns(o.Item);
-            box.AddChild(Ui.Button(owned ? "✔ hast du" : "In den Warenkorb", () => { Cart.Add(o.Name); browser.Rerender(); }, !owned && !Cart.Contains(o.Name)));
+            box.AddChild(Ui.Button(owned ? "hast du" : "In den Warenkorb", () => { Cart.Add(o.Name); browser.Rerender(); }, !owned && !Cart.Contains(o.Name), owned ? "state/ok" : "web/cart_add"));
             body.AddChild(Ui.Card(Colors.White, box));
         }
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using Godot;
 
@@ -74,6 +75,8 @@ public static class Ui
         t.SetStylebox("pressed", "Button", Box(Orange, radius: 12, pad: 12, shadow: 0));
         t.SetStylebox("disabled", "Button", Box(new Color("d8d2c2"), radius: 12, pad: 12, borderColor: new Color(Ink, 0.4f), shadow: 0));
         t.SetStylebox("focus", "Button", Box(Colors.Transparent, border: 2, radius: 12, borderColor: Blue, shadow: 0));
+        t.SetConstant("icon_max_width", "Button", IconSize);
+        t.SetConstant("h_separation", "Button", 8);
 
         t.SetStylebox("panel", "PanelContainer", Box(Paper, border: 4, radius: 16, shadow: 6, pad: 14));
         t.SetStylebox("panel", "Panel", Box(Paper, border: 4, radius: 16, shadow: 6));
@@ -147,7 +150,7 @@ public static class Ui
     }
 
     /// <summary>Kleiner Dialog in der Mitte mit fester Breite.</summary>
-    public static (PanelContainer Root, VBoxContainer Content) Dialog(string title, float width = 460)
+    public static (PanelContainer Root, VBoxContainer Content) Dialog(string title, float width = 460, string? icon = null)
     {
         var root = new PanelContainer { CustomMinimumSize = new Vector2(width, 0) };
         root.SetAnchorsPreset(Control.LayoutPreset.Center);
@@ -156,7 +159,15 @@ public static class Ui
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 10);
         root.AddChild(box);
-        box.AddChild(Title(title));
+        if (icon is null) box.AddChild(Title(title));
+        else
+        {
+            var header = new HBoxContainer();
+            header.AddThemeConstantOverride("separation", 10);
+            header.AddChild(IconRect(icon, 36));
+            header.AddChild(Title(title));
+            box.AddChild(header);
+        }
         return (root, box);
     }
 
@@ -190,11 +201,55 @@ public static class Ui
         return row;
     }
 
-    public static Button Button(string text, System.Action onPressed, bool enabled = true)
+    public static Button Button(string text, System.Action onPressed, bool enabled = true, string? icon = null)
     {
-        var button = new Button { Text = text, Disabled = !enabled };
+        var button = new Button { Text = text, Disabled = !enabled, Icon = icon is null ? null : Icon(icon) };
         button.Pressed += onPressed;
         return button;
+    }
+
+    /// <summary>Normale Icon-Größe in Knöpfen und Zeilen.</summary>
+    public const int IconSize = 24;
+
+    private static readonly Dictionary<(string, int), Texture2D?> IconCache = new();
+
+    /// <summary>
+    /// Icon aus docs/UI-ICONS.md (game/assets/ui/icons/&lt;name&gt;.svg), doppelt so groß gerastert wie angezeigt,
+    /// damit es auch bei hochskalierter Oberfläche scharf bleibt. Fehlt die Datei, null (Knopf zeigt dann nur Text).
+    /// </summary>
+    // shortcut: SVGs werden zur Laufzeit gelesen (Ordner hat .gdignore, keine .import-Dateien); beim ersten Export „assets/ui/icons/*“ als Include-Filter eintragen.
+    public static Texture2D? Icon(string name, int size = IconSize)
+    {
+        if (IconCache.TryGetValue((name, size), out var cached)) return cached;
+        var path = $"res://assets/ui/icons/{name}.svg";
+        Texture2D? texture = null;
+        var image = new Image();
+        if (!Godot.FileAccess.FileExists(path)) GD.PushWarning($"Icon fehlt: {name}");
+        else if (image.LoadSvgFromString(Godot.FileAccess.GetFileAsString(path), size * 2 / 64f) == Error.Ok) texture = ImageTexture.CreateFromImage(image);
+        return IconCache[(name, size)] = texture;
+    }
+
+    /// <summary>Icon als Control in fester Größe.</summary>
+    public static TextureRect IconRect(string name, int size = IconSize) => new()
+    {
+        Texture = Icon(name, size),
+        CustomMinimumSize = new Vector2(size, size),
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+        SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        MouseFilter = Control.MouseFilterEnum.Ignore,
+    };
+
+    /// <summary>Icon plus Text nebeneinander.</summary>
+    public static HBoxContainer IconLabel(string icon, string text, Color? color = null, int size = IconSize)
+    {
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", 6);
+        row.AddChild(IconRect(icon, size));
+        var label = Label(text, color, wrap: false);
+        label.VerticalAlignment = VerticalAlignment.Center;
+        row.AddChild(label);
+        return row;
     }
 
     /// <summary>Text. <paramref name="wrap"/> nur in senkrechten Listen nutzen; in Zeilen (HBox) bricht er sonst jeden Buchstaben um.</summary>

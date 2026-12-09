@@ -24,3 +24,4 @@ __pycache__/
 
 # Vorschau-Renders der Blender-Skripte (bleiben lokal)
 docs/model-previews/
+docs/ui-icon-preview/
