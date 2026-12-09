@@ -119,6 +119,12 @@ Für Inventar, Lager, Warenkorb, Serverliste, Bitbasar-Filter.
 | `app/settings` | Einstellungen | `⚙` | 9 |
 | `app/overview` | Übersicht | – | 17 |
 | `app/shop` | Verknüpfung „Einkaufen“ | – | 16 |
+| `app/files` | Dateien (Ordner-Ansicht) | – | 17 |
+| `app/editor` | Editor (Textdateien, Notizen) | – | 17 |
+| `app/calculator` | Rechner | – | 17 |
+| `app/task_manager` | Task-Manager | – | 17 |
+| `os/folder`, `os/file` | Ordner und Datei in „Dateien“ | – | 17 |
+| `os/restore` | Fenster-Knopf „Wiederherstellen“ (maximiert) | – | 17 |
 | `os/delivery` | Lieferung-Benachrichtigung | `▤` | 6 |
 | `os/pause` / `os/stand_up` / `os/shutdown` | Startmenü-Einträge | `‖` / `↩` / `○` | 9 |
 | `os/popout` | Fenster herausgelöst | `⇱` | 9 |

@@ -165,17 +165,20 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [ ] Filter „Passt zu: <Server/Werkbank>“ oben in der Liste (im Warenkorb gibt es die Prüfung schon)
 - [ ] „Ersatz suchen“ in Serverliste und Wachhund bei defekten Teilen
 - [x] Lieferkarton zur Lieferzeit vor dem Tor (Modell 30, mehrere als Stapel), Kurier klingelt; reintragen optional
-- [ ] Desktop-Verknüpfung „Einkaufen“
+- [x] Desktop-Verknüpfung „Einkaufen“ *(Phase 17)*
 - [x] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter; Startgeld und Preise ggf. nachziehen
 
 ### Phase 17: Desktop überarbeiten ([Admin-PC-Desktop](features/admin-desktop/design.md) Regel 7, D-021)
 - [ ] Beim eigenen Durchspielen notieren, was am jetzigen Desktop stört; Liste in der Feature-Notiz ergänzen
-- [ ] Desktop in voller Fensterauflösung statt hochskalierter Viewport-Textur; UI-Skalierung 100/125/150 %
-- [ ] Startseite „Übersicht“ mit Kacheln (Geld, Anfragen, Alarme, Server, Lieferungen)
-- [ ] Symbole im Raster und gruppiert; Startmenü mit Suchfeld
-- [ ] Alle Apps auf das Comic-Theme umstellen, Greybox-Reste entfernen; Fenster-Animation
-- [ ] Benachrichtigungen mit Aktions-Knöpfen; Doppelklick auf Server öffnet Konsole mit `ssh`
-- [ ] Taskleiste mit größeren Symbolen, Vorschau, Geld, Energie, Uhr
+- [x] Desktop in voller Fensterauflösung statt hochskalierter Viewport-Textur; UI-Skalierung 100/125/150 % *(Einstellungen › Anzeige)*
+- [x] Startseite „Übersicht“ mit Kacheln (Geld, Anfragen, Alarme, Server, Lieferungen, Garage); öffnet beim Anmelden
+- [x] Symbole im Raster und gruppiert; Startmenü mit Suchfeld (Apps, Webseiten, Server)
+- [x] Alle Apps auf das Comic-Theme umstellen, Greybox-Reste entfernen; Fenster-Animation
+- [x] Benachrichtigungen mit Aktions-Knöpfen; Doppelklick auf Server öffnet Konsole mit `ssh` *(Serverliste, Wachhund, Task-Manager)*
+- [x] Taskleiste mit größeren Symbolen, Vorschau (Fenstertitel beim Darüberfahren), Geld, Energie, Uhr
+- [x] Bedienung wie ein gewohnter Windows-PC (D-028): Startknopf, Suche, angeheftete/laufende Apps, Kontextmenüs, Andocken halb/Viertel mit Vorschau, Größe an allen Kanten, Fenstermenü, „Desktop anzeigen“
+- [x] Neue Apps: Dateien, Editor (Dokumente im Spielstand, Version 9), Rechner, Task-Manager *(sim.Tests/DesktopTests.cs)*
+- [ ] Vorschaubild der Fenster beim Darüberfahren über die Taskleiste (heute nur Titel)
 
 ### Phase 18: Grafik & Umgebung ([Notiz](features/graphics/design.md), D-022)
 - [x] Auflösung: Render-Skalierung 1,0, Standard 1920 × 1080, `content_scale_mode = canvas_items`; MSAA 4× + FXAA; Grafik-Einstellungen im Pausemenü (Kantenglättung, Schatten, Vollbild, „Grafik niedrig“) in `user://settings.cfg` *(Auflösung folgt der Fenstergröße; eigene Auswahl erst mit dem Einstellungsmenü aus Phase 21)*
@@ -250,7 +253,7 @@ Reihenfolge so, dass nach jedem Schritt etwas Sichtbares im Spiel ist. Modelle a
 - [ ] Gag-Funde auf nicht gelöschten Platten mit `wipe` in der Konsole
 - [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter
 
-### Phase 24: Netzwerkgeräte und Stapeln ([Hardware-Katalog](features/hardware-catalog/design.md) Abschnitt 10, [Zusammenbau](features/server-assembly/design.md) Regel 15, D-028)
+### Phase 24: Netzwerkgeräte und Stapeln ([Hardware-Katalog](features/hardware-catalog/design.md) Abschnitt 10, [Zusammenbau](features/server-assembly/design.md) Regel 15, D-029)
 **Netzwerkgeräte (Sim, mit Tests)**
 - [ ] Geräte-Modelle statt fester Werte: Hersteller, Modell, Stufe, Art (Router/Switch), Bauform (Desktop/19″), Ports, Watt, Lautstärke, gemanagt, Grundpreis; Tabelle aus dem Katalog; `Tuning.RouterPorts`/`SwitchPorts` entfallen
 - [ ] Start-Geräte heißen „Funkloch Kistchen 4“ und „Weichensteller Weiche 8“; alte Spielstände übernehmen sie (Spielstand-Version erhöhen)

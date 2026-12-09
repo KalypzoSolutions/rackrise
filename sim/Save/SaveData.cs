@@ -42,9 +42,11 @@ public sealed record SaveData(
     List<TransactionData>? Transactions = null,
     List<HistoryData>? History = null,
     // ab Version 8 (D-025: Marktplatz, Warenkörbe, Pakete; ersetzt Listings/Deliveries)
-    MarketData? Market = null)
+    MarketData? Market = null,
+    // ab Version 9 (D-028: eigene Dokumente auf dem Admin-PC)
+    Dictionary<string, string>? Documents = null)
 {
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     /// <summary>Ältere Versionen, die beim Laden umgewandelt werden.</summary>
     public const int OldestSupportedVersion = 1;

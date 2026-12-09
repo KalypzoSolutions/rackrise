@@ -35,8 +35,7 @@ public sealed partial class Terminal
 
         if (target is null)
         {
-            files["/home/admin/todo.txt"] = "1. Server bauen\n2. ???\n3. Profit";
-            files["/home/admin/kaffee.txt"] = "Kaffeestand: kritisch.\nNicht vergessen: Bohnen kaufen.";
+            files = game.AdminFiles(); // dieselben Dateien wie in der App „Dateien“
         }
         else if (!target.OsInstalled)
         {

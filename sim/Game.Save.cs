@@ -91,7 +91,8 @@ public sealed partial class Game
         new SideJobData(_sideJobOffers.ToList(), LastSideJobDay, FlyerJobsDone, _extraInquiriesTomorrow),
         Wallet.Transactions.Select(t => new TransactionData(t.Day, t.Text, t.Amount)).ToList(),
         _history.Select(h => new HistoryData(h.Day, h.RoomCelsius, h.Watts)).ToList(),
-        MarketToData());
+        MarketToData(),
+        new Dictionary<string, string>(_documents));
 
     private static Game FromSaveData(SaveData data)
     {
@@ -160,6 +161,7 @@ public sealed partial class Game
         // Version 1–2 kannten keinen Markt: heute neue Inserate.
         game._nextListingId = Math.Max(1, data.NextListingId);
         game.RestoreMarket(data);
+        game.RestoreDocuments(data.Documents);
         game.DustSprays = data.DustSprays;
         game._alerts.AddRange((data.Alerts ?? []).Select(a => new Alert(a.Id, a.Day, a.Server, a.Text, a.Critical) { Acknowledged = a.Acknowledged }));
         game._activeAlertKeys.UnionWith(data.ActiveAlertKeys ?? []);

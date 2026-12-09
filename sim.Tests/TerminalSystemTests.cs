@@ -22,7 +22,7 @@ public class TerminalSystemTests
     public void Admin_pc_has_a_home_with_files()
     {
         var terminal = Game.NewGame().Terminal;
-        Assert.Equal("kaffee.txt  todo.txt", terminal.Execute("ls"));
+        Assert.Equal("Dokumente/  Downloads/  kaffee.txt  todo.txt", terminal.Execute("ls"));
         Assert.Contains("Profit", terminal.Execute("cat todo.txt"));
     }
 

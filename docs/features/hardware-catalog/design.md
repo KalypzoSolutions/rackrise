@@ -119,7 +119,7 @@ Neuer Wert je CPU: **Kernleistung**, bezogen auf einen Kern der Stufe 1 (Rechenk
 | Mitte+ | 45–60, Keller | Rechenkönig 380 im Schnellwechsler HS4 | Stromrechnung sinkt, Game-Server-Kunden lieben die Kernleistung |
 | Spät | 70+, Gewerbehalle | Doppeldecker 2U mit 2 × Höhlenbär H2-96, 512 GB ECC, Flutlicht-NVMe, Zwillingsstrom | Großkunden-Cluster, Fernwartung, keine Wege mehr |
 
-### 10. Netzwerkgeräte (D-028)
+### 10. Netzwerkgeräte (D-029)
 1. **Router und Switches sind Geräte mit Hersteller, Modell und Stufe** wie alle Teile (Abschnitt 1). Sie unterscheiden sich in Ports, Watt, Lautstärke, Verschleiß, Bauform und Preis. Tabelle: Katalog, Abschnitt „Netzwerkgeräte“.
 2. **Bauform:** *Desktop* (kleines Kästchen, steht auf Tisch, Regal oder Boden) oder *19″* (flach, 1 HE: 0,44 × 0,044 × 0,30 m, mit Rack-Ohren). 19″-Geräte gibt es ab Stufe 2. Sie laufen auch ohne Rack: In der Garage liegen sie flach im Regal, auf dem Tisch oder in einem Stapel (Zusammenbau Regel 15). Das Rack (Feature „Standorte & Ausbau“) ordnet sie später nur in Höheneinheiten ein, die Funktion ist gleich (Pillar 4). Kalle beim ersten 19″-Gerät ohne Rack: „Das gehört in einen Schrank. Aber gut, ich hab meins auch auf dem Klo stehen.“
 3. **Funkloch-Router hängen sich auf:** Im Schnitt einmal pro Spielwoche hängt ein Funkloch-Router, bis man ihn aus- und einschaltet (E am Gerät → „Neu starten“). Alle Server dahinter sind solange offline; der Wachhund meldet „Router antwortet nicht“. Knotenpunkt-Router tun das nie.
@@ -230,7 +230,7 @@ Namensschema: Stufe 1 hieß noch nach Kernen („Q4“), ab Stufe 2 gilt `<Stufe
 
 Bandbreite zählt erst mit dem Feature „Netzwerk & Racks“. Bis dahin sind NICs vor allem Voraussetzung für Kunden mit Bandbreiten-Bedarf.
 
-### Netzwerkgeräte (D-028)
+### Netzwerkgeräte (D-029)
 
 Watt = Dauerverbrauch. Lautstärke: still / leise / laut / sehr laut (laut und mehr zählt zum Lärm-Pegel wie Rack-Server, Abschnitt 8). Alle Werte `[ANNAHME]`.
 
@@ -297,11 +297,11 @@ Watt = Dauerverbrauch. Lautstärke: still / leise / laut / sehr laut (laut und m
 - **Kernleistung (Regel 5):** Ändert die Kunden-Regel 12. Übernehmen oder nur als Anzeige?
 - **Wirkungsgrad (Regel 6):** Ändert die Strom-Regel 1. Übernehmen oder vereinfachen?
 - **Logos an den 3D-Modellen:** [MODELLE.md](../../MODELLE.md) erlaubt Texturen nur für drei Ausnahmen. Logos als kleine Decal-Textur (≤ 256 px) erlauben, oder als Geometrie, oder nur in der UI?
-- **Neue 3D-Modelle Netzwerk (D-028):** siehe [MODELLE.md](../../MODELLE.md) Modell 33.
+- **Neue 3D-Modelle Netzwerk (D-029):** siehe [MODELLE.md](../../MODELLE.md) Modell 33.
 - **Neue 3D-Modelle:** Rack (19"), Flunder 1U, Doppeldecker 2U, Speicherhai 4U, Server-Board, Großraumkiste GT8, M.2-SSD, SATA-SSD, SFP-Netzwerkkarte, redundantes Netzteil-Modul. Varianten bestehender Teile (andere Hersteller) zunächst nur über Farbe und Aufkleber.
 - Brauchen Grafikkarten (GPU-Server für „KI-Kunden“) einen eigenen Hersteller? Später, mit dem Feature „Spezialisierung“.
 
 ## History
 - 2026-12-09: designed (Hersteller, Logos, Stufen 1–3 und E1–E2, Katalog).
 - 2026-12-09: Listenpreis (UVP) getrennt vom Marktwert, Listenfaktor je Stufe und Mindestpreise je Kategorie (D-027).
-- 2026-12-09: Netzwerkgeräte mit Herstellern Funkloch, Weichensteller, Knotenpunkt; Desktop- und 19″-Modelle, alle im Gebrauchtmarkt (D-028).
+- 2026-12-09: Netzwerkgeräte mit Herstellern Funkloch, Weichensteller, Knotenpunkt; Desktop- und 19″-Modelle, alle im Gebrauchtmarkt (D-029).

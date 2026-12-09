@@ -20,4 +20,4 @@
 - Nur fiktive Marken und Produktnamen (D-003).
 - Grafik: Comic-/Toon-Look mit Umrisslinien und kräftigen Farben (D-008). Keine Figuren oder Designs aus echten Serien übernehmen.
 - Humor ist Pillar 5: Texte dürfen witzig sein (Ideen im GDD unter „Direction“).
-- Commits als `Ludo <dev.ludoo@gmail.com>`, ohne KI-Attribution. Commit und Push nur nach Rückfrage.
+- Commits als `Ludo <dev.ludoo@gmail.com>` oder `CrayonGamerHD-Philipp <69846467+CrayonGamerHD-Philipp@users.noreply.github.com>` (beide arbeiten am Projekt; im Zweifel die lokale git-Konfiguration), ohne KI-Attribution. Commit und Push nur nach Rückfrage.
