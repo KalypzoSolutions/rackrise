@@ -165,8 +165,8 @@ public sealed partial class Game
         if (server.Location == ServerLocation.Workbench && !server.IsClosed) return ActionResult.Fail("Erst zuschrauben: Seitenteil drauf, zwei Rändelschrauben.");
         // Vor Ort geöffnet (Regel 14): offen oder mit fehlendem Teil wird nicht herumgetragen.
         if (server.Parts.Any() && (!server.IsComplete || !server.IsClosed)) return ActionResult.Fail("Erst wieder komplett zusammenbauen und zuschrauben.");
-        Unplug(server, power: true);
-        Unplug(server, power: false);
+        Unplug(server, power: true, keepRoute: false);
+        Unplug(server, power: false, keepRoute: false);
         server.RackSlot = null;
         server.Position = null;
         server.Location = ServerLocation.Carried;
