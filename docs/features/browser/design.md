@@ -21,6 +21,7 @@ Auf dem [Admin-PC](../admin-desktop/design.md) läuft ein eigener Browser mit ei
    | eigene Firmenseite | Firmen-Homepage | Zeigt Firmenname, Ruf und Angebot; später Ausbau als Werbung |
 
 3. **Unbekannte Adresse:** Witzige 404-Seite („Dieses Internet gibt es nicht. Noch nicht.“). Ein paar versteckte Spaßseiten (z. B. `istesdns.gx` zeigt nur „Ja.“) gehören zu den [Eastereggs](../easter-eggs/design.md).
+3a. **Lokale Adressen** (D-030): `http://192.168.178.x` und Namen aus dem eigenen DNS (`*.lan`, Kunden-Domains) öffnen die Weboberflächen von Router, Switch und Schaltzentrale bzw. die Seite des Kunden ([Netzwerk-Verwaltung](../network-admin/design.md)). Nur mit Kabel am Admin-PC.
 4. **Laden:** Jede Seite lädt kurz mit Fortschrittsbalken (siehe Numbers), damit es sich nach Internet anfühlt. Ohne Netz (Router aus, Stromausfall) kommt die Seite „Keine Verbindung. Hast du es schon aus- und wieder eingeschaltet?“
 5. **Verknüpfungen ins Spiel:** Links können Spielaktionen auslösen, z. B. „In den Warenkorb“, „Preisvorschlag senden“, „Job annehmen“. Die Regeln dahinter stehen in den Feature-Notizen der jeweiligen Seite, der Browser ist nur die Oberfläche.
 6. **Lesezeichen** sind zum Start: Findefix, Bitbasar, Sparschwein, Nerdpedia. Eigene Lesezeichen werden mit dem Spielstand gespeichert.
@@ -42,3 +43,4 @@ Auf dem [Admin-PC](../admin-desktop/design.md) läuft ein eigener Browser mit ei
 ## History
 - 2026-12-09: designed (D-014).
 - 2026-12-09: gebaut (Simulation mit Tests, Godot-Client); Playtest offen.
+- 2026-12-09: Lokale Adressen für Weboberflächen (Regel 3a, D-030).
