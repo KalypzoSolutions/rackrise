@@ -40,6 +40,9 @@ jobs:
 
       - name: Assets importieren
         run: |
+          # Godot exportiert C# nur mit game/<assembly_name>.sln; im Repo liegt nur RackRise.slnx
+          dotnet new sln --format sln -n RackRise -o game
+          dotnet sln game/RackRise.sln add game/RackRise.csproj
           dotnet build game/RackRise.csproj
           "$GODOT" --headless --path game --import
 
@@ -52,6 +55,8 @@ jobs:
           # Godot meldet Exportfehler nicht immer über den Exit-Code
           test -f build/windows/RackRise.exe
           test -f build/linux/RackRise.x86_64
+          # ohne diese Ordner fehlt der C#-Code und das Spiel startet nicht
+          ls -d build/windows/data_RackRise_* build/linux/data_RackRise_*
           test -f build/macos/RackRise.zip
           v="${GITHUB_REF_NAME//\//-}"
           (cd build/windows && zip -qr "../../dist/RackRise-$v-windows.zip" .)
