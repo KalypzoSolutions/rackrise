@@ -9,7 +9,6 @@ Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server 
 - [x] Kamera: Ego-Perspektive, Werkbank-Nahansicht (D-004)
 - [x] Konsolen-Zugang: Admin-PC, später Laptop (D-005)
 - [x] Name: „RackRise“ bleibt (D-006)
-- [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade). *Stand 2026-12-09: Bot-Durchlauf `sim.Tests/PlaythroughTests.cs` (3 Seeds) kommt mit 800 € in 13–14 Spieltagen auf 5 laufende Server mit Plattenausfall, Tiefststand 310–340 €. Ersetzt nicht das eigene Durchspielen.*
 
 ## Phase 1: Projekt aufsetzen
 - [x] Godot 4.7.2 (.NET-Version) und .NET SDK 10 installieren
@@ -45,8 +44,8 @@ Ziel der ersten Etappe ist **M1 „Greybox Garage“**: aus Teilen einen Server 
 - [x] Speichern und Laden: Autosave alle 30 s und beim Beenden, Laden beim Start, Esc-Menü mit Speichern, Neues Spiel, Beenden
 
 ## Phase 4: M1 abschließen
+*Freunde-Test verschoben nach „Später: Playtests“ (unten).*
 - [x] Selbst einmal komplett durchspielen: Teile → Server → Konsole → Geld (2026-12-08: „sieht gut aus, halt nur eine Kundin, ist schnell gespielt“)
-- [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen *(braucht echte Menschen, zusammen mit Phase 13)*
 - [x] Erkenntnisse ins GDD einarbeiten, dann M2 planen (GDD 0.7, D-011, Phasen 5–11 unten)
 
 ## M2: Spielbare Garage (Reihenfolge D-011)
@@ -115,7 +114,12 @@ Paralleler Strang **3D-Modelle** (Branch `feature/3d-modelle`, 27 Modelle, erzeu
 - [x] Pausemenü, Hinweise und Dialoge im neuen Stil; alte Greybox-Panels entfernen
 
 ### Phase 13: M2-Playtest
-- [ ] Selbst spielen, dann 1–2 Freunde ohne Erklärung; Zahlen in den Feature-Notizen nachziehen *(braucht echte Menschen; Vorarbeit: Bot-Durchlauf siehe Phase 0, alle neuen Werte sind in den Feature-Notizen als [ASSUMPTION] markiert)*
+Verschoben nach „Später: Playtests“ (unten), weil dafür echte Menschen spielen müssen.
+
+## Später: Playtests (nach dem Merge von M2)
+- [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade). *Stand 2026-12-09: Bot-Durchlauf `sim.Tests/PlaythroughTests.cs` (3 Seeds) kommt mit 800 € in 13–14 Spieltagen auf 5 laufende Server mit Plattenausfall, Tiefststand 310–340 €. Ersetzt nicht das eigene Durchspielen.*
+- [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen *(braucht echte Menschen)*
+- [ ] Selbst spielen, dann 1–2 Freunde ohne Erklärung; Zahlen in den Feature-Notizen nachziehen *(braucht echte Menschen; Vorarbeit: Bot-Durchlauf siehe oben, alle neuen Werte sind in den Feature-Notizen als [ASSUMPTION] markiert)*
 
 ## Später (M3+, noch nicht planen)
 Spezialisierung · Standorte · Netzwerk & Racks · Automatisierung · Personal · Ereignisse
