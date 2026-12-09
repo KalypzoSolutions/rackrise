@@ -474,6 +474,12 @@ Details und Zahlen: [Grafik & Umgebung](features/graphics/design.md).
 - `props/cable_plug_power.glb` (Kaltgerätestecker und Schuko-Stecker), `props/cable_plug_lan.glb` (RJ45 mit Knickschutz), `props/cable_clip.glb` (Wandclip), `props/cable_tie.glb` (Kabelbinder). Je ≤ 1 500 Dreiecke. Das Kabel selbst baut das Spiel als Rohr entlang einer Kurve; Materialien `mat_plastik_schwarz` (Strom) und `mat_kabel_blau` (LAN, neue Palettenfarbe `#3E7CCF` `[ANNAHME]`).
 - `props/switch_8.glb` (8-Port-Switch mit `port_<n>` und LED `led_port_<n>` mit `_glow`) und `props/router.glb` (4 Ports wie oben, 2 Antennen). Je ≤ 3 000 Dreiecke. *Stand: Router und Switch gebaut (je ca. 1 500 Dreiecke), die Kabel-Teile noch nicht (Phase 15).*
 
+#### 33 · Netzwerkgeräte (D-028)
+- **Aussehen:** je Modell aus dem [Hardware-Katalog](features/hardware-catalog/design.md) „Netzwerkgeräte“ ein eigenes Modell, Comic-Look, Hersteller an Farbe erkennbar: Funkloch weiß-orange mit nutzlosen Antennen, Weichensteller dunkelblau, Knotenpunkt anthrazit mit gelben Griffen. Ports als Reihe mit `port_<n>` und LED `led_port_<n>` (+ `_glow`) wie `switch_8`; Power-LED `led_power`. 19″-Geräte: 0,44 × 0,044 × 0,30 m mit Rack-Ohren, Lüftungsgittern und Typenschild.
+- **Dateien:** `props/router_kistchen4.glb` (= bisher `router.glb`), `props/router_kistchen4plus.glb`, `props/router_turm8.glb`, `props/switch_weiche5.glb`, `props/switch_weiche8.glb` (= bisher `switch_8.glb`), `props/switch_weiche16.glb`, `rack/router_k1.glb`, `rack/router_k2.glb`, `rack/switch_stellwerk24.glb`, `rack/switch_stellwerk48.glb`, `rack/switch_kernweiche48x.glb`, `rack/switch_kernweiche32q.glb`. 48-Port-Geräte dürfen Ports und LEDs als ein Mesh je Reihe haben; das Spiel schaltet dann nur `led_power` und eine Leuchtreihe.
+- **Stapel-Anker:** Jedes Gerät und jeder Server bekommt `anchor_stack_top` (Mitte Oberseite) für Regel 15 im Zusammenbau.
+- **Budget:** Desktop ≤ 2 000, 19″ ≤ 3 000 Dreiecke (vor Faktor 3).
+
 ## 5. Abnahmekriterien (je Modell abhaken)
 
 **Für jedes Modell:**

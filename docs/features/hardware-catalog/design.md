@@ -31,6 +31,11 @@ Alle Zahlen sind `[ANNAHME]`, bis sie im Playtest bestätigt sind. Alle Namen si
 | ![](logos/paketbote.svg) | **Paketbote** | Netzwerkkarten | Von 1 Gbit bis 25 Gbit. | „Kommt an. Meistens pünktlich.“ |
 | ![](logos/kistenkoenig.svg) | **Kistenkönig** | Tower-Gehäuse | Von der Blechkiste bis zum Big Tower. | „Die Kiste ist der König.“ |
 | ![](logos/schrankwand.svg) | **Schrankwand Systems** | Rack-Gehäuse, Komplettserver | Enterprise-OEM. Ihre Leasing-Rückläufer sind das Mid-Game. | „Ordnung muss sein.“ |
+| (Logo fehlt) | **Funkloch** | Consumer-Router | Billig und überall. Hängt sich ab und zu auf (Regel 10.3). Antennen, die nichts tun. | „Wir haben Empfang. Meistens.“ |
+| (Logo fehlt) | **Weichensteller** | Switches (Desktop und 19″) | Die solide Mitte. Ab Stufe 2 „gemanagt“ (Regel 10.4). | „Wir stellen die Weichen.“ |
+| (Logo fehlt) | **Knotenpunkt AG** | Enterprise-Router und -Switches (19″) | Teuer, laut, unkaputtbar. Redundante Netzteile. | „Alles läuft über uns.“ |
+
+Router und Switch aus dem Start (D-019) werden zu „Funkloch Kistchen 4“ und „Weichensteller Weiche 8“ (Abschnitt Netzwerkgeräte).
 
 Bestehende Teile ordnen sich so ein: Blechkiste 2000 und Schnellwechsler HS4 → Kistenkönig; Bastelbrett B4 → Platinenfreunde; Rechenknecht Q4 → Taktwerk; Gedächtnisstütze → Merkwürdig; Drehscheibe 500 → Rotorama; Volt-O-Mat 300 → Saftladen; Netzflitzer 1G → Paketbote.
 
@@ -113,6 +118,14 @@ Neuer Wert je CPU: **Kernleistung**, bezogen auf einen Kern der Stufe 1 (Rechenk
 | Mitte | 35–45, Keller | Leasing-Flunder 1U mit 2 × Dirigent D1-14, 64 GB ECC (gebraucht, ~300 €) | Plötzlich 28 Kerne für einen Apfel und ein Ei, aber der Keller dröhnt |
 | Mitte+ | 45–60, Keller | Rechenkönig 380 im Schnellwechsler HS4 | Stromrechnung sinkt, Game-Server-Kunden lieben die Kernleistung |
 | Spät | 70+, Gewerbehalle | Doppeldecker 2U mit 2 × Höhlenbär H2-96, 512 GB ECC, Flutlicht-NVMe, Zwillingsstrom | Großkunden-Cluster, Fernwartung, keine Wege mehr |
+
+### 10. Netzwerkgeräte (D-028)
+1. **Router und Switches sind Geräte mit Hersteller, Modell und Stufe** wie alle Teile (Abschnitt 1). Sie unterscheiden sich in Ports, Watt, Lautstärke, Verschleiß, Bauform und Preis. Tabelle: Katalog, Abschnitt „Netzwerkgeräte“.
+2. **Bauform:** *Desktop* (kleines Kästchen, steht auf Tisch, Regal oder Boden) oder *19″* (flach, 1 HE: 0,44 × 0,044 × 0,30 m, mit Rack-Ohren). 19″-Geräte gibt es ab Stufe 2. Sie laufen auch ohne Rack: In der Garage liegen sie flach im Regal, auf dem Tisch oder in einem Stapel (Zusammenbau Regel 15). Das Rack (Feature „Standorte & Ausbau“) ordnet sie später nur in Höheneinheiten ein, die Funktion ist gleich (Pillar 4). Kalle beim ersten 19″-Gerät ohne Rack: „Das gehört in einen Schrank. Aber gut, ich hab meins auch auf dem Klo stehen.“
+3. **Funkloch-Router hängen sich auf:** Im Schnitt einmal pro Spielwoche hängt ein Funkloch-Router, bis man ihn aus- und einschaltet (E am Gerät → „Neu starten“). Alle Server dahinter sind solange offline; der Wachhund meldet „Router antwortet nicht“. Knotenpunkt-Router tun das nie.
+4. **Gemanagte Switches** (Weichensteller ab „Stellwerk“, alle Knotenpunkt): zeigen im Wachhund je Port, ob ein Kabel steckt und Verkehr fließt, und lassen sich per Konsole abfragen (`switch status <name>`). Ungemanagte Switches sind stumm. Bandbreite und VLANs zählen erst mit „Netzwerk & Racks“ (M3+); bis dahin ist die Geschwindigkeit (1G/10G/25G) nur eine Angabe.
+5. **Verschleiß:** Netzwerkgeräte altern wie Netzteile ([Verschleiß](../wear/design.md)), nur halb so schnell. Ein defekter Switch oder Router nimmt alle Geräte dahinter vom Netz, ein Port kann einzeln ausfallen (rote Port-LED).
+6. **Kaufen:** Netzwerkgeräte sind auf Bitbasar eine eigene Kategorie „Netzwerk“ mit allen Regeln für Einzelteile (Zustand, Verkäufer-Sterne, ungetestet, Auktionen, Häufigkeit nach Stufe), ca. 10 % der Inserate. Blechbude führt Stufe 1–3 zum Listenpreis (Regel 7.5), Großhandel E1/E2. Komplettserver (Gebrauchtmarkt Regel 13) enthalten keine Netzwerkgeräte, aber Firmenauflösungen bieten manchmal „Switch + Router im Paket“.
 
 ## Katalog
 Grundpreis = **Marktwert** in € (Basis für Bitbasar und Verkaufen, siehe Abschnitt 7 Regel 5). Der **Listenpreis** (Neupreis beim Händler) liegt deutlich darüber und wird nach Regel 5 daraus berechnet. Watt = unter Last. LP = Leistungspunkte (Kerne × Kernleistung). Alle Werte `[ANNAHME]`.
@@ -217,6 +230,25 @@ Namensschema: Stufe 1 hieß noch nach Kernen („Q4“), ab Stufe 2 gilt `<Stufe
 
 Bandbreite zählt erst mit dem Feature „Netzwerk & Racks“. Bis dahin sind NICs vor allem Voraussetzung für Kunden mit Bandbreiten-Bedarf.
 
+### Netzwerkgeräte (D-028)
+
+Watt = Dauerverbrauch. Lautstärke: still / leise / laut / sehr laut (laut und mehr zählt zum Lärm-Pegel wie Rack-Server, Abschnitt 8). Alle Werte `[ANNAHME]`.
+
+| Stufe | Hersteller | Modell | Art | Bauform | Ports | Besonderes | Watt | Lautstärke | Grundpreis |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Funkloch | **Kistchen 4** (Start) | Router | Desktop | 4 × 1G | hängt sich auf | 8 | still | 15 |
+| 1 | Funkloch | Kistchen 4 Plus | Router | Desktop | 4 × 1G | drei Antennen, hängt sich auf | 12 | still | 25 |
+| 2 | Funkloch | Turm 8 | Router | Desktop | 8 × 1G | hängt sich halb so oft auf | 15 | still | 60 |
+| 3 | Knotenpunkt | Kantenrouter K1 | Router | 19″ 1 HE | 8 × 1G + 2 × 10G | hängt nie | 40 | leise | 250 |
+| E1 | Knotenpunkt | Kantenrouter K2 | Router | 19″ 1 HE | 8 × 10G | redundante Netzteile | 80 | laut | 600 |
+| 1 | Weichensteller | Weiche 5 | Switch | Desktop | 5 × 1G | – | 4 | still | 10 |
+| 1 | Weichensteller | **Weiche 8** (Start) | Switch | Desktop | 8 × 1G | – | 6 | still | 15 |
+| 2 | Weichensteller | Weiche 16 | Switch | Desktop | 16 × 1G | – | 12 | still | 40 |
+| 2 | Weichensteller | Stellwerk 24 | Switch | 19″ 1 HE | 24 × 1G | gemanagt | 25 | leise | 90 |
+| 3 | Weichensteller | Stellwerk 48 | Switch | 19″ 1 HE | 48 × 1G + 4 × 10G | gemanagt | 45 | laut | 180 |
+| E1 | Knotenpunkt | Kernweiche 48X | Switch | 19″ 1 HE | 48 × 10G | gemanagt, redundante Netzteile | 120 | sehr laut | 900 |
+| E2 | Knotenpunkt | Kernweiche 32Q | Switch | 19″ 1 HE | 32 × 25G | gemanagt, redundante Netzteile | 250 | sehr laut | 2 500 |
+
 ### Gehäuse
 
 | Stufe | Hersteller | Modell | Form | Board | Schächte | Besonderes | Grundpreis |
@@ -249,6 +281,9 @@ Bandbreite zählt erst mit dem Feature „Netzwerk & Racks“. Bis dahin sind NI
 | Silibär Mehrverbrauch | +15 | % Watt | |
 | Wirkungsgrad Saftladen / Gleichrichter / Zwillingsstrom | 75 / 90–92 / 94 | % | Merkt man den Unterschied auf der Stromrechnung? |
 | Lärm-Grenze Nachbar | 4 | Rack-Server gleichzeitig an | |
+| Funkloch hängt sich auf (Kistchen / Turm) | 1 / 0,5 [ASSUMPTION] | pro Spielwoche | Nervt es oder macht es Spaß? |
+| Verschleiß Netzwerkgeräte | 0,5 [ASSUMPTION] | × Netzteil-Rate | |
+| Anteil Netzwerk-Inserate auf Bitbasar | 10 [ASSUMPTION] | % | |
 | Großhandel Lieferzeit / Mengenrabatt | 2 Tage / 10 % ab 5 Stück | – | |
 
 ## Edge cases
@@ -262,9 +297,11 @@ Bandbreite zählt erst mit dem Feature „Netzwerk & Racks“. Bis dahin sind NI
 - **Kernleistung (Regel 5):** Ändert die Kunden-Regel 12. Übernehmen oder nur als Anzeige?
 - **Wirkungsgrad (Regel 6):** Ändert die Strom-Regel 1. Übernehmen oder vereinfachen?
 - **Logos an den 3D-Modellen:** [MODELLE.md](../../MODELLE.md) erlaubt Texturen nur für drei Ausnahmen. Logos als kleine Decal-Textur (≤ 256 px) erlauben, oder als Geometrie, oder nur in der UI?
+- **Neue 3D-Modelle Netzwerk (D-028):** siehe [MODELLE.md](../../MODELLE.md) Modell 33.
 - **Neue 3D-Modelle:** Rack (19"), Flunder 1U, Doppeldecker 2U, Speicherhai 4U, Server-Board, Großraumkiste GT8, M.2-SSD, SATA-SSD, SFP-Netzwerkkarte, redundantes Netzteil-Modul. Varianten bestehender Teile (andere Hersteller) zunächst nur über Farbe und Aufkleber.
 - Brauchen Grafikkarten (GPU-Server für „KI-Kunden“) einen eigenen Hersteller? Später, mit dem Feature „Spezialisierung“.
 
 ## History
 - 2026-12-09: designed (Hersteller, Logos, Stufen 1–3 und E1–E2, Katalog).
 - 2026-12-09: Listenpreis (UVP) getrennt vom Marktwert, Listenfaktor je Stufe und Mindestpreise je Kategorie (D-027).
+- 2026-12-09: Netzwerkgeräte mit Herstellern Funkloch, Weichensteller, Knotenpunkt; Desktop- und 19″-Modelle, alle im Gebrauchtmarkt (D-028).
