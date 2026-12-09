@@ -34,6 +34,7 @@ public partial class PauseMenu : Control
         box.AddChild(Ui.IconLabel("settings/graphics", "Grafik"));
         box.AddChild(Choice("Kantenglättung", GraphicsSettings.MsaaNames, GraphicsSettings.Msaa, i => GraphicsSettings.Msaa = i));
         box.AddChild(Choice("Schatten", GraphicsSettings.ShadowNames, GraphicsSettings.Shadows, i => GraphicsSettings.Shadows = i));
+        box.AddChild(Choice("Licht & Spiegelungen", GraphicsSettings.QualityNames, GraphicsSettings.Quality, i => GraphicsSettings.Quality = i));
         var full = new CheckButton { Text = "Vollbild", ButtonPressed = GraphicsSettings.Fullscreen };
         full.Toggled += on => Change(() => GraphicsSettings.Fullscreen = on);
         box.AddChild(full);

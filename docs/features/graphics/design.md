@@ -38,7 +38,7 @@ Die erste Straße (Phase 18) ist eine Bühne aus Klötzen: fünf gleiche Häuser
     - **Echte Spiegelung (ab Grafik „Mittel“):** Je ein `ReflectionProbe` in der Garage und vor der Garage (Box-Projektion, Update `Once`; neu rendern beim Umschalten von Tag/Nacht, Licht an/aus und alle 15 Spielminuten in der Dämmerung). Glas und Lack nutzen Toon-Glanz (`SpecularMode = Toon`), damit Lichtpunkte hart und comichaft bleiben.
     - **Bildschirm-Spiegelung (nur „Hoch“):** Screen-Space Reflections für Boden-Ölfleck, Pfütze und Monitor-Glas.
 11. **Lichter:**
-    - **Server leuchten in den Raum:** Jeder laufende Server, Switch und Router bekommt ein kleines `OmniLight3D` ohne Schatten vor der Front (Reichweite 1,2 m). Farbe und Helligkeit folgen den LEDs: Grün gedämpft bei Betrieb, oranges Flackern bei Plattenzugriff, rotes Pulsieren bei Fehlern. Bei Neonröhre aus und Nacht ist das das Hauptlicht in der Garage: die Garage glüht grün, ein Fehler färbt die Ecke rot (Monitoring wird sichtbar, Pillar 2). Ab mehr Servern als Licht-Budget (Numbers) wird pro Regal bzw. Gruppe ein gemeinsames Licht gesetzt.
+    - **Server leuchten in den Raum:** Jeder laufende Server, Switch und Router bekommt ein kleines `OmniLight3D` ohne Schatten vor der Front (Reichweite 1,2 m). Farbe und Helligkeit folgen den LEDs: Grün gedämpft bei Betrieb, oranges Flackern bei Plattenzugriff, rotes Pulsieren bei Fehlern. Bei Neonröhre aus und Nacht ist das das Hauptlicht in der Garage: die Garage glüht grün, ein Fehler färbt die Ecke rot (Monitoring wird sichtbar, Pillar 2). Ab mehr Servern als Licht-Budget (Numbers) behalten nur die der Kamera nächsten ein Licht; die übrigen zeigen nur ihre Leucht-LEDs.
     - **Monitor:** Der Admin-Monitor wirft ein bläuliches Rechtecklicht (`SpotLight3D`, breit, ohne Schatten) auf Tastatur, Stuhl und Gesicht-Schatten; Farbe nach Desktop-Hintergrund.
     - **Draußen nachts:** Laternen mit Lichtkegel (Licht plus aufgemalter, halbtransparenter Kegel als Mesh), beleuchtete Fenster werfen schwache Lichtflecken auf Rasen/Gehweg (aufgemalte Flächen, keine Lichter), Außenlampen an den Haustüren, Pingels Fernseher-Flackern, Kalles Kellerfenster blinkt. Die Garagen-Außenlampe geht an, wenn der Spieler nachts auf die Einfahrt tritt.
     - **Durchs Tor:** Bei offenem Tor fällt nachts das Garagenlicht (Neonröhre und Server-Glühen) als Lichtfläche auf die Einfahrt (Spotlight aus der Toröffnung, nur wenn eine Lampe an ist).
@@ -60,7 +60,7 @@ Die erste Straße (Phase 18) ist eine Bühne aus Klötzen: fünf gleiche Häuser
 | Sichtweite Detail-Stufe draußen | 25 [ASSUMPTION] | m | Ab hier Häuser ohne Kleinteile (Klinke, Gardine, Zwerg) |
 | Server-Licht Reichweite | 1,2 [ASSUMPTION] | m | Wirkt die Garage nachts zu bunt? |
 | Server-Licht Helligkeit (Betrieb) | 0,25 [ASSUMPTION] | Energie | |
-| Licht-Budget Server/Geräte (Niedrig / Mittel / Hoch) | 0 / 12 / 32 [ASSUMPTION] | Lichter | darüber gemeinsames Licht je Regal |
+| Licht-Budget Server/Geräte (Niedrig / Mittel / Hoch) | 0 / 12 / 32 [ASSUMPTION] | Lichter | darüber nur die nächsten Server mit Licht |
 | Lichter draußen gleichzeitig (ohne Sonne) | 10 [ASSUMPTION] | Lichter | Laternen, Außenlampen, Garagen-Außenlampe |
 | Comic-Glanz auf Glas | 30 [ASSUMPTION] | % Deckkraft | |
 | Probe neu rendern in der Dämmerung | 15 [ASSUMPTION] | Spielminuten | Ruckler beim Neu-Rendern? |
@@ -73,7 +73,7 @@ Die erste Straße (Phase 18) ist eine Bühne aus Klötzen: fünf gleiche Häuser
 - Sonnenlicht-Gag ([Eastereggs](../easter-eggs/design.md)): Schatten hebt die Hand vor die Augen.
 - Sehr schwacher Rechner: Einstellung „Grafik niedrig“ schaltet MSAA aus, Schatten-Atlas 2048, Umgebung nur Silhouetten.
 
-- Viele Server, Neonröhre aus: Licht-Budget voll → nächstgelegene Server behalten eigenes Licht, der Rest teilt sich ein Licht pro Regal. Kein sichtbares Umspringen beim Laufen: Wechsel weich über 0,3 s.
+- Viele Server, Neonröhre aus: Licht-Budget voll → nur die nächstgelegenen Server haben ein Licht. Ein gemeinsames Licht je Regal erst, wenn Playtests sichtbares Umspringen beim Laufen zeigen.
 - Stromausfall/Sicherung raus: alle Server-Lichter und der Monitor gehen gleichzeitig aus, die Garage wird nachts fast schwarz (nur Laterne durchs Fenster). Gewollt, das ist der Schreckmoment.
 - Klick auf die Verbindungstür mit einem Server in der Hand: gleicher Spruch, Server bleibt in der Hand.
 - Grafik von Hoch auf Niedrig während des Spiels: Lichter und Probes werden sofort entfernt, kein Neustart.
@@ -87,3 +87,4 @@ Die erste Straße (Phase 18) ist eine Bühne aus Klötzen: fünf gleiche Häuser
 - 2026-12-09: designed (D-022).
 - 2026-12-09: umgesetzt (Phase 18). Schattenfigur als Gelenk-Hierarchie ohne Armature; Sonne von Osten über Süden nach Westen, Tag 5:30–20:30 mit Übergang; Laternen und Fenster ab Dämmerung. Grafik-Einstellungen im Pausemenü, gespeichert in `user://settings.cfg`. Zum Vorgarten hin kann man bis zum Bürgersteig gehen.
 - 2026-12-09: Überarbeitung designed (D-026): eigenes Haus an der Garage, Nachbarschaft mit fünf Haustypen und mehr Details, detailliertere Garage, Spiegelungen (gemalter Glanz, Probes, SSR) und Lichter (Server, Monitor, Außenlampen); drei Grafik-Stufen.
+- 2026-12-09: Überarbeitung gebaut (Phase 22): Garage ca. 28 800, eigenes Haus ca. 20 600, Straße ca. 142 000 Dreiecke; Server-, Monitor- und Außenlichter, Probes, SSR auf Hoch, Stufe „Licht & Spiegelungen“. Licht-Budget nimmt die nächsten Server statt Gruppen je Regal. Noch nicht in Godot angesehen.

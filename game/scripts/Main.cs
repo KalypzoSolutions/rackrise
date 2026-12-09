@@ -158,6 +158,7 @@ public partial class Main : Node3D
     {
         _game.Tick(delta);
         UpdateRack();
+        UpdateServerLights();
         UpdateDevices();
         UpdateCarried();
         UpdateCables();
@@ -318,6 +319,7 @@ public partial class Main : Node3D
             "sicherung" => _game.FuseTripped ? "E|Sicherung wieder rein!" : "E|Sicherungskasten",
             "tor" => _game.DoorOpen ? "E|Tor schließen" : "E|Tor öffnen (kühlt)",
             "grenze" => "Weiter geht's nicht. Deine Server brauchen dich.",
+            "haustuer" => "E|Verbindungstür zum Haus",
             "kaffee" => _game.CoffeeMachineBroken ? "E|Kaffeemaschine reparieren" : "E|Kaffee kochen",
             "ente" => "E|Quietscheente fragen",
             "schlafplatz" => "E|Hinlegen",
@@ -337,6 +339,7 @@ public partial class Main : Node3D
             case "pause": OpenPauseMenu(); return;
             case "licht_tor": SetLamp(!_lampOn); return;
             case "licht_werkbank": SetWorkLamp(!_workLampOn); return;
+            case "haustuer": _hud.Notify("Kalle: Da wohnt jetzt Pingel. Lass den Mann in Ruhe.", 4); return;
             case "admin": SitDown(); return;
             case "tor":
                 if (_game.DoorOpen && Mathf.Abs(_player.GlobalPosition.Z - GarageSize.Z / 2) < 0.4f)
@@ -603,7 +606,7 @@ public partial class Main : Node3D
 
     private void BuildGarage()
     {
-        AddChild(new WorldEnvironment { Environment = BuildSkyEnvironment() });
+        AddChild(new WorldEnvironment { Environment = _env = BuildSkyEnvironment() });
         // Kollision bleibt als unsichtbare Kästen, die Modelle sind nur Optik.
         var w = GarageSize;
         var room = Models.Spawn("garage/garage_room.glb", outline: false);
@@ -680,6 +683,7 @@ public partial class Main : Node3D
             Models.Attach(room, "anchor_coffee_corner", Models.Spawn("props/cable_pile.glb"))?.Translate(new Vector3(0.6f, 0, 0.4f));
         }
         if (room is null) AddBox("Bildschirm", new Vector3(0.48f, 0.32f, 0.01f), _adminPcPos + new Vector3(0, 0, 0.13f), new Color(0.15f, 0.45f, 0.3f));
+        BuildLighting();
     }
 
     /// <summary>Position eines Nodes im Raum-Modell; fehlt er (altes glb), gilt die Position aus dem Modell-Auftrag.</summary>
@@ -1007,7 +1011,7 @@ public partial class Main : Node3D
         }
     }
 
-    private static Node3D SpawnDeviceModel(DeviceKind kind)
+    private Node3D SpawnDeviceModel(DeviceKind kind)
     {
         if (kind == DeviceKind.PowerStrip && Models.Spawn("props/power_strip.glb") is { } strip) return strip;
         var ports = kind == DeviceKind.Router ? Tuning.RouterPorts : Tuning.SwitchPorts;
@@ -1015,6 +1019,7 @@ public partial class Main : Node3D
         {
             Models.SetGlow(model, "led_power", true);
             for (var i = 0; i < ports; i++) Models.SetGlow(model, $"led_port_{i}", true);
+            AddDeviceLight(model);
             return model;
         }
         // Ersatz, falls das Modell fehlt: Kiste mit LEDs.
