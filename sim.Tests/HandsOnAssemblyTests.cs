@@ -189,6 +189,63 @@ public class HandsOnAssemblyTests
     }
 
     [Fact]
+    public void Server_placed_anywhere_in_the_room_works_like_one_in_the_rack()
+    {
+        // D-018: Der Ort hat keinen Einfluss auf die Funktion.
+        var game = Game.NewGame(seed: 1);
+        var server = LooseServer(game);
+        AssembleAll(game, server);
+        Close(game, server);
+        Assert.True(game.PickUp(server).Ok);
+        var spot = new Placement(-2.1, 0, 1.4, 45);
+        Assert.True(game.PutDown(server, spot).Ok);
+        Assert.Equal(ServerLocation.Floor, server.Location);
+        Assert.Equal(spot, server.Position);
+        Assert.True(game.ConnectPower(server).Ok);
+        Assert.True(game.ConnectNetwork(server).Ok);
+        Assert.True(game.PowerOn(server).Ok);
+        Assert.Contains("Welcome", game.Terminal.Execute("ssh kiste1"));
+
+        // Ort überlebt Speichern und Laden; laufend kann man ihn nicht hochheben.
+        var loaded = Game.FromSaveJson(game.ToSaveJson());
+        var again = loaded.FindServer("kiste1")!;
+        Assert.Equal(spot, again.Position);
+        Assert.True(again.IsPoweredOn);
+        Assert.False(loaded.PickUp(again).Ok);
+
+        // Hochheben vergisst den Ort und zieht die Kabel.
+        server.PowerOff();
+        Assert.True(game.PickUp(server).Ok);
+        Assert.Null(server.Position);
+        Assert.False(server.PowerConnected);
+        Assert.False(game.ConnectPower(server).Ok); // in den Armen
+    }
+
+    [Fact]
+    public void Power_strip_router_and_switch_can_be_carried_and_placed_anywhere()
+    {
+        var game = Game.NewGame(seed: 1);
+        game.Wallet.Earn(500, "Test");
+        Assert.Equal(1, game.PowerStrips);
+        Assert.True(game.BuyEquipment(Equipment.NetworkSwitch).Ok);
+        Assert.Equal(Tuning.RouterPorts + Tuning.SwitchPorts, game.NetworkPorts);
+
+        var strip = game.Devices.First(d => d.Kind == DeviceKind.PowerStrip);
+        Assert.True(game.PickUpDevice(strip).Ok);
+        Assert.Equal(strip, game.CarriedDevice);
+        Assert.False(game.PickUpDevice(game.Devices.First(d => d.Kind == DeviceKind.Router)).Ok); // nur eins auf einmal
+        Assert.Equal(1, game.PowerStrips); // zählt weiter, die Stecker bleiben drin
+        var spot = new Placement(0.5, 0, -1, 90);
+        Assert.True(game.PutDownDevice(strip, spot).Ok);
+        Assert.Null(game.CarriedDevice);
+
+        var loaded = Game.FromSaveJson(game.ToSaveJson());
+        Assert.Equal(spot, loaded.Devices.First(d => d.Kind == DeviceKind.PowerStrip).Position);
+        Assert.Equal(1, loaded.NetworkSwitches);
+        Assert.Equal(game.Devices.Count, loaded.Devices.Count);
+    }
+
+    [Fact]
     public void Server_must_be_closed_to_carry_and_connected_to_start()
     {
         var game = Game.NewGame(seed: 1);

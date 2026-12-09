@@ -61,7 +61,7 @@ public sealed partial class Game
             s.Job is { } j ? new JobData(j.Kind, j.Argument, j.TotalSeconds, j.RemainingSeconds) : null,
             s.UnsyncedDriveIndexes.ToList(),
             s.AssemblyState, s.Location, s.RackSlot, s.PowerConnected, s.NetworkConnected, s.WobblyAfterCarry,
-            s.UpSeconds, s.OverheatSeconds, s.PendingRebuild)).ToList(),
+            s.UpSeconds, s.OverheatSeconds, s.PendingRebuild, s.Position)).ToList(),
         _contracts.Select(c => new ContractData(
             c.CustomerName, c.Product.Name, c.AcceptedAtDay, c.Status, c.Server?.Name, c.CancelReason,
             c.SlaMissesInARow, c.ActiveSecondsThisWeek, c.UpSecondsThisWeek,
@@ -85,7 +85,8 @@ public sealed partial class Game
         PlayerToData(),
         BuddyToData(),
         WebToData(),
-        new GarageData(OwnsCordlessScrewdriver, OwnsMagneticBit, OwnsLaptop, PowerStrips, NetworkSwitches, LeftoverScrews, _duckIndex),
+        new GarageData(OwnsCordlessScrewdriver, OwnsMagneticBit, OwnsLaptop, PowerStrips, NetworkSwitches, LeftoverScrews, _duckIndex,
+            _devices.Select(d => new DeviceData(d.Id, d.Kind, d.Position)).ToList()),
         new SideJobData(_sideJobOffers.ToList(), LastSideJobDay, FlyerJobsDone, _extraInquiriesTomorrow),
         Wallet.Transactions.Select(t => new TransactionData(t.Day, t.Text, t.Amount)).ToList(),
         _history.Select(h => new HistoryData(h.Day, h.RoomCelsius, h.Watts)).ToList());
@@ -113,6 +114,7 @@ public sealed partial class Game
             server.Location = sd.Location;
             // Ältere Stände kennen keine Plätze: dann bleibt der Platz aus AddServer.
             server.RackSlot = sd.Location == ServerLocation.Rack ? sd.RackSlot ?? server.RackSlot : null;
+            server.Position = sd.Location == ServerLocation.Floor ? sd.Position : null;
             server.PowerConnected = sd.PowerConnected;
             server.NetworkConnected = sd.NetworkConnected;
             server.WobblyAfterCarry = sd.WobblyAfterCarry;
@@ -187,8 +189,17 @@ public sealed partial class Game
             game.OwnsCordlessScrewdriver = g.CordlessScrewdriver;
             game.OwnsMagneticBit = g.MagneticBit;
             game.OwnsLaptop = g.Laptop;
-            game.PowerStrips = Math.Max(1, g.PowerStrips);
-            game.NetworkSwitches = g.Switches;
+            if (g.Devices is { Count: > 0 } devices)
+            {
+                // Getragenes Gerät landet beim Laden auf seinem Standardplatz (Position null).
+                game._devices.Clear();
+                game._devices.AddRange(devices.Select(d => new GarageDevice(d.Id, d.Kind) { Position = d.Position }));
+            }
+            else
+            {
+                for (var i = 1; i < g.PowerStrips; i++) game.AddDevice(DeviceKind.PowerStrip);
+                for (var i = 0; i < g.Switches; i++) game.AddDevice(DeviceKind.Switch);
+            }
             game.LeftoverScrews = g.LeftoverScrews;
             game._duckIndex = g.DuckIndex;
         }

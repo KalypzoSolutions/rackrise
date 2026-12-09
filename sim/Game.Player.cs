@@ -122,7 +122,7 @@ public sealed partial class Game
     /// <summary>Eingeschlafen (Kaffee Regel 4): 0,25 Spieltag vorspulen, Server laufen weiter, Energie 60.</summary>
     private void PassOut()
     {
-        if (CarriedServer is { } carried) PutDown(carried); // vorher abgestellt (Zusammenbau, Edge cases)
+        SetDownCarried(); // vorher abgestellt (Zusammenbau, Edge cases)
         Update(Tuning.PassOutDays * Tuning.RealSecondsPerDay);
         Energy = Tuning.EnergyAfterPassOut;
         BuddySay("Alter, du hast auf der Tastatur geschlafen. Da steht jetzt 400-mal j.", force: true);
@@ -199,7 +199,7 @@ public sealed partial class Game
         var check = CanLieDown();
         if (!check.Ok) return check;
         if (IsSleeping) return ActionResult.Fail("Du schläfst doch schon.");
-        if (CarriedServer is { } carried) PutDown(carried);
+        SetDownCarried();
 
         var now = Clock.TotalDays;
         double until;

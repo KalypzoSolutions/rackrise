@@ -42,7 +42,7 @@ public sealed record SaveData(
     List<TransactionData>? Transactions = null,
     List<HistoryData>? History = null)
 {
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     /// <summary>Ältere Versionen, die beim Laden umgewandelt werden.</summary>
     public const int OldestSupportedVersion = 1;
@@ -64,7 +64,11 @@ public sealed record BuddyData(List<ChatData> Messages, List<string> SentTips, b
 
 public sealed record WebData(List<RackRise.Sim.Purchase> Purchases, List<RackRise.Sim.WatchItem> Watchlist, List<string> Bookmarks, string CompanyName);
 
-public sealed record GarageData(bool CordlessScrewdriver, bool MagneticBit, bool Laptop, int PowerStrips, int Switches, int LeftoverScrews, int DuckIndex);
+public sealed record GarageData(bool CordlessScrewdriver, bool MagneticBit, bool Laptop, int PowerStrips, int Switches, int LeftoverScrews, int DuckIndex,
+    // ab Version 6: Geräte mit Ort (fehlt: aus PowerStrips/Switches erzeugt, Standardplätze)
+    List<DeviceData>? Devices = null);
+
+public sealed record DeviceData(int Id, DeviceKind Kind, Placement? Position);
 
 public sealed record SideJobData(List<string> Offers, int LastDay, int FlyerJobsDone, int ExtraInquiriesTomorrow);
 
@@ -119,7 +123,9 @@ public sealed record ServerData(
     bool WobblyAfterCarry = false,
     double UpSeconds = 0,
     double OverheatSeconds = 0,
-    string? PendingRebuild = null);
+    string? PendingRebuild = null,
+    // ab Version 6: freier Aufstellort (D-018)
+    Placement? Position = null);
 
 public sealed record JobData(JobKind Kind, string? Argument, double TotalSeconds, double RemainingSeconds);
 

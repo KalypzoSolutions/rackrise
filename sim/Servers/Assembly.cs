@@ -94,5 +94,27 @@ public sealed record AssemblyIssue(Part Part, string Step)
     public override string ToString() => $"{Part.Name}: {Assembly.Describe(Step)}";
 }
 
-/// <summary>Wo ein Server gerade ist (Regel 12).</summary>
+/// <summary>Wo ein Server gerade ist (Regel 12). Floor = frei im Raum abgestellt (D-018), Ort siehe <see cref="Placement"/>.</summary>
 public enum ServerLocation { Rack, Workbench, Carried, Floor }
+
+/// <summary>Freier Aufstellort in Garagen-Koordinaten (Meter, Y oben) und Drehung um die senkrechte Achse in Grad.</summary>
+public sealed record Placement(double X, double Y, double Z, double YawDegrees);
+
+/// <summary>Tragbare Netz- und Stromgeräte in der Garage (D-018).</summary>
+public enum DeviceKind { PowerStrip, Router, Switch }
+
+/// <summary>Steckdosenleiste, Router oder Switch. Position null = Standardplatz des Clients; Carried = in den Armen.</summary>
+public sealed class GarageDevice(int id, DeviceKind kind)
+{
+    public int Id { get; } = id;
+    public DeviceKind Kind { get; } = kind;
+    public Placement? Position { get; internal set; }
+    public bool Carried { get; internal set; }
+
+    public string Name => Kind switch
+    {
+        DeviceKind.PowerStrip => "Steckdosenleiste",
+        DeviceKind.Router => "Router",
+        _ => "Switch",
+    };
+}

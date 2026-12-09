@@ -32,9 +32,15 @@ public sealed partial class Game
     /// <summary>Laptop (D-005): Konsole überall per Taste.</summary>
     public bool OwnsLaptop { get; private set; }
 
-    /// <summary>Steckdosenleisten (je 6 Plätze) und Switches (je 8 Ports) zusätzlich zum Router (4 Ports).</summary>
-    public int PowerStrips { get; private set; } = 1;
-    public int NetworkSwitches { get; private set; }
+    /// <summary>Steckdosenleisten (je 6 Plätze), Router (4 Ports) und Switches (je 8 Ports); tragbar und frei aufstellbar (D-018).</summary>
+    private readonly List<GarageDevice> _devices = [new(1, DeviceKind.PowerStrip), new(2, DeviceKind.Router)];
+
+    public IReadOnlyList<GarageDevice> Devices => _devices;
+    public int PowerStrips => _devices.Count(d => d.Kind == DeviceKind.PowerStrip);
+    public int NetworkSwitches => _devices.Count(d => d.Kind == DeviceKind.Switch);
+    public GarageDevice? CarriedDevice => _devices.FirstOrDefault(d => d.Carried);
+
+    private void AddDevice(DeviceKind kind) => _devices.Add(new GarageDevice(_devices.Max(d => d.Id) + 1, kind));
 
     /// <summary>Übrig gebliebene Schrauben (Gag, Regel 11: nach jedem Server bleibt eine übrig).</summary>
     public int LeftoverScrews { get; private set; }
@@ -99,8 +105,8 @@ public sealed partial class Game
         if (!Wallet.TrySpend(offer.PriceEuro, $"{(offer.Shop == "bitbasar" ? "Bitbasar" : "Blechbude")}: {offer.Name}")) return NoMoney();
         switch (item)
         {
-            case Equipment.PowerStrip: PowerStrips++; break;
-            case Equipment.NetworkSwitch: NetworkSwitches++; break;
+            case Equipment.PowerStrip: AddDevice(DeviceKind.PowerStrip); break;
+            case Equipment.NetworkSwitch: AddDevice(DeviceKind.Switch); break;
             case Equipment.CordlessScrewdriver: OwnsCordlessScrewdriver = true; break;
             case Equipment.MagneticBit: OwnsMagneticBit = true; break;
             case Equipment.Laptop: OwnsLaptop = true; break;
@@ -136,12 +142,14 @@ public sealed partial class Game
     public ActionResult PickUp(Server server)
     {
         if (CarriedServer is { } carried) return ActionResult.Fail($"Du trägst schon {carried.Name}. Zwei Server schafft nur Kalle. Sagt er.");
+        if (CarriedDevice is { } device) return ActionResult.Fail($"Erst die {device.Name} abstellen.");
         if (server.IsPoweredOn) return ActionResult.Fail("Erst ausschalten. Laufende Server trägt man nicht spazieren.");
         if (server.Location == ServerLocation.Workbench && !server.IsComplete) return ActionResult.Fail("Der Server ist noch nicht fertig.");
         if (server.Location == ServerLocation.Workbench && !server.IsClosed) return ActionResult.Fail("Erst zuschrauben: Seitenteil drauf, zwei Rändelschrauben.");
         server.PowerConnected = false;
         server.NetworkConnected = false;
         server.RackSlot = null;
+        server.Position = null;
         server.Location = ServerLocation.Carried;
         if (server.BoardUnscrewed) server.WobblyAfterCarry = true;
         return ActionResult.Success;
@@ -169,12 +177,21 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
-    /// <summary>Getragenen Server auf den Boden stellen (Taste G).</summary>
-    public ActionResult PutDown(Server server)
+    /// <summary>Getragenen Server frei im Raum abstellen (Taste G, D-018). Ob der Platz frei ist, prüft der Client per Kollision.</summary>
+    public ActionResult PutDown(Server server, Placement? at = null)
     {
         if (server.Location != ServerLocation.Carried) return ActionResult.Fail("Den Server trägst du gerade nicht.");
         server.Location = ServerLocation.Floor;
+        server.Position = at;
         return ActionResult.Success;
+    }
+
+    /// <summary>Automatisch absetzen (Einschlafen, Hinlegen, Nebenjob): erst ein freier Regalplatz, sonst Standardplatz des Clients.</summary>
+    internal void SetDownCarried()
+    {
+        if (CarriedServer is not { } server) return;
+        if (FirstFreeShelfSlot() is { } slot) PlaceInRack(server, slot);
+        else PutDown(server);
     }
 
     /// <summary>Getragenen Server zurück auf die Werkbank legen (zum Umbauen).</summary>
@@ -186,11 +203,30 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
+    /// <summary>Leiste, Router oder Switch aufheben. Die Stecker bleiben drin, die Kabel gehen mit (keine Kabellängen, Regel 13).</summary>
+    public ActionResult PickUpDevice(GarageDevice device)
+    {
+        if (CarriedServer is { } server) return ActionResult.Fail($"Du trägst schon {server.Name}.");
+        if (CarriedDevice is { } other) return ActionResult.Fail($"Du trägst schon die {other.Name}.");
+        device.Carried = true;
+        device.Position = null;
+        return ActionResult.Success;
+    }
+
+    /// <summary>Getragenes Gerät frei abstellen (Taste G).</summary>
+    public ActionResult PutDownDevice(GarageDevice device, Placement at)
+    {
+        if (!device.Carried) return ActionResult.Fail($"Die {device.Name} trägst du gerade nicht.");
+        device.Carried = false;
+        device.Position = at;
+        return ActionResult.Success;
+    }
+
     // ---------- Anschließen (Regel 13) ----------
 
     public ActionResult ConnectPower(Server server)
     {
-        if (server.Location != ServerLocation.Rack) return ActionResult.Fail("Erst ins Regal stellen.");
+        if (!server.IsPlaced) return ActionResult.Fail("Erst abstellen.");
         if (server.PowerConnected) return ActionResult.Fail("Das Stromkabel steckt schon.");
         if (UsedPowerSockets >= PowerSockets) return ActionResult.Fail($"Die Steckdosenleiste ist voll ({PowerSockets} Plätze). Eine weitere gibt's in der Blechbude.");
         server.PowerConnected = true;
@@ -199,7 +235,7 @@ public sealed partial class Game
 
     public ActionResult ConnectNetwork(Server server)
     {
-        if (server.Location != ServerLocation.Rack) return ActionResult.Fail("Erst ins Regal stellen.");
+        if (!server.IsPlaced) return ActionResult.Fail("Erst abstellen.");
         if (server.NetworkConnected) return ActionResult.Fail("Das Netzwerkkabel steckt schon.");
         if (UsedNetworkPorts >= NetworkPorts) return ActionResult.Fail($"Alle {NetworkPorts} Ports sind belegt. Zeit für einen Switch (Blechbude).");
         server.NetworkConnected = true;

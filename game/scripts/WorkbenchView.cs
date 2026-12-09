@@ -141,7 +141,7 @@ public partial class WorkbenchView : Control
             var floor = _game.Servers.Where(x => x.Location == ServerLocation.Floor).ToList();
             if (_game.CarriedServer is { } carried)
                 _steps.AddChild(Ui.Button($"{carried.Name} aus den Armen ablegen", () => Do(_game.PutOnWorkbench(carried), $"{carried.Name} liegt auf der Werkbank.")));
-            foreach (var f in floor) _steps.AddChild(Ui.Label($"{f.Name} steht auf dem Boden. Aufheben (E) und herbringen.", Ui.Muted));
+            foreach (var f in floor) _steps.AddChild(Ui.Label($"{f.Name} steht im Raum. Aufheben (E am Server) und herbringen.", Ui.Muted));
             return;
         }
 

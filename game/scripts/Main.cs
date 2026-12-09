@@ -27,7 +27,13 @@ public partial class Main : Node3D
     private double _autosaveTimer = AutosaveSeconds;
     private PauseMenu? _pauseMenu;
     private readonly Dictionary<Server, RackVisual> _rackServers = [];
-    private readonly Dictionary<Server, Node3D> _floorServers = [];
+    // Abstellen mit Vorschau (docs/features/server-assembly/design.md, Regel 12, D-018)
+    private static readonly Vector3 ServerSize = new(0.22f, 0.5f, 0.48f);
+    private const float PlaceRange = 3f;
+    private MeshInstance3D? _ghost;
+    private StandardMaterial3D _ghostMaterial = null!;
+    private Placement? _ghostSpot;
+    private float _placeYawDegrees;
     private readonly Dictionary<Part, Node3D> _benchParts = [];
     private Node3D? _workbench;
     private Node3D? _shelf;
@@ -38,7 +44,8 @@ public partial class Main : Node3D
     private Sfx _sfx = null!;
     private CanvasLayer _ui = null!;
     private Control? _openPanel;
-    private Server? _shownCarried;
+    private object? _shownCarried;
+    private readonly Dictionary<GarageDevice, (Node3D Node, string Where)> _devices = [];
 
     // Admin-PC: Desktop lebt in einem SubViewport; stehend als Textur auf dem Monitor, sitzend im Vollbild (D-013).
     private SubViewport _desktopViewport = null!;
@@ -147,7 +154,8 @@ public partial class Main : Node3D
     {
         _game.Tick(delta);
         UpdateRack();
-        UpdateFloorAndCarried();
+        UpdateDevices();
+        UpdateCarried();
         UpdateWorkbenchModel();
         UpdateProps();
         if (_flickerLeft > 0)
@@ -187,6 +195,12 @@ public partial class Main : Node3D
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel
+            && (_game.CarriedServer is not null || _game.CarriedDevice is not null) && _openPanel is null && _pauseMenu is null && !_seated)
+        {
+            _placeYawDegrees = (_placeYawDegrees + (wheel.ButtonIndex == MouseButton.WheelUp ? 15 : -15) + 360) % 360;
+            return;
+        }
         if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
         if (_seated) return; // Am PC gehört die Tastatur dem Desktop (Esc halten = aufstehen)
         if (_game.IsSleeping) return;
@@ -200,10 +214,19 @@ public partial class Main : Node3D
         else if (_openPanel is LaptopPanel && key.Keycode == Key.L && !key.CtrlPressed) ClosePanel();
         else if (_openPanel is not null || _pauseMenu is not null) return;
         else if (key.Keycode == Key.E && _player.FocusedInteractable is { } target) Open(target);
+        else if (key.Keycode == Key.G && _game.CarriedDevice is { } device)
+        {
+            if (_ghostSpot is null) _hud.Notify("Da passt sie nicht hin. Freie, ebene Fläche suchen (nicht im Laufweg).");
+            else if (_game.PutDownDevice(device, _ghostSpot).Ok) _player.PlayArms("insert");
+        }
         else if (key.Keycode == Key.G && _game.CarriedServer is { } carried)
         {
-            _game.PutDown(carried);
-            _hud.Notify($"{carried.Name} steht auf dem Boden.");
+            if (_ghostSpot is null) _hud.Notify("Da passt er nicht hin. Freie, ebene Fläche suchen (nicht im Laufweg).");
+            else if (_game.PutDown(carried, _ghostSpot).Ok)
+            {
+                _player.PlayArms("insert");
+                _hud.Notify($"{carried.Name} steht. E: Kabel stecken und einschalten.");
+            }
         }
         else if (key.Keycode == Key.L)
         {
@@ -274,7 +297,8 @@ public partial class Main : Node3D
 
     private string? PromptFor(string? interactable)
     {
-        var carrying = _game.CarriedServer is { } c ? $";G|{c.Name} abstellen" : "";
+        var carriedName = _game.CarriedServer?.Name ?? _game.CarriedDevice?.Name;
+        var carrying = carriedName is not null ? $";G|{carriedName} abstellen (Mausrad dreht)" : "";
         var text = interactable switch
         {
             "werkbank" => _game.CarriedServer is not null ? "E|Server auf die Werkbank legen" : "E|Werkbank: Server zusammenbauen",
@@ -288,10 +312,11 @@ public partial class Main : Node3D
             "ente" => "E|Quietscheente fragen",
             "schlafplatz" => "E|Hinlegen",
             "flyer" => "E|Flyer ansehen",
-            { } s when s.StartsWith("boden:") => $"E|{s[6..]} aufheben",
+            { } s when s.StartsWith("device:") && FindDevice(s) is { } d => $"E|{d.Name} aufheben",
+            { } s when s.StartsWith("server:") => $"E|{s[7..]}: Kabel, Einschalten, Aufheben",
             _ => null,
         };
-        if (text is null) return _game.CarriedServer is not null ? carrying.TrimStart(';') : null;
+        if (text is null) return carriedName is not null ? carrying.TrimStart(';') : null;
         return text + carrying;
     }
 
@@ -317,19 +342,18 @@ public partial class Main : Node3D
                     : "Ein Stapel Flyer. Verteilen kannst du sie als Nebenjob (nebenher.gx).", 5);
                 return;
         }
-        if (target.StartsWith("boden:"))
+        if (target.StartsWith("device:") && FindDevice(target) is { } device)
         {
-            var server = _game.FindServer(target[6..]);
-            if (server is null) return;
-            var r = _game.PickUp(server);
+            var r = _game.PickUpDevice(device);
             if (r.Ok) _player.PlayArms("grab");
-            _hud.Notify(r.Ok ? $"{server.Name} ist in deinen Armen." : r.Reason!);
+            _hud.Notify(r.Ok ? $"{device.Name} in der Hand. Die Kabel kommen mit. G stellt sie ab." : r.Reason!);
             return;
         }
 
         ClosePanel();
         Control panel = target switch
         {
+            { } t when t.StartsWith("server:") && _game.FindServer(t[7..]) is { } placed => new ServerPanel(_game, placed, _player.PlayArms),
             "werkbank" => OpenWorkbench(),
             "regal" => new RackPanel(_game, _player.PlayArms),
             "sicherung" => new FusePanel(_game),
@@ -566,7 +590,6 @@ public partial class Main : Node3D
             var monitor = Models.Attach(_workbench, "anchor_monitor", Models.Spawn("furniture/admin_monitor.glb"));
             Models.Attach(_workbench, "anchor_keyboard", Models.Spawn("furniture/keyboard.glb"));
             Models.Attach(_workbench, "anchor_pc_tower", Models.Spawn("furniture/admin_pc_tower.glb"));
-            Models.Attach(_workbench, "anchor_power_strip", Models.Spawn("props/power_strip.glb"));
             _coffee = Models.Attach(_workbench, "anchor_coffee", Models.Spawn("props/coffee_machine.glb"));
             Models.Attach(_workbench, "anchor_mug", Models.Spawn("props/coffee_mug.glb"));
             _duck = Models.Attach(_workbench, "anchor_duck", Models.Spawn("props/rubber_duck.glb"));
@@ -770,19 +793,22 @@ public partial class Main : Node3D
 
     private void UpdateRack()
     {
-        foreach (var gone in _rackServers.Keys.Where(s => s.Location != ServerLocation.Rack || !_game.Servers.Contains(s)).ToList())
+        foreach (var gone in _rackServers.Keys.Where(s => !s.IsPlaced || !_game.Servers.Contains(s)).ToList())
         {
             _rackServers[gone].Node.QueueFree();
             _rackServers.Remove(gone);
         }
-        foreach (var server in _game.Servers.Where(s => s.Location == ServerLocation.Rack))
+        var defaultSpot = 0;
+        foreach (var server in _game.Servers.Where(s => s.IsPlaced))
         {
-            if (!_rackServers.TryGetValue(server, out var visual) || visual.Slot != server.RackSlot)
+            var where = $"{server.Location}:{server.RackSlot}:{server.Position}";
+            if (!_rackServers.TryGetValue(server, out var visual) || visual.Where != where)
             {
                 visual?.Node.QueueFree();
-                visual = new RackVisual(SpawnServer(server), server.RackSlot);
+                visual = new RackVisual(SpawnServer(server, defaultSpot), where);
                 _rackServers[server] = visual;
             }
+            if (server.Location == ServerLocation.Floor && server.Position is null) defaultSpot++;
 
             var state = !server.IsPoweredOn ? RackState.Off
                 : server.IsBooting || !server.OsInstalled || !server.NetworkConnected ? RackState.Busy
@@ -832,67 +858,206 @@ public partial class Main : Node3D
 
     private enum RackState { Off, Busy, Up }
 
-    private sealed class RackVisual((Node3D Node, StandardMaterial3D? Led) v, int? slot)
+    private sealed class RackVisual((Node3D Node, StandardMaterial3D? Led) v, string where)
     {
         public Node3D Node { get; } = v.Node;
         public StandardMaterial3D? Greybox { get; } = v.Led;
-        public int? Slot { get; } = slot;
+        public string Where { get; } = where;
         public RackState? State { get; set; }
         public Node3D? Altar { get; set; }
     }
 
-    private (Node3D, StandardMaterial3D?) SpawnServer(Server server)
+    /// <summary>Server im Regal (auf shelf_slot_*) oder frei im Raum (D-018) mit Kollision und E für das Anschluss-Fenster.</summary>
+    private (Node3D, StandardMaterial3D?) SpawnServer(Server server, int defaultSpot)
     {
-        var slot = server.RackSlot ?? 0;
-        if (_shelf is not null && Models.Spawn("servers/server_blechkiste_2000.glb") is { } model)
+        // Fertiges Servermodell mit LEDs gibt es nur für die Blechkiste; Hot-Swap-Gehäuse zeigen ihr eigenes Modell.
+        var model = server.Chassis?.HotSwap == true ? Models.SpawnPart(server.Chassis) : Models.Spawn("servers/server_blechkiste_2000.glb");
+        StandardMaterial3D? led = null;
+        if (model is null)
         {
-            model.Name = $"Server {server.Name}";
-            Models.Attach(_shelf, ShelfSlotName(slot), model);
-            return (model, null);
+            // Hülle mit Pivot unten, damit Models.Attach (setzt Identity) die Kiste nicht ins Regalbrett schiebt.
+            model = new Node3D();
+            var box = new MeshInstance3D { Mesh = new BoxMesh { Size = ServerSize }, Position = new Vector3(0, ServerSize.Y / 2, 0), MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.2f, 0.2f, 0.22f) } };
+            model.AddChild(box);
+            led = new StandardMaterial3D { EmissionEnabled = true };
+            box.AddChild(new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(0.03f, 0.03f, 0.01f) },
+                Position = new Vector3(0.06f, 0.2f, ServerSize.Z / 2 + 0.005f),
+                MaterialOverride = led,
+            });
         }
-        var box = AddBox($"Server {server.Name}", new Vector3(0.3f, 0.18f, 0.4f), Vector3.Zero, new Color(0.2f, 0.2f, 0.22f));
-        box.Position = RackPos + new Vector3(-0.32f + slot % 3 * 0.32f, 0.12f + slot / 3 * 0.45f, 0.05f);
-        var led = new StandardMaterial3D { EmissionEnabled = true };
-        box.AddChild(new MeshInstance3D
+        model.Name = $"Server {server.Name}";
+
+        if (server.Location == ServerLocation.Rack)
         {
-            Mesh = new BoxMesh { Size = new Vector3(0.03f, 0.03f, 0.01f) },
-            Position = new Vector3(0.1f, 0.04f, 0.205f),
-            MaterialOverride = led,
-        });
-        return (box, led);
+            var slot = server.RackSlot ?? 0;
+            if (_shelf is not null && Models.Find(_shelf, ShelfSlotName(slot)) is not null) Models.Attach(_shelf, ShelfSlotName(slot), model);
+            else
+            {
+                model.Position += RackPos + new Vector3(-0.32f + slot % 3 * 0.32f, 0.02f + slot / 3 * 0.45f, 0f);
+                AddChild(model);
+            }
+            return (model, led);
+        }
+
+        // Ohne Ort (alte Spielstände, Regal voll beim Einschlafen): an der rechten Wand vor dem Regal, außerhalb des Laufwegs.
+        var spot = server.Position ?? new Placement(2.6, 0, RackPos.Z + 0.9 + defaultSpot * 0.4, -90);
+        var body = new StaticBody3D { Name = $"Frei {server.Name}", Position = new Vector3((float)spot.X, (float)spot.Y, (float)spot.Z), RotationDegrees = new Vector3(0, (float)spot.YawDegrees, 0) };
+        body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = ServerSize }, Position = new Vector3(0, ServerSize.Y / 2, 0) });
+        body.SetMeta("interact", $"server:{server.Name}");
+        body.AddChild(model);
+        AddChild(body);
+        return (body, led);
     }
 
     private Node3D SpawnServerModel(Server server) =>
         (server.Chassis is not null ? Models.SpawnPart(server.Chassis) : null)
         ?? new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.22f, 0.45f, 0.45f) }, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.4f, 0.42f, 0.45f) } };
 
-    private void UpdateFloorAndCarried()
-    {
-        foreach (var gone in _floorServers.Keys.Where(s => s.Location != ServerLocation.Floor || !_game.Servers.Contains(s)).ToList())
-        {
-            _floorServers[gone].QueueFree();
-            _floorServers.Remove(gone);
-        }
-        var index = 0;
-        foreach (var server in _game.Servers.Where(s => s.Location == ServerLocation.Floor))
-        {
-            if (!_floorServers.ContainsKey(server))
-            {
-                var body = AddSolid($"Boden {server.Name}", new Vector3(0.3f, 0.5f, 0.5f), RackPos + new Vector3(-1.4f + index * 0.45f, 0.25f, 1.1f), Colors.Gray, $"boden:{server.Name}", visible: false);
-                var model = SpawnServerModel(server);
-                body.AddChild(model);
-                model.Position = new Vector3(0, -0.25f, 0);
-                _floorServers[server] = body;
-            }
-            index++;
-        }
+    private GarageDevice? FindDevice(string interact) =>
+        int.TryParse(interact["device:".Length..], out var id) ? _game.Devices.FirstOrDefault(d => d.Id == id) : null;
 
-        var carried = _game.CarriedServer;
+    private static Vector3 DeviceSize(DeviceKind kind) => kind switch
+    {
+        DeviceKind.PowerStrip => new Vector3(0.36f, 0.05f, 0.07f),
+        DeviceKind.Router => new Vector3(0.25f, 0.05f, 0.15f),
+        _ => new Vector3(0.3f, 0.045f, 0.18f),
+    };
+
+    /// <summary>Leiste, Router und Switch: frei aufgestellt oder auf ihrem Standardplatz (Werkbank, Regal oben, neben dem Tor).</summary>
+    private void UpdateDevices()
+    {
+        foreach (var gone in _devices.Keys.Where(d => d.Carried || !_game.Devices.Contains(d)).ToList())
+        {
+            _devices[gone].Node.QueueFree();
+            _devices.Remove(gone);
+        }
+        var extra = 0;
+        foreach (var device in _game.Devices.Where(d => !d.Carried))
+        {
+            var anchor = device.Id == 1 && _workbench is not null ? Models.Find(_workbench, "anchor_power_strip") : null;
+            var byGate = device.Position is null && anchor is null && !(device.Kind == DeviceKind.Router && device.Id == 2);
+            var index = byGate ? extra++ : 0;
+            var where = $"{device.Position}:{index}";
+            if (_devices.TryGetValue(device, out var shown) && shown.Where == where) continue;
+            if (shown.Node is not null) shown.Node.QueueFree();
+
+            Transform3D spot;
+            if (device.Position is { } p)
+                spot = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad((float)p.YawDegrees)), new Vector3((float)p.X, (float)p.Y, (float)p.Z));
+            else if (anchor is not null)
+                spot = anchor.GlobalTransform;
+            else if (!byGate)
+                spot = new Transform3D(Basis.Identity, RackPos + new Vector3(0, 1.82f, 0));
+            else
+                spot = new Transform3D(Basis.Identity, new Vector3(-2.4f + index * 0.45f, 0, 2.2f));
+
+            var size = DeviceSize(device.Kind);
+            var body = new StaticBody3D { Name = $"Gerät {device.Id}", Transform = spot };
+            body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = new Vector3(0, size.Y / 2, 0) });
+            body.SetMeta("interact", $"device:{device.Id}");
+            body.AddChild(SpawnDeviceModel(device.Kind));
+            AddChild(body); // Main liegt im Ursprung: Transform = Weltlage
+            _devices[device] = (body, where);
+        }
+    }
+
+    private static Node3D SpawnDeviceModel(DeviceKind kind)
+    {
+        if (kind == DeviceKind.PowerStrip && Models.Spawn("props/power_strip.glb") is { } strip) return strip;
+        // shortcut: Router und Switch als Kiste mit LEDs, bis MODELLE.md Nr. 31 geliefert ist.
+        var size = DeviceSize(kind);
+        var box = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = size },
+            Position = new Vector3(0, size.Y / 2, 0),
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = kind == DeviceKind.Router ? new Color(0.92f, 0.92f, 0.88f) : new Color(0.25f, 0.3f, 0.4f) },
+        };
+        var ports = kind == DeviceKind.Router ? Tuning.RouterPorts : Tuning.SwitchPorts;
+        for (var i = 0; i < ports; i++)
+            box.AddChild(new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(0.012f, 0.012f, 0.005f) },
+                Position = new Vector3(-size.X / 2 + 0.03f + i * (size.X - 0.06f) / Math.Max(1, ports - 1), size.Y / 4, size.Z / 2 + 0.003f),
+                MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.2f, 1f, 0.3f), EmissionEnabled = true, Emission = new Color(0.2f, 1f, 0.3f) },
+            });
+        return box;
+    }
+
+    private void UpdateCarried()
+    {
+        object? carried = (object?)_game.CarriedServer ?? _game.CarriedDevice;
         if (carried != _shownCarried)
         {
             _shownCarried = carried;
-            _player.Hold(carried is null ? null : SpawnServerModel(carried));
+            _player.Hold(carried switch
+            {
+                Server server => SpawnServerModel(server),
+                GarageDevice device => SpawnDeviceModel(device.Kind),
+                _ => null,
+            });
         }
+        var size = carried switch { GarageDevice d => DeviceSize(d.Kind), Server => ServerSize, _ => (Vector3?)null };
+        UpdateGhost(size, _openPanel is null && !_seated);
+    }
+
+    // Laufweg vom Tor zur Werkbank und zum Admin-PC; dort darf nichts auf dem Boden stehen (Regel 12).
+    private static readonly Rect2[] Walkways =
+    [
+        new(new Vector2(-0.45f, -2.0f), new Vector2(0.9f, 5.0f)),  // Mitte: Tor bis Rückwand (x, z)
+        new(new Vector2(-2.3f, -2.05f), new Vector2(1.9f, 0.75f)), // vor Werkbank und Stuhl
+    ];
+
+    private static bool InWalkway(Vector3 point, Vector3 size, float yaw)
+    {
+        if (point.Y > 0.3f) return false; // auf Tischen und Regalen egal
+        // Umschließendes Rechteck der gedrehten Grundfläche
+        var (sin, cos) = (Mathf.Abs(Mathf.Sin(yaw)), Mathf.Abs(Mathf.Cos(yaw)));
+        var extent = new Vector2(cos * size.X + sin * size.Z, sin * size.X + cos * size.Z);
+        var foot = new Rect2(new Vector2(point.X, point.Z) - extent / 2, extent);
+        return Walkways.Any(w => w.Intersects(foot));
+    }
+
+    /// <summary>
+    /// Durchsichtiger Umriss, wo das Getragene landet: auf einer ebenen Fläche im Blick, grün wenn frei, rot wenn
+    /// es etwas berührt oder im Laufweg steht. Mausrad dreht in 15°-Schritten (docs/features/server-assembly/design.md, Regel 12).
+    /// </summary>
+    private void UpdateGhost(Vector3? carriedSize, bool show)
+    {
+        _ghostSpot = null;
+        if (_ghost is null)
+        {
+            _ghostMaterial = new StandardMaterial3D { Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+            _ghost = new MeshInstance3D { Mesh = new BoxMesh(), MaterialOverride = _ghostMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            AddChild(_ghost);
+        }
+        _ghost.Visible = false;
+        if (!show || carriedSize is not { } size) return;
+        ((BoxMesh)_ghost.Mesh).Size = size;
+
+        var camera = _player.Camera;
+        var from = camera.GlobalPosition;
+        var ray = PhysicsRayQueryParameters3D.Create(from, from - camera.GlobalBasis.Z * PlaceRange);
+        ray.Exclude = [_player.GetRid()];
+        var hit = GetWorld3D().DirectSpaceState.IntersectRay(ray);
+        if (hit.Count == 0) return;
+        var point = hit["position"].AsVector3();
+        // Nicht auf Server oder Geräte stapeln: sonst schwebt das Obere, wenn das Untere weggetragen wird.
+        var onItem = hit["collider"].AsGodotObject() is Node n && n.HasMeta("interact") && n.GetMeta("interact").AsString() is var tag
+            && (tag.StartsWith("server:") || tag.StartsWith("device:"));
+        var flat = hit["normal"].AsVector3().Y > 0.7f && !onItem;
+
+        var yaw = _player.Rotation.Y + Mathf.DegToRad(_placeYawDegrees);
+        var center = new Transform3D(new Basis(Vector3.Up, yaw), point + new Vector3(0, size.Y / 2 + 0.01f, 0));
+        var overlap = new PhysicsShapeQueryParameters3D { Shape = new BoxShape3D { Size = size - new Vector3(0.02f, 0.02f, 0.02f) }, Transform = center };
+        overlap.Exclude = [_player.GetRid()];
+        var free = flat && !InWalkway(point, size, yaw) && GetWorld3D().DirectSpaceState.IntersectShape(overlap, 1).Count == 0;
+
+        _ghost.GlobalTransform = center;
+        _ghost.Visible = true;
+        _ghostMaterial.AlbedoColor = free ? new Color(0.3f, 1f, 0.4f, 0.35f) : new Color(1f, 0.25f, 0.2f, 0.35f);
+        if (free) _ghostSpot = new Placement(point.X, point.Y, point.Z, Mathf.RadToDeg(yaw));
     }
 
     /// <summary>

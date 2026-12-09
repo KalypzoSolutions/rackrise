@@ -94,7 +94,7 @@ public sealed partial class Game
         if (SideJobDoneToday) return ActionResult<SideJobResult>.Fail("Ein Job pro Tag reicht. Du hast auch noch eine Firma.");
         if (answer < 0 || answer >= job.Answers.Count) return ActionResult<SideJobResult>.Fail("Diese Antwort gibt es nicht.");
         if (IsSleeping) return ActionResult<SideJobResult>.Fail("Du schläfst.");
-        if (CarriedServer is { } carried) PutDown(carried);
+        SetDownCarried();
 
         LastSideJobDay = Clock.Day;
         _sideJobOffers.Remove(job.Id);

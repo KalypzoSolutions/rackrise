@@ -1,3 +1,4 @@
+using RackRise.Sim.Servers;
 using RackRise.Sim.Customers;
 using RackRise.Sim.Parts;
 using static RackRise.Sim.Tests.TestHelpers;
@@ -125,6 +126,19 @@ public class PlayerTests
     }
 
     // ---------- Schlafen ----------
+
+    [Fact]
+    public void Lying_down_while_carrying_puts_the_server_on_a_free_shelf_slot()
+    {
+        var game = Game.NewGame(seed: 1);
+        var server = game.AddServer("kiste9");
+        Assert.True(game.PickUp(server).Ok);
+        game.Energy = 50;
+        Assert.True(game.LieDown(SleepPlan.Nap).Ok);
+        Assert.Null(game.CarriedServer);
+        Assert.Equal(ServerLocation.Rack, server.Location); // nicht irgendwo in den Laufweg
+        Assert.NotNull(server.RackSlot);
+    }
 
     [Fact]
     public void Lying_down_needs_energy_below_80()
