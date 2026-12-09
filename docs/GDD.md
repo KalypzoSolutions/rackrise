@@ -51,7 +51,7 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 | Tutorial-Kumpel | in progress | MVP | Chat-Nachrichten eines erfahrenen Freundes führen durch die ersten Schritte und erklären Befehle | [design](features/buddy/design.md) |
 | Grafik & Umgebung | designed | MVP | Volle Bildauflösung, feinere Modelle, Schatten der ganzen Spielfigur, Vorstadtstraße mit Häusern vor dem Garagentor (D-022); Überarbeitung mit eigenem Haus, Details, Spiegelungen und Server-Licht (D-026) | [design](features/graphics/design.md) |
 | Netzwerk-Verwaltung | designed | M2.5 | Weboberflächen für Router und gemanagte Switches über ihre IP, zentrale „Schaltzentrale“ auf einem Server für alle Server und Netzwerkgeräte (Kunden, Auto-Neustart, RAID, VLANs, Firewall), DNS auf Server oder Router (D-030) | [design](features/network-admin/design.md) |
-| Mehrspieler (Koop) | designed | M-Koop | 2–4 Freunde führen zusammen eine Garagen-Firma: gemeinsame Kasse und Server, jeder mit eigener Figur, Energie und Konsole; Host mit Spielstand, Beitritt per Adresse (D-032) | [design](features/multiplayer/design.md) |
+| Mehrspieler (Koop) | in progress | M-Koop | 2–4 Freunde führen zusammen eine Garagen-Firma: gemeinsame Kasse und Server, jeder mit eigener Figur, Energie und Konsole; Host mit Spielstand, Beitritt per Adresse (D-032) | [design](features/multiplayer/design.md) |
 | Spezialisierung | idea | later | Geschäftsfelder freischalten: Root-Server, VPS, Webhosting, Game-Server, Backup-Speicher, Colocation | — |
 | Standorte & Ausbau | idea | later | Garage → Keller/Lagerraum → Gewerbehalle → Rechenzentrum; je mehr Strom, Kühlung, Platz, Netz | — |
 | Netzwerk & Racks | idea | later | Racks, Switches, Uplink-Bandbreite, Kabel stecken (vereinfacht) | — |
@@ -140,7 +140,7 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
   - *Konsole zu schwer oder zu flach?* Mit 2–3 Leuten ohne Linux-Kenntnis testen.
   - *Scope:* Viele Systeme. M1 strikt klein halten.
   - *Leistung durch D-022:* Höhere Auflösung, mehr Polygone, Schatten und eine Außenwelt kosten Bildrate. Früh auf einem schwächeren Rechner messen; Einstellung „Grafik niedrig“ einplanen.
-  - *Mehrspieler (D-032):* Die Befehls-Schicht (Phase 29) fasst ca. 80 Aufrufstellen im Client an, und jede neue Funktion vergrößert das. Früh machen. Lockstep verzeiht keine Zufälle außerhalb von `Game.Random` und keine Reihenfolge-Unterschiede; die Prüfsumme mit Abgleich fängt das auf, sollte aber selten nötig sein.
+  - *Mehrspieler (D-032):* Die Befehls-Schicht (Phase 29) fasst ca. 80 Aufrufstellen im Client an, und jede neue Funktion vergrößert das. Früh machen. Lockstep verzeiht keine Zufälle außerhalb von `Game.Random`; geprüft und sauber (Phase 29). Übrig sind Rundungsunterschiede von Mathe-Funktionen zwischen Betriebssystemen; die Prüfsumme mit Abgleich fängt das auf, sollte aber selten nötig sein.
   - *Kabel durch den Raum (D-019):* Physik-Kabel können zappeln oder durch Wände gehen. Erst als einfache Kurve über Stützpunkte bauen, Physik nur wenn nötig.
 
 ## Change log
