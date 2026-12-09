@@ -56,11 +56,12 @@ public partial class ConsoleApp(Sim.Game game, Sim.Console.Terminal terminal) : 
             _log.Text = string.Join("\n", terminal.Log.TakeLast(400));
         }
         _prompt.Text = terminal.Prompt;
+        _input.Secret = terminal.AwaitingPassword;
     }
 
     private void Submit(string text)
     {
-        if (!string.IsNullOrWhiteSpace(text)) _history.Add(text);
+        if (!string.IsNullOrWhiteSpace(text) && !terminal.AwaitingPassword) _history.Add(text); // Passwörter nicht in den Verlauf
         _historyIndex = _history.Count;
         terminal.Execute(text);
         _input.Clear();
@@ -196,7 +197,7 @@ public partial class MailApp(Sim.Game game) : ListApp
             var box = new VBoxContainer();
             box.AddChild(Ui.Label($"Von: {i.CustomerName}", Ui.Blue));
             box.AddChild(Ui.Label($"„{i.Message}“"));
-            box.AddChild(Ui.Label($"{i.Product.Name}: {i.Product.NeedsText} · {i.Product.PriceText} · SLA {i.Product.SlaPercent} % · {i.DurationWeeks} Wochen{expires}", Ui.Muted));
+            box.AddChild(Ui.Label($"{i.Product.Name}: {i.Product.NeedsText} · {i.PriceText} · SLA {i.Product.SlaPercent} % · {i.DurationWeeks} Wochen{expires}", Ui.Muted));
             var buttons = new HBoxContainer();
             var can = game.CanAccept(i);
             buttons.AddChild(Ui.Button("Annehmen", () =>
@@ -217,7 +218,19 @@ public partial class MailApp(Sim.Game game) : ListApp
         {
             var c = contract;
             var box = new VBoxContainer();
-            box.AddChild(Ui.Label($"{c.CustomerName} · {c.Product.Name} · {Ui.Euro(c.WeeklyPriceEuro)}/Woche · {StatusText(c)}"));
+            box.AddChild(Ui.Label($"{c.CustomerName} · {c.Product.Name}{(c.OwnNetwork ? " · eigenes Netz" : "")} · {Ui.Euro(c.WeeklyPriceEuro)}/Woche · {StatusText(c)}"));
+            if (c.Status == ContractStatus.Active)
+            {
+                // „Erreichbarkeit prüfen“ (Netzwerk-Verwaltung Regel 8): fehlende Portfreigaben mit einem Klick setzen.
+                var problems = game.ReachabilityProblems(c);
+                foreach (var p in problems) box.AddChild(Ui.Label("⚠ " + p, Ui.Bad));
+                box.AddChild(Ui.Button("Erreichbarkeit prüfen", () =>
+                {
+                    var r = game.FixReachability(c);
+                    Say(r.Reason ?? "", r.Ok);
+                    Refresh();
+                }));
+            }
             if (c.Status == ContractStatus.WaitingForProvisioning)
             {
                 var row = new HFlowContainer();
@@ -258,7 +271,7 @@ public partial class MailApp(Sim.Game game) : ListApp
     {
         ContractStatus.WaitingForProvisioning =>
             $"wartet (Frist noch {Math.Max(0, (c.AcceptedAtDay + Sim.Tuning.ProvisionDeadlineDays - game.Clock.TotalDays) * 24):0} Std.)",
-        ContractStatus.Active => (c.IsServed ? $"läuft auf {string.Join(", ", c.Servers.Select(s => s.Name))}" : "OFFLINE!") +
+        ContractStatus.Active => (game.IsOnline(c) ? $"läuft auf {string.Join(", ", c.Servers.Select(s => s.Name))}" : "OFFLINE!") +
                                  (c.TermEndDay is { } end ? $" · noch {Math.Max(0, (end - game.Clock.TotalDays) / Sim.Tuning.DaysPerWeek):0.#} Wochen" : ""),
         ContractStatus.Ended => "beendet",
         _ => $"gekündigt: {c.CancelReason}",

@@ -9,7 +9,7 @@ namespace RackRise.Client;
 /// <summary>
 /// Die Garage mit den 3D-Modellen aus docs/MODELLE.md (Greybox, falls Modelle fehlen). Die Szene wird komplett per Code aufgebaut (siehe CLAUDE.md).
 /// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|regal|sicherung|kaffee|schlafen|laptop|pause|einstellungen|steuerung|kreismenue] [--app=surfbrett|wachhund|dateien|startmenue|…]
-/// [--url=bitbasar.gx] [--look=werkbank|regal|tor|nah] [--licht=aus] [--tor=auf] [--uhr=21] [--demo] [--demo-bau] [--demo-wachhund] [--demo-hitze] [--demo-schlaf] [--demo-einkauf].
+/// [--url=bitbasar.gx] [--look=werkbank|regal|tor|nah] [--licht=aus] [--tor=auf] [--uhr=21] [--demo] [--demo-bau] [--demo-wachhund] [--demo-hitze] [--demo-schlaf] [--demo-einkauf] [--demo-netz].
 /// Mit --screenshot wird kein Spielstand gelesen oder geschrieben.
 /// </summary>
 public partial class Main : Node3D
@@ -1226,6 +1226,7 @@ public partial class Main : Node3D
             else if (arg == "--demo-wachhund") DemoWatchdog();
             else if (arg == "--demo-kabel") DemoCables();
             else if (arg == "--demo-stapel") DemoStack();
+            else if (arg == "--demo-netz") Desktop.DevicePages.DemoLogin(_game);
             else if (arg == "--demo-einkauf") DemoShopping();
             else if (arg == "--tor=auf") _game.SetDoor(true);
             else if (arg.StartsWith("--uhr=")) _game.Tick((double.Parse(arg["--uhr=".Length..], System.Globalization.CultureInfo.InvariantCulture) - _game.HourOfDay + 24) % 24 / 24 * Sim.Tuning.RealSecondsPerDay);

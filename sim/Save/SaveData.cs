@@ -46,7 +46,7 @@ public sealed record SaveData(
     // ab Version 9 (D-028: eigene Dokumente auf dem Admin-PC)
     Dictionary<string, string>? Documents = null)
 {
-    public const int CurrentVersion = 12;
+    public const int CurrentVersion = 13;
 
     /// <summary>Ältere Versionen, die beim Laden umgewandelt werden.</summary>
     public const int OldestSupportedVersion = 1;
@@ -76,7 +76,10 @@ public sealed record DeviceData(int Id, DeviceKind Kind, Placement? Position,
     // ab Version 7: Kabel des Geräts (D-019)
     PortRef? Uplink = null, List<CablePoint>? UplinkRoute = null,
     // ab Version 11 (D-029): Modell (null = Funkloch Kistchen 4 bzw. Weichensteller Weiche 8), Zustand, Aufhängen, tote Ports, Stapel
-    string? Model = null, double Condition = 100, bool Broken = false, bool Hung = false, List<int>? DeadPorts = null, string? StackedOn = null);
+    string? Model = null, double Condition = 100, bool Broken = false, bool Hung = false, List<int>? DeadPorts = null, string? StackedOn = null,
+    // ab Version 13 (D-030): Zugang, Freigaben, VLANs, abgeschaltete Ports
+    string? Password = null, List<RackRise.Sim.Servers.PortForward>? Forwards = null, List<RackRise.Sim.Servers.PortForward>? Denied = null,
+    Dictionary<int, string>? Vlans = null, Dictionary<int, int>? PortVlans = null, List<int>? DisabledPorts = null);
 
 public sealed record SideJobData(List<string> Offers, int LastDay, int FlyerJobsDone, int ExtraInquiriesTomorrow);
 
@@ -182,9 +185,11 @@ public sealed record ContractData(
     double OfflineSeconds = 0,
     bool ComplaintSent = false,
     // ab Version 5: weitere Server des Firmen-Clusters
-    List<string>? ExtraServers = null);
+    List<string>? ExtraServers = null,
+    // ab Version 13: eigenes Netz (VLAN), nicht erreichbar seit
+    bool OwnNetwork = false, double UnreachableSeconds = 0);
 
-public sealed record InquiryData(string CustomerName, string Product, string Message, int DurationWeeks = 0, double? ExpiresAtDay = null);
+public sealed record InquiryData(string CustomerName, string Product, string Message, int DurationWeeks = 0, double? ExpiresAtDay = null, bool OwnNetwork = false);
 
 public sealed record TerminalData(string? Session, string Cwd, List<string> Log);
 

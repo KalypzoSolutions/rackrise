@@ -9,7 +9,10 @@ internal static class TestHelpers
     public static Game StableRouter(Game game)
     {
         foreach (var router in game.Devices.Where(d => d.Kind == DeviceKind.Router))
+        {
             router.Hardware = new NetworkDevice(NetworkCatalog.Kistchen4 with { HangsPerWeek = 0 });
+            router.Password = "test-geheim"; // keine Standard-Passwort-Warnung im Wachhund (Netzwerk-Verwaltung Regel 2)
+        }
         return game;
     }
 

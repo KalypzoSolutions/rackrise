@@ -48,6 +48,18 @@ public sealed record Product(
         : $"{Cores:0.#} Kern(e), {RamGb} GB RAM, {StorageGb} GB Speicher" +
           (RequiredServices.Count > 0 ? $", Dienste: {string.Join(", ", RequiredServices)}" : "");
 
+    /// <summary>Ports, die am Router freigegeben sein müssen (Netzwerk-Verwaltung Regel 4). [ANNAHME] VPS und dedizierte: SSH, Cluster: HTTPS.</summary>
+    public IReadOnlyList<int> ServicePorts => Name switch
+    {
+        "Webhosting" => [80, 443],
+        "Game-Server" => [25565],
+        "Firmen-Cluster" => [443],
+        _ => [22],
+    };
+
+    /// <summary>„Eigenes Netz“ (VLAN) können nur Firmenkunden verlangen (Regel 5).</summary>
+    public bool Business => MinReputation >= Tuning.ReputationSmallBusiness;
+
     public static Product ByName(string name) =>
         All.FirstOrDefault(p => p.Name == name) ?? throw new InvalidDataException($"Unbekanntes Produkt im Spielstand: {name}");
 }

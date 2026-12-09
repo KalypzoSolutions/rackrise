@@ -231,6 +231,15 @@ public static class Tuning
     public const double NetworkBundlePercent = 20;        // [ANNAHME] davon „Switch + Router im Paket“ aus Firmenauflösung
     public const double NetworkPortFailurePercent = 50;   // [ANNAHME] Ausfall trifft nur einen Port statt des ganzen Geräts
 
+    // docs/features/network-admin/design.md Regeln 1–5 (D-030)
+    public const string LanPrefix = "192.168.178.";
+    public const int MaxManagedSwitchAddresses = 7;      // .3–.9
+    public const int MinPasswordLength = 6;              // [ANNAHME]
+    public const double ReachabilityGraceGameHours = 1;  // Schonfrist fehlende Portfreigabe
+    public const int ReputationOwnNetwork = 40;
+    public const decimal OwnNetworkPriceFactor = 1.2m;
+    public const double OwnNetworkPercent = 30;          // [ANNAHME] Anteil der Firmenanfragen mit „eigenem Netz“
+
     // docs/features/used-market/design.md Regel 13 (Komplettserver, D-027)
     public const double CompleteServerPercent = 8;
     public const double SalvageFactorMin = 0.5, SalvageFactorMax = 0.8;

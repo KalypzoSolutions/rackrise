@@ -34,12 +34,15 @@ public sealed partial class Game
         {
             var product = Random.Pick(products);
             var name = UnusedName(product);
+            // Firmen ab Ruf 40 wollen manchmal ein eigenes Netz (Netzwerk-Verwaltung Regel 5).
+            var ownNetwork = product.Business && Reputation.Value >= Tuning.ReputationOwnNetwork && Random.Chance(Tuning.OwnNetworkPercent);
             var inquiry = new Inquiry(
                 name,
                 product,
-                CustomerPool.RandomMessage(product, Random),
+                CustomerPool.RandomMessage(product, Random) + (ownNetwork ? " Wichtig: Wir brauchen ein eigenes Netz (VLAN). Unsere IT-Abteilung (Herr Krause) besteht darauf." : ""),
                 product.FixedWeeks ?? Random.Range(Tuning.MinContractWeeks, Tuning.MaxContractWeeks),
-                Clock.TotalDays + Tuning.InquiryExpiryDays);
+                Clock.TotalDays + Tuning.InquiryExpiryDays,
+                ownNetwork);
             AddInquiry(inquiry);
         }
         MailArrived?.Invoke($"{count} neue Anfragen im Postfach.");
@@ -110,7 +113,8 @@ public sealed partial class Game
         if (termEnds && !renewed) counted = Math.Max(0, untilEnd);
 
         contract.ActiveSecondsThisWeek += counted;
-        if (contract.IsServed)
+        SimulateReachability(contract, counted);
+        if (IsOnline(contract))
         {
             contract.UpSecondsThisWeek += counted * contract.Servers.Min(AvailabilityFactor);
             if (contract.ComplaintSent && Random.Chance(Tuning.ThankYouChance))

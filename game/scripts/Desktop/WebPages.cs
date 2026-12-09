@@ -60,6 +60,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         var query = Param(address, "q");
         // „Ersatz suchen“ (Serverliste, Wachhund) setzt den „Passt zu“-Filter per Adresse
         if (address.Contains("passt=")) _fitTarget = Param(address, "passt");
+        if (site.StartsWith(Sim.Tuning.LanPrefix, StringComparison.Ordinal)) return new DevicePages(game, browser).Build(site, path);
         if (site == game.CompanyAddress) return (game.CompanyName, CompanyPage());
         var maker = Makers.FirstOrDefault(m => m.Site == site);
         if (maker.Site is not null) return (maker.Name, MakerPage(maker));

@@ -1,6 +1,6 @@
 # Netzwerk-Verwaltung: Weboberflächen, Schaltzentrale, DNS
 
-**Status:** designed · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · Geräte: [Hardware-Katalog](../hardware-catalog/design.md) Abschnitt 10 · [Konsole](../terminal/design.md) · [Browser](../browser/design.md)
+**Status:** Regeln 1–5 und 8 gebaut (Phase 25) · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · Geräte: [Hardware-Katalog](../hardware-catalog/design.md) Abschnitt 10 · [Konsole](../terminal/design.md) · [Browser](../browser/design.md)
 
 Router und gemanagte Switches haben eine eigene Weboberfläche, die man im Browser über ihre IP aufruft, so wie daheim beim echten Router. Wer viele Geräte hat, installiert auf einem Server die **Schaltzentrale**: ein Verwaltungsdienst, in dem alle Server und Netzwerkgeräte hinterlegt sind und der Kunden, Neustarts, RAID, VLANs, Firewall und DNS an einer Stelle bündelt. DNS lässt sich auf einem Server oder auf dem Router betreiben; jeder Server bekommt einen DNS-Server eingetragen. Alles geht per Weboberfläche oder per Konsole (D-002: Klick-Weg und Befehl gleichwertig). Dient Pillar 2 (echte Admin-Arbeit) und Pillar 3 (Konsole lohnt sich).
 
@@ -50,6 +50,9 @@ Router und gemanagte Switches haben eine eigene Weboberfläche, die man im Brows
 | Schonfrist fehlender DNS-Eintrag / Portfreigabe | 1 [ASSUMPTION] | Spielstunde | |
 | VLAN-Kunden („eigenes Netz“) ab / Preisaufschlag | Ruf 40 / +20 % [ASSUMPTION] | – | |
 | Kalles Tipp zur Schaltzentrale | ab 5 laufenden Servern | – | |
+| Kunden-Ports | Webhosting 80 + 443, Game-Server 25565, Firmen-Cluster 443, sonst 22 [ASSUMPTION] | – | |
+| Anteil Firmenanfragen mit „eigenem Netz“ | 30 [ASSUMPTION] | % | |
+| Passwort Mindestlänge | 6 [ASSUMPTION] | Zeichen | |
 
 ## Edge cases
 - Router aus oder hängt (Funkloch): keine Weboberflächen, kein DHCP für neue Geräte, DNS auf dem Router weg. Server mit eigenem DNS-Server lösen lokale Namen weiter auf.
@@ -65,3 +68,9 @@ Router und gemanagte Switches haben eine eigene Weboberfläche, die man im Brows
 
 ## History
 - 2026-12-09: designed (D-030).
+- 2026-12-09: Regeln 1–5 und 8 gebaut (Phase 25, Spielstand Version 13). Abweichungen und Vereinfachungen:
+  - Der Admin-PC hängt unsichtbar am Router (wie das Kabel zur Internet-Dose) und belegt keinen Port. Aussperren passiert daher über den Weg zum Gerät: Liegt der Port, an dem ein gemanagter Switch hängt, in einem VLAN ≠ 1, ist der Switch weg.
+  - „Firewall allow“ und „forward“ setzen dieselbe Freigabe (Port → Server); mehrere Server dürfen denselben Port freigegeben haben (kein NAT-Frust, Pillar 4). „Firewall deny“ sperrt auch gegen Funkloch-UPnP.
+  - „Eigenes Netz“: Alle Server des Kunden hängen in einem VLAN ≠ 1, in dem kein Server eines anderen Kunden hängt. Normale Kunden laufen in jedem VLAN.
+  - Reset per Knopf im Geräte-Fenster („Reset (Knopf hinten)“) statt E 10 s halten.
+  - Alte Spielstände: Bestehende Kunden bekommen ihre Freigaben gesetzt, egal welcher Router.
