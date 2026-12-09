@@ -31,6 +31,15 @@
    - **Meine Käufe:** Status bestellt → unterwegs → geliefert (08:00) und ein Link zum Lagerplatz.
    - **Verkaufen:** Teil aus dem Lager wählen; der Sofort-Ankäufer „Schrotti“ zahlt Regel 7.
    - Verkäufer-Sterne sind zunächst nur Witz und Stimmung; ob sie später etwas bedeuten (Betrug), steht unter Open questions.
+10. **Einkauf vereinfacht** (D-020). Kaufen soll in wenigen Klicks gehen; Feilschen und Stöbern bleiben als Bonus, sind aber kein Muss:
+    - **Ein Warenkorb für alles:** Bitbasar und Blechbude teilen sich einen Warenkorb oben rechts im Browser. Eine Kasse, ein Klick „Bezahlen“. Lieferzeiten bleiben je Händler (Bitbasar nächster Tag 08:00, Blechbude sofort).
+    - **„Kaufen“ direkt in der Ergebnisliste:** Jede Zeile hat einen Knopf „In den Warenkorb“; die Inseratseite ist nur noch für Details und Feilschen nötig.
+    - **„Passt zu …“ als Standard-Filter:** Oben in der Liste ein Auswahlfeld mit den eigenen Servern und der Werkbank („Passt zu: Server 2“). Ist er gesetzt, sieht man nur kompatible Teile; Inkompatibles wird nie still gekauft, sondern im Warenkorb rot markiert mit Grund („Sockel K2, dein Board hat K1“).
+    - **Bausätze:** Auf der Startseite „Komplett-Server“ als ein Paket (Gehäuse, Board, CPU, RAM, Platte, Netzteil, alles kompatibel) zum Summenpreis der Teile; aus dem täglichen Angebot zusammengestellt, 1–2 pro Tag. Hilft Neulingen ohne Hardware-Wissen (Pillar 4).
+    - **Nachkaufen mit einem Klick:** In der Serverliste und im Wachhund hat ein defektes Teil den Knopf „Ersatz suchen“: öffnet Bitbasar mit Filter auf genau diesen Teiletyp und „Passt zu“ auf diesen Server.
+    - **Feilschen optional:** Der Kaufpreis gilt sofort; „Preisvorschlag“ bleibt für alle, die sparen wollen (Regel 4).
+    - **Lieferung sichtbar:** Pakete stehen um 08:00 als Karton vor dem Garagentor; E trägt den Karton rein, er landet automatisch im Lager. Wer ihn stehen lässt, hat die Teile trotzdem im Lager (kein Zwang).
+    - Die Kauf-App „Einkaufen“ auf dem Desktop ist nur eine Verknüpfung auf `bitbasar.gx` mit Warenkorb ([Admin-PC-Desktop](../admin-desktop/design.md) Regel 7).
 
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |
@@ -43,6 +52,8 @@
 | Lieferzeit | 1 | Spieltag | Nervt Warten? Expressversand für +10 €? |
 | Verkaufswert | 50 [ASSUMPTION] | % von Grundpreis × Zustand | |
 | Händler-Aufschlag | 1,4 [ASSUMPTION] | Faktor | |
+| Bausätze pro Tag | 1–2 [ASSUMPTION] | Stück | Kaufen Neulinge nur noch Bausätze? |
+| Bausatz-Preis | Summe der Teile ×1,0 [ASSUMPTION] | Faktor | |
 
 ## Edge cases
 - Inserat ist am nächsten Tag weg, während der Spieler noch feilscht: Kauf schlägt fehl mit „Schon verkauft. An einen Typen namens Kevin.“
@@ -51,8 +62,10 @@
 
 ## Open questions
 - Betrügerische Inserate (Teil kommt kaputt an) als Ereignis? Erst nach M2-Playtest.
+- Bausätze mit Rabatt (z. B. ×0,9), damit sie sich lohnen, oder ohne, damit Selbersuchen belohnt wird? Im Playtest entscheiden.
 
 ## History
 - 2026-12-08: designed.
 - 2026-12-08: gebaut (Phase 6), siehe Implementation.
 - 2026-12-09: Neue Oberfläche als Webseite im Browser entworfen (Regel 9, D-014); Blechbude als eigener Shop.
+- 2026-12-09: Einkauf vereinfacht (Regel 10, D-020): gemeinsamer Warenkorb, Kaufen in der Liste, „Passt zu“-Filter, Bausätze, Ersatz suchen, Paket vor dem Tor.

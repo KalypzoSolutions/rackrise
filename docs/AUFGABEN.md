@@ -116,6 +116,64 @@ Paralleler Strang **3D-Modelle** (Branch `feature/3d-modelle`, 27 Modelle, erzeu
 ### Phase 13: M2-Playtest
 Verschoben nach „Später: Playtests“ (unten), weil dafür echte Menschen spielen müssen.
 
+## M2.5: Überarbeitung (D-018 bis D-023)
+Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, Kabel liegen sichtbar im Raum, Einkaufen geht in wenigen Klicks, das Bild ist scharf und vor dem Tor liegt eine Straße.
+
+### Phase 14: Server frei aufstellen ([Zusammenbau](features/server-assembly/design.md) Regel 12, D-018)
+- [ ] Sim: Server-Ort als freie Position + Drehung statt nur Regalplatz; Spielstand v6 mit Migration (Regalplatz → Position); Funktion hängt nicht vom Ort ab (Test)
+- [ ] Tragen: durchsichtiger Umriss beim Abstellen, rot bei Kollision oder in der Luft, Mausrad dreht in 15°-Schritten
+- [ ] Abstellen auf Boden, Werkbank, Regal (rastet weiter auf `shelf_slot_*` ein), andere Flächen
+- [ ] Sperre, damit der Weg zu Tür und Werkbank nie ganz zugestellt wird
+- [ ] Steckdosenleiste, Router und Switch ebenfalls tragbar und frei aufstellbar
+
+### Phase 15: Kabel durch den Raum ([Zusammenbau](features/server-assembly/design.md) Regel 13, D-019)
+- [ ] Sim: Kabel als Verbindung Buchse → Gerät mit Stützpunkten; im Spielstand speichern; Abziehen eines laufenden Servers = Ausfall (Tests)
+- [ ] Rückseiten-Ansicht an jedem abgestellten Server (Kamera schwenkt hinter den Server)
+- [ ] Kabelende an der Hand: Kabel rollt sich beim Gehen ab, liegt als Kurve auf dem Boden (Rohr-Mesh entlang Stützpunkten, Comic-Wellen)
+- [ ] Freie Plätze an Leiste, Wandsteckdose, Router, Switch leuchten auf; Einstecken, Abziehen, neu verlegen
+- [ ] Kabel an Wände und Kabelkanäle clipsen, Kabelbinder (nur Optik); Kalle-Kommentare
+- [ ] Hochheben eines verkabelten Servers zieht die Kabel ab; Kabel verlieren nicht beim Laden
+- [ ] Modelle 31 (Stecker, Clip, Kabelbinder, Switch, Router) aus [MODELLE.md](MODELLE.md)
+
+### Phase 16: Einkauf vereinfachen ([Gebrauchtmarkt](features/used-market/design.md) Regel 10, D-020)
+- [ ] Sim: gemeinsamer Warenkorb für Bitbasar und Blechbude, eine Kasse; Kompatibilitäts-Prüfung im Warenkorb (Tests)
+- [ ] Sim: Bausätze „Komplett-Server“ aus dem Tagesangebot, immer kompatibel (Tests)
+- [ ] „In den Warenkorb“ direkt in der Ergebnisliste; Warenkorb oben rechts im Browser
+- [ ] Filter „Passt zu: <Server/Werkbank>“ oben in der Liste
+- [ ] „Ersatz suchen“ in Serverliste und Wachhund bei defekten Teilen
+- [ ] Lieferkarton um 08:00 vor dem Tor (Modell 30), reintragen optional
+- [ ] Desktop-Verknüpfung „Einkaufen“
+
+### Phase 17: Desktop überarbeiten ([Admin-PC-Desktop](features/admin-desktop/design.md) Regel 7, D-021)
+- [ ] Beim eigenen Durchspielen notieren, was am jetzigen Desktop stört; Liste in der Feature-Notiz ergänzen
+- [ ] Desktop in voller Fensterauflösung statt hochskalierter Viewport-Textur; UI-Skalierung 100/125/150 %
+- [ ] Startseite „Übersicht“ mit Kacheln (Geld, Anfragen, Alarme, Server, Lieferungen)
+- [ ] Symbole im Raster und gruppiert; Startmenü mit Suchfeld
+- [ ] Alle Apps auf das Comic-Theme umstellen, Greybox-Reste entfernen; Fenster-Animation
+- [ ] Benachrichtigungen mit Aktions-Knöpfen; Doppelklick auf Server öffnet Konsole mit `ssh`
+- [ ] Taskleiste mit größeren Symbolen, Vorschau, Geld, Energie, Uhr
+
+### Phase 18: Grafik & Umgebung ([Notiz](features/graphics/design.md), D-022)
+- [ ] Auflösung: Render-Skalierung 1,0, Standard 1920 × 1080, `content_scale_mode = canvas_items`; MSAA 4× + FXAA; Grafik-Einstellungen (Auflösung, Kantenglättung, Schatten, „Grafik niedrig“)
+- [ ] Schatten: Atlas 4096, weiche Schatten; Sonne als `DirectionalLight3D` mit 2 Kaskaden
+- [ ] Ganzkörperfigur `player_body` (Modell 29) als reiner Schattenwerfer (`CastShadow = ShadowsOnly`), Animationen synchron zu den Ego-Armen (gehen, tragen, sitzen, tippen, trinken, Sonnen-Gag)
+- [ ] Alle Modelle mit dreifachem Polygon-Budget, Fasen und mehr Segmenten neu exportieren (`tools/blender/`, [MODELLE.md](MODELLE.md) 2.3); Texturen bis 1024 px
+- [ ] Vorstadtstraße `street_scene` (Modell 28): Straße, Bürgersteig, 3–5 Häuser, Bäume, Laternen, Auto, Himmel; Grenze am Bürgersteig mit Kalle-Spruch
+- [ ] Tag und Nacht nach Spieluhr: Sonne, Himmel, Laternen und Hausfenster abends an
+- [ ] Umgebung nur zeichnen, wenn Tor offen oder Fenster im Blick
+- [ ] Bildrate auf einem schwächeren Rechner messen (Ziel 60 fps)
+
+### Phase 19: Zusammenbauen und Warten verbessern ([Zusammenbau](features/server-assembly/design.md) Regel 14, D-023)
+- [ ] Orbit-Kamera in der Nahansicht: rechte Maustaste umschauen, Grenzen oben/unten, keine Kollision mit Tisch
+- [ ] Mausrad-Zoom zum Punkt unter dem Mauszeiger, Doppelklick rahmt ein Bauteil ein, Doppelklick ins Leere zurück
+- [ ] Verschieben mit mittlerer Maustaste oder Leertaste + Maus
+- [ ] Server drehen: A/D 90° um senkrechte Achse, W/S kippen, Q/E stufenlos; animiert mit Nachfedern; R zurücksetzen
+- [ ] Tab springt zum nächsten Bauschritt und richtet Kamera und Server aus
+- [ ] Verdeckte Teile beim Darüberfahren durchsichtig umreißen; Tastenleiste unten (ausblendbar)
+- [ ] Sim: Wartung am Aufstellort erlaubt (Platte, RAM, Entstauben), Board/Netzteil nur an der Werkbank (Tests)
+- [ ] E an einem ausgeschalteten Server öffnet die Nahansicht vor Ort; Hot-Swap im Betrieb
+- [ ] Maus-Empfindlichkeit und „Y umkehren“ auch in der Nahansicht
+
 ## Später: Playtests (nach dem Merge von M2)
 - [ ] Startzahlen in den Feature-Notizen beim ersten Durchspielen prüfen (laufend, keine Blockade). *Stand 2026-12-09: Bot-Durchlauf `sim.Tests/PlaythroughTests.cs` (3 Seeds) kommt mit 800 € in 13–14 Spieltagen auf 5 laufende Server mit Plattenausfall, Tiefststand 310–340 €. Ersetzt nicht das eigene Durchspielen.*
 - [ ] 1–2 Freunde testen lassen (ohne Erklärung) und Notizen machen *(braucht echte Menschen)*

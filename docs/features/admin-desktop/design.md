@@ -26,6 +26,14 @@ Am Admin-PC öffnet sich „Garagix Desktop“: ein eigener, hübscher Desktop i
 4. Herausgelöste Fenster bleiben offen und aktuell, wenn der Spieler vom Admin-PC aufsteht und durch die Garage läuft. Tastatureingaben gehen an das Fenster mit Fokus.
 5. Lage, Größe, Bildschirm und Zustand jedes Fensters werden in `user://desktop.json` gespeichert (nicht im Spielstand, weil es zum Rechner gehört). Fehlt ein gespeicherter Bildschirm, kommt das Fenster auf den Hauptbildschirm.
 6. Hintergrundbild wählbar (3 Comic-Motive, eins davon ein Server mit Sonnenbrille).
+7. **Überarbeitung** (D-021). Der Desktop soll aufgeräumter, schärfer und schneller zu bedienen sein:
+   - **Volle Auflösung und Schärfe:** Der Desktop rendert in der Auflösung des Spielfensters (bis 4K), nicht als hochskalierte Viewport-Textur. Schrift und Symbole sind Vektor bzw. in 2 Größen hinterlegt; UI-Skalierung 100/125/150 % in den Einstellungen ([Grafik](../graphics/design.md) Regel 1).
+   - **Startseite „Übersicht“** als feste Kachel-Ansicht beim Anmelden: Kontostand und nächste Abrechnung, offene Anfragen, Alarme, laufende Server mit LED-Farbe, nächste Lieferung. Jede Kachel öffnet mit einem Klick die passende App.
+   - **Aufgeräumtes Layout:** Desktop-Symbole in einem festen Raster, gruppiert (Arbeit: Konsole, Serverliste, Wachhund · Kontakt: Briefkasten, Quassel · Internet: Surfbrett, Einkaufen). Startmenü mit Suchfeld (Tippen startet App oder Webseite).
+   - **Einheitlicher Look:** Alle Apps nutzen dasselbe Comic-Theme (D-017): gleiche Titelleisten, Knöpfe, Listen, Abstände; keine Reste der Greybox-Fenster. Fenster öffnen mit kurzer Squash-Animation.
+   - **Weniger Klicks:** Benachrichtigungen haben Aktions-Knöpfe („Annehmen“, „Zum Server“, „Ansehen“); Doppelklick auf einen Server in Serverliste oder Wachhund öffnet direkt eine Konsole mit `ssh` darauf.
+   - **Taskleiste:** größere Symbole mit Vorschau beim Darüberfahren, Infobereich mit Geld, Energie und Spieluhr.
+   - Was am jetzigen Desktop konkret stört, wird im nächsten eigenen Durchspielen gesammelt und hier ergänzt (Open questions).
 
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |
@@ -43,8 +51,10 @@ Am Admin-PC öffnet sich „Garagix Desktop“: ein eigener, hübscher Desktop i
 
 ## Open questions
 - Funktioniert das Herauslösen unter Linux mit Wayland zuverlässig? Früh testen (Phase 9).
+- Überarbeitung (Regel 7): Welche Stellen am jetzigen Desktop stören Ludo am meisten? Beim nächsten Durchspielen notieren und priorisieren.
 
 ## History
 - 2026-12-08: idea (D-010), dann designed.
 - 2026-12-09: Vollbild wie ein echter PC (Regel 0, D-013); Browser statt einzelner Apps für Markt, Bank, Jobbörse (D-014).
 - 2026-12-09: gebaut (Simulation mit Tests, Godot-Client); Playtest offen.
+- 2026-12-09: Überarbeitung entworfen (Regel 7, D-021): volle Auflösung, Übersicht, aufgeräumtes Layout, weniger Klicks.

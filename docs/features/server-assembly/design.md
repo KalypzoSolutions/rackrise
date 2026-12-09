@@ -2,15 +2,15 @@
 
 **Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
-Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board, CPU, RAM, Platten, Netzteil, Netzwerkkarte. Jedes Teil hat Werte und einen Zustand. Ein fertiger Server ist die Summe seiner Teile, und du kannst jedes Teil jederzeit wieder ausbauen, um es zu tauschen, zu reparieren oder weiterzuverkaufen. Dient Pillar 2 (Hände an der Hardware) und Pillar 1 (vom Schrott nach oben). Zusammengebaut wird wie in echt, mit Schrauben und Kabeln, und der fertige Server wird von Hand ins Regal getragen und angeschlossen (D-015, D-016).
+Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board, CPU, RAM, Platten, Netzteil, Netzwerkkarte. Jedes Teil hat Werte und einen Zustand. Ein fertiger Server ist die Summe seiner Teile, und du kannst jedes Teil jederzeit wieder ausbauen, um es zu tauschen, zu reparieren oder weiterzuverkaufen. Dient Pillar 2 (Hände an der Hardware) und Pillar 1 (vom Schrott nach oben). Zusammengebaut wird wie in echt, mit Schrauben und Kabeln, und der fertige Server wird von Hand irgendwo im Raum aufgestellt und mit echten Kabeln angeschlossen (D-015, D-016, D-018, D-019).
 
 ## Rules
 1. Ein Server braucht genau: 1 Gehäuse, 1 Mainboard, 1–2 CPUs (je nach Board-Sockeln), mindestens 1 RAM-Riegel, mindestens 1 Platte, 1 Netzteil. Netzwerkkarte optional (Board hat 1 × 1 Gbit onboard).
 2. Teile passen nur, wenn sie kompatibel sind: CPU-Sockel = Board-Sockel, RAM-Generation = Board-Generation, Formfaktor des Boards passt ins Gehäuse, Platten-Schächte und RAM-Slots sind begrenzt. Inkompatible Teile lassen sich nicht einsetzen; ein Hinweis sagt, warum.
-3. Einbauen: An der Werkbank wechselt die Kamera in eine feste Nahansicht (D-004). Teil aus dem Inventar nehmen, auf den leuchtenden Steckplatz ziehen, kurze Einbau-Animation (siehe Numbers). Ein- und Ausbauen nur bei ausgeschaltetem Server; Ausnahme: Platten in Hot-Swap-Schächten (nur bessere Gehäuse). Ein Board lässt sich erst ausbauen, wenn CPU, RAM und Netzwerkkarte runter sind; ein Gehäuse erst, wenn es leer ist.
+3. Einbauen: An der Werkbank wechselt die Kamera in die Nahansicht (D-004), in der man zoomen, sich umschauen und den Server drehen kann (Regel 14, D-023). Teil aus dem Inventar nehmen, auf den leuchtenden Steckplatz ziehen, kurze Einbau-Animation (siehe Numbers). Ein- und Ausbauen nur bei ausgeschaltetem Server; Ausnahme: Platten in Hot-Swap-Schächten (nur bessere Gehäuse). Ein Board lässt sich erst ausbauen, wenn CPU, RAM und Netzwerkkarte runter sind; ein Gehäuse erst, wenn es leer ist.
 4. Netzteil-Leistung muss ≥ Summe der Teile-Verbrauchswerte unter Last sein. Ist sie zu klein, startet der Server, stürzt aber unter Last ab.
 5. Der Server-Wert für Kunden ergibt sich aus den Teilen: Kerne (Summe), RAM (Summe GB), Speicher (Summe TB, abhängig vom RAID-Modus in der [Konsole](../terminal/design.md)), Netz (beste NIC).
-6. Ein fertiger Server muss ins Regal getragen (Regel 12), mit Strom und Netz verbunden, eingeschaltet und per Konsole installiert werden, bevor er Kunden bedienen kann.
+6. Ein fertiger Server muss irgendwo im Raum abgestellt (Regel 12), mit Strom und Netz verkabelt (Regel 13), eingeschaltet und per Konsole installiert werden, bevor er Kunden bedienen kann.
 6a. Ohne RAID 1 (Modus „single“) sind beim Ausbau einer Platte alle Daten weg: System und Dienste müssen neu installiert werden. Mit RAID 1 darf eine Platte raus.
 7. Jedes Teil hat einen Zustand 0–100 %. Der schlechteste Zustand bestimmt die Ausfallwahrscheinlichkeit (Detail: Feature „Verschleiß & Wartung“).
 8. Ab Stufe „Gewerbehalle“ gibt es Bauvorlagen: einen gebauten Server als Vorlage speichern und mit einem Klick nachbauen, wenn die Teile auf Lager sind.
@@ -40,8 +40,25 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
 
     An der Werkbank gibt es dazu die **Sichtprüfung** (Taste F): Für 2 s leuchten alle offenen Stecker und fehlenden Schrauben auf.
 11. **Werkzeug und Schrauben:** Die Schraubendose auf der Werkbank wird nie leer; nach jedem Server bleibt eine Schraube übrig (Gag, keine Wirkung). Startwerkzeug ist der Schraubendreher von der Lochwand. Ein Akkuschrauber (Bitbasar/Blechbude) macht das Schrauben schneller. Ohne magnetisches Bit fällt ab und zu eine Schraube runter und rollt unter die Werkbank: 2 s Suchen, kein Schaden.
-12. **Ins Regal tragen** (D-016): Ein zugeschraubter Server lässt sich an der Werkbank mit E aufheben. Die Ego-Arme tragen ihn vor dem Körper; man läuft langsamer und kann nichts anderes benutzen. Schaut man auf einen freien Regalplatz, leuchtet er auf; E schiebt den Server hinein. Mit G stellt man ihn auf den Boden. Aus dem Regal holen geht genauso, aber nur bei ausgeschaltetem Server.
-13. **Anschließen:** Am Regalplatz zeigt E die Rückseite. Stromkabel zur Steckdosenleiste ziehen, Netzwerkkabel zu einem freien Port am Router ziehen, dann vorne den Einschaltknopf drücken. Steckdosenleiste und Router haben begrenzt Plätze (siehe Numbers), das ist der erste Grund für einen Switch und eine zweite Leiste. Die Leiste steckt in einer Wandsteckdose der Garage; alles hängt an derselben Sicherung ([Strom & Wärme](../power-heat/design.md)).
+12. **Tragen und frei aufstellen** (D-016, D-018): Ein zugeschraubter Server lässt sich an der Werkbank mit E aufheben. Die Ego-Arme tragen ihn vor dem Körper; man läuft langsamer und kann nichts anderes benutzen. Abstellen geht **überall im Raum**: auf dem Boden, auf der Werkbank, auf einem Tisch, im Regal. Beim Tragen zeigt ein durchsichtiger Umriss, wo der Server landet; Mausrad dreht ihn in 15°-Schritten, E stellt ab. Der Umriss ist rot, wenn der Platz belegt ist (Kollision mit Wand, Möbel, anderem Server) oder der Server in der Luft hinge. Im Regal rastet er weiterhin auf `shelf_slot_*` ein, nötig ist das Regal aber nicht. **Der Ort hat keinen Einfluss auf die Funktion:** ein Server auf dem Boden läuft genauso wie im Regal (Pillar 4). Ein laufender Server lässt sich nicht hochheben; erst ausschalten.
+13. **Anschließen mit echten Kabeln** (D-019): E an einem abgestellten Server zeigt seine Rückseite mit Netzteil-Buchse und Netzwerk-Port (Kamera schwenkt hinter den Server, wie die Werkbank-Nahansicht). Anschließen geht so:
+    - Kabel nehmen: Klick auf die Buchse am Server hängt ein Kabelende an die Hand (Strom: schwarzes Kaltgerätekabel, Netz: blaues LAN-Kabel).
+    - Durch den Raum gehen: Das Kabel rollt sich hinter einem ab und liegt als sichtbare, leicht durchhängende Leitung auf dem Boden (Physik-Kurve, Comic-Wellen, D-008).
+    - Einstecken: An Steckdosenleiste, Wandsteckdose, Router oder Switch leuchten freie Plätze auf; Klick steckt ein. Das Kabel bleibt im Raum liegen und folgt dem Weg, den man gelaufen ist (vereinfacht zu wenigen Stützpunkten).
+    - Abziehen: Klick auf einen Stecker zieht ihn; das Kabel bleibt am Server hängen und lässt sich neu verlegen. Abziehen eines laufenden Servers ist ein Ausfall (Warnung vorher).
+    - Ordnen (optional, nur Optik): Kabel lassen sich an Kabelkanäle und Wände „anclipsen“ (Klick auf einen Kabelpunkt, dann auf die Wand); mit Kabelbindern bündeln. Keine Wirkung auf Funktion, nur auf Kalles Kommentare („Ordentlich! Fast wie ein echtes Rechenzentrum.“).
+    - Kabellänge: Jedes Kabel ist lang genug für die ganze Garage (keine Längen kaufen) [ASSUMPTION]. Über Kabel kann man laufen, man stolpert nicht.
+
+    Steckdosenleiste, Router und Switches sind eigene Geräte, die man wie Server tragen und frei aufstellen kann; auch sie hängen per Kabel an der Wand bzw. am Router. Sie haben begrenzt Plätze (siehe Numbers), das ist der erste Grund für einen Switch und eine zweite Leiste. Alles hängt an derselben Sicherung ([Strom & Wärme](../power-heat/design.md)). Danach vorne den Einschaltknopf drücken.
+
+14. **Nahansicht mit Zoom, Umschauen und Drehen** (D-023, ersetzt die feste Kamera aus D-004). Gilt an der Werkbank und beim Warten direkt am Aufstellort:
+    - **Umschauen:** Rechte Maustaste halten und Maus bewegen: Die Kamera kreist um den Server (oben/unten begrenzt, nie durch die Tischplatte). Ohne gedrückte Taste bleibt die Maus frei zum Klicken und Ziehen.
+    - **Zoomen:** Mausrad zoomt stufenlos zum Punkt unter dem Mauszeiger, vom ganzen Server bis ganz nah an einen Steckplatz (Pins, Beschriftung, Frontpanel-Pins lesbar ohne Lupe-Gag-Zwang). Doppelklick auf ein Bauteil fährt weich heran und rahmt es ein; Doppelklick ins Leere fährt zurück.
+    - **Verschieben:** Mittlere Maustaste halten oder Leertaste + Maus verschiebt den Blickpunkt.
+    - **Server drehen:** A/D dreht den Server in 90°-Schritten um die senkrechte Achse (Vorderseite, Seite, Rückseite), W/S kippt ihn auf die Seite bzw. wieder hoch, damit man von oben ins offene Gehäuse schaut. Drehen ist animiert (0,3 s, leichtes Nachfedern, D-008). Q/E dreht stufenlos, solange gedrückt.
+    - **Zurücksetzen:** R stellt Kamera und Server auf die Standardansicht. Tab springt zum nächsten leuchtenden Schritt (Regel 9) und richtet Kamera und Server passend aus, für alle, die nicht selbst suchen wollen (Pillar 4).
+    - **Warten am Aufstellort:** Ein ausgeschalteter Server muss für Wartung nicht zur Werkbank. E an einem Server öffnet dieselbe Nahansicht vor Ort: Seitenteil ab, Platte tauschen, RAM nachstecken, entstauben ([Verschleiß](../wear/design.md)). Platten in Hot-Swap-Schächten gehen auch im laufenden Betrieb. Die Werkbank bleibt nötig für den Erstaufbau und für Board- und Netzteiltausch [ASSUMPTION].
+    - **Hilfen:** Kleine Tastenleiste unten zeigt die Steuerung (ausblendbar). Teile, die verdeckt sind, werden beim Darüberfahren durchsichtig umrissen. Maus-Empfindlichkeit und „Y umkehren“ aus den Einstellungen gelten auch hier.
 
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |
@@ -61,7 +78,15 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
 | Erster Server von Hand | 2–3 [ASSUMPTION] | min | Spaß beim 1., Frust beim 10.? |
 | Gehtempo beim Tragen | 60 | % | |
 | Plätze Steckdosenleiste / Router | 6 / 4 | Stecker / LAN-Ports | |
+| Drehen beim Abstellen | 15 | ° pro Mausrad-Raste | |
+| Kabel-Stützpunkte beim Verlegen | alle 0,5 [ASSUMPTION] | m gelaufener Weg | Sieht das Kabel natürlich aus? |
+| Kabellänge | unbegrenzt in der Garage [ASSUMPTION] | m | Fehlt der Reiz von Kabellängen? |
 | Sichtprüfung | 2 | s Leuchten | |
+| Zoom Nahansicht | 0,08–1,2 [ASSUMPTION] | m Abstand zum Ziel | Kommt man nah genug an die Frontpanel-Pins? |
+| Umschauen senkrecht | −10 bis 85 [ASSUMPTION] | ° | |
+| Server drehen (A/D, W/S) | 90 / 0,3 | ° pro Druck / s Animation | |
+| Stufenlos drehen (Q/E) | 120 [ASSUMPTION] | ° pro s | |
+| Kamerafahrt bei Doppelklick / Tab | 0,4 | s | |
 | Board-Schrauben ITX / mATX / ATX | 4 / 5 / 6 [ASSUMPTION] | Stück | |
 | Steckdosenleiste (weitere) / Switch 8 Ports | 15 / 30 [ASSUMPTION] | € | |
 | CPU-Lüfterkabel fehlt: Notaus nach | 300 [ASSUMPTION] | s Echtzeit | |
@@ -76,11 +101,15 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
 - Server wird getragen, während die Energie auf 0 fällt ([Kaffee](../coffee/design.md) Regel 4): Er wird vorher automatisch auf den Boden gestellt.
 - Server mit fehlenden Board-Schrauben wird getragen: kann beim Abstellen einmal neu starten müssen, kein Teileschaden.
 - Ein Kabel wird an die falsche Buchse gezogen (z. B. SATA-Strom an die Lüfterbuchse): passt nicht, schnappt zurück.
+- Server steht mitten im Weg: erlaubt; man läuft drumherum. Die Spielfigur kann nicht eingesperrt werden (Abstellen wird rot, wenn der Weg zu Tür oder Werkbank ganz zu wäre).
+- Ein verkabelter, ausgeschalteter Server wird hochgehoben: Kabel ziehen sich automatisch ab und bleiben am Server hängen.
+- Man trägt ein Kabelende und drückt Esc oder G: Das Ende fällt auf den Boden und kann später wieder aufgenommen werden.
+- Alter Spielstand mit Servern im Regal: Server bleiben dort, ihre Kabel werden als gerade Leitung zur Steckdosenleiste und zum Router erzeugt.
 
 ## Open questions
 - ~~Gibt es Kabel im Gehäuse?~~ Ja, entschieden mit D-015 (Regeln 9–10).
 - Ab wie vielen Servern wird Schrauben lästig? Abhilfe: Akkuschrauber, Bauvorlagen (Regel 8) und später Personal. Im M2-Playtest messen.
-- Kabelmanagement (Kabelbinder → bessere Kühlung, −2 °C)? Erst mit [Strom & Wärme](../power-heat/design.md).
+- Kabelmanagement (Kabelbinder → bessere Kühlung, −2 °C)? Vorerst nur Optik (Regel 13, D-019); Wirkung später prüfen.
 
 ## History
 - 2026-12-08: designed.
@@ -88,3 +117,5 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
 - 2026-12-08: Simulation gebaut (Regeln 1–6a); Ausbau-Reihenfolge und Datenverlust ohne RAID ergänzt.
 - 2026-12-09: Schrauben und Kabel (Regeln 9–11, D-015), Tragen und Anschließen von Hand (Regeln 12–13, D-016).
 - 2026-12-09: Regeln 9–13 gebaut (Schrauben, Kabel, Fehlerbilder, Werkbank-Nahansicht, Tragen, Regal, Steckdosenleiste und Router); Playtest offen.
+- 2026-12-09: Nahansicht mit Zoom, Umschauen per Maus, Server drehen per Tasten und Warten am Aufstellort (Regel 14, D-023).
+- 2026-12-09: Server frei im Raum aufstellen, Ort ohne Einfluss auf Funktion (Regel 12, D-018); Kabel als sichtbare Leitungen durch den Raum verlegen (Regel 13, D-019).

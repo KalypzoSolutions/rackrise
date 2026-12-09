@@ -15,7 +15,7 @@ Teile altern, solange der Server läuft. Platten zuerst, dann Netzteile, CPU und
    - **RAM:** zufällige Neustarts (einmal pro Spielstunde 20 % Chance) bis zum Tausch.
    - **CPU / Board / NIC:** Server startet nicht mehr.
 5. **Warnzeichen:** `smartctl` zeigt schon jetzt Werte ≤ 60 % als „PRE-FAIL“; Lüfter werden unter 30 % Zustand hörbar lauter (Ton), Netzteile fiepen.
-6. **Wartung:** Server ausschalten, an der Werkbank Teil tauschen (vorhandene Ein-/Ausbau-Regeln). „Entstauben“ mit Druckluftspray (5 €, Bitbasar) hebt den Zustand aller Lüfter- und Netzteile eines Servers um 20 Punkte, höchstens bis 90 %.
+6. **Wartung:** Server ausschalten, Teil tauschen (vorhandene Ein-/Ausbau-Regeln). Platten, RAM und Entstauben gehen direkt am Aufstellort in der Nahansicht, Board und Netzteil nur an der Werkbank ([Zusammenbau](../server-assembly/design.md) Regel 14, D-023). „Entstauben“ mit Druckluftspray (5 €, Bitbasar) hebt den Zustand aller Lüfter- und Netzteile eines Servers um 20 Punkte, höchstens bis 90 %.
 7. Kaputte Teile lassen sich nicht verkaufen, aber für 2 € beim Wertstoffhof entsorgen (Klick auf die Tonne). Oder man stapelt sie ehrfürchtig im Regal (Achievement „Friedhof der Kuscheltiere“, später).
 
 ## Numbers

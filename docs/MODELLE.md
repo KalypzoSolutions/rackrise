@@ -35,6 +35,8 @@ Alles mit `[ANNAHME]` war eine erfundene Zahl oder Festlegung. **Am 2026-12-08 v
 | Ego-Arme | Augpunkt der Kamera (0, 0, 0) |
 
 ### 2.3 Polygon-Budgets (Dreiecke nach dem Triangulieren) `[ANNAHME]`
+**[GEÄNDERT 2026-12-09, D-022]:** Für die höhere Auflösung gelten ab der nächsten Lieferung alle Budgets unten **×3** ([Grafik & Umgebung](features/graphics/design.md) Regel 2). Runde Formen mit mindestens 24 Segmenten (Kabel 12), harte Kanten mit 1–2 mm Fase (Bevel, 2 Segmente). Am meisten Details bekommen Teile, die man an der Werkbank aus der Nähe sieht.
+
 | Kategorie | max. Dreiecke |
 |---|---|
 | Kleinteile (CPU, RAM, Platte, Netzteil, NIC) | 1 200 |
@@ -50,7 +52,7 @@ Alles mit `[ANNAHME]` war eine erfundene Zahl oder Festlegung. **Am 2026-12-08 v
 - Nur flache Farben. Principled BSDF: Base Color aus der Palette unten, Roughness 1.0, Metallic 0.0, Specular 0, keine Normal- oder Roughness-Maps.
 - Höchstens 5 Materialien pro Modell, dazu LED-, Bildschirm- und Flammen-Materialien.
 - Materialnamen: `mat_<palettenname>` (z. B. `mat_blech_blau`). Gleiche Farbe = gleicher Name in allen Dateien, damit Godot sie zentral ersetzen kann.
-- Texturen nur als Ausnahme: Pizza-Belag, Flyer-Motiv und Tassen-Aufdruck. Höchstens 256 × 256 px als PNG im `.glb`. Keine echte Schrift von Marken.
+- Texturen nur als Ausnahme: Pizza-Belag, Flyer-Motiv und Tassen-Aufdruck. Höchstens 1024 × 1024 px als PNG im `.glb` [GEÄNDERT, D-022; vorher 256 × 256]. Keine echte Schrift von Marken.
 - **Umrisslinien nicht ins Modell bauen** (kein Inverted Hull, keine schwarzen Kanten-Meshes). Das macht später ein Shader in Godot.
 - Normalen sauber halten: alle nach außen (beim Raum nach innen), keine umgedrehten oder doppelten Flächen, keine Flächen ohne Fläche (zero-area). „Shade Auto Smooth“ mit 30°: Kisten wirken hart, runde Dinge weich. Geschlossene Körper möglichst wasserdicht, das hilft dem Umriss-Shader.
 - LEDs: eigene Mesh-Objekte mit eigenem Material (`mat_led_power`, `mat_led_disk`, `mat_led_error`) in der **Aus-Farbe**, Emission 0. Das Spiel schaltet Emission an. Dazu je ein Leucht-Mesh `<led>_glow` (gleiche Form, 1,15-fach, Material `mat_glow_<farbe>` mit Emission 1), standardmäßig mit Skalierung 0. Das Spiel oder eine Blink-Animation setzt es auf 1.
@@ -296,7 +298,7 @@ Alle Einbauteile bekommen dieselben zwei Animationen. Bewegt wird immer `body`, 
 Positionen aus `game/scripts/Main.cs`: Werkbank-Mitte (−1,5 / 0 / −2,5), Regal-Mitte (1,8 / 0 / −2,6), Admin-Monitor auf der Werkbank hinten (−1,5 / 0,9 / −2,7). Rückwand bei z = −3,0, Kamera-Start bei (0 / 1,7 / 2,5) mit Blick nach −Z.
 
 #### 8 · `garage_room` – Garage mit Tor (M1)
-- **Aussehen:** Einzelgarage, innen 6,0 × 2,6 × 6,0 m. Boden aus `beton` mit einem dunkleren Ölfleck (flache Scheibe, leicht erhöht) und Riss-Geometrie. Wände in `putz`, nicht ganz gerade: die Rückwand leicht gewölbt, Ecken etwas schief. An der Rückwand eine Lochwand mit echtem Werkzeug an Haken (Hammer, Maulschlüssel, zwei Schraubendreher, Kombizange, Maßband, Fuchsschwanz), dahinter aufgemalte Umrisse; ein Umriss ist leer. [GEÄNDERT] Elektrik auf Putz und nachvollziehbar verlegt: Unterverteilung `fuse_box` rechts neben dem Tor, weiße Kabelkanäle (`cable_ducts`) als Trasse 0,16 m unter der Decke mit senkrechten Abgängen. Lichtschalter `light_switch_door` (Tor, schaltet `lamp`) und `light_switch_bench` (Werkbank, schaltet `work_lamp`), je mit Wippe `<name>_rocker`. Steckdosen: `socket_door` (Feuchtraum, doppelt), `socket_bench` (Schuko doppelt, Steckdosenleiste steckt drin), `socket_shelf` (Feuchtraum, Kabel zum Regal), `socket_cee` (rote CEE-Dose 400 V). LED-Pendelleuchte `work_lamp` mit `work_lamp_glow` über der Werkbank. [GEÄNDERT] An der rechten Wand (+X) ein kleines hohes Fenster mit Sonnenstrahl-Fläche (`mat_glow_sun`, `#FFF2B0`, Emission 1). An der Decke eine Neonröhre (Node `lamp`, `kerze`-Röhre plus `lamp_glow`). An der Vorderwand (+Z) ein Schwingtor in `tor_gruen` mit Sicken und einem schiefen Griff. Draußen vor dem Tor eine Einfahrt aus `asphalt`, 6 × 3 m (Node `exterior`), damit offenes Tor nicht ins Leere zeigt.
+- **Aussehen:** Einzelgarage, innen 6,0 × 2,6 × 6,0 m. Boden aus `beton` mit einem dunkleren Ölfleck (flache Scheibe, leicht erhöht) und Riss-Geometrie. Wände in `putz`, nicht ganz gerade: die Rückwand leicht gewölbt, Ecken etwas schief. An der Rückwand eine Lochwand mit echtem Werkzeug an Haken (Hammer, Maulschlüssel, zwei Schraubendreher, Kombizange, Maßband, Fuchsschwanz), dahinter aufgemalte Umrisse; ein Umriss ist leer. [GEÄNDERT] Elektrik auf Putz und nachvollziehbar verlegt: Unterverteilung `fuse_box` rechts neben dem Tor, weiße Kabelkanäle (`cable_ducts`) als Trasse 0,16 m unter der Decke mit senkrechten Abgängen. Lichtschalter `light_switch_door` (Tor, schaltet `lamp`) und `light_switch_bench` (Werkbank, schaltet `work_lamp`), je mit Wippe `<name>_rocker`. Steckdosen: `socket_door` (Feuchtraum, doppelt), `socket_bench` (Schuko doppelt, Steckdosenleiste steckt drin), `socket_shelf` (Feuchtraum, Kabel zum Regal), `socket_cee` (rote CEE-Dose 400 V). LED-Pendelleuchte `work_lamp` mit `work_lamp_glow` über der Werkbank. [GEÄNDERT] An der rechten Wand (+X) ein kleines hohes Fenster mit Sonnenstrahl-Fläche (`mat_glow_sun`, `#FFF2B0`, Emission 1). An der Decke eine Neonröhre (Node `lamp`, `kerze`-Röhre plus `lamp_glow`). An der Vorderwand (+Z) ein Schwingtor in `tor_gruen` mit Sicken und einem schiefen Griff. Draußen vor dem Tor eine Einfahrt aus `asphalt`, 6 × 3 m (Node `exterior`), damit offenes Tor nicht ins Leere zeigt. [GEÄNDERT, D-022] Dahinter schließt die Straße an (Modell 28 `street_scene`).
 - **Maße/Pivot:** Innenraum 6,0 × 2,6 × 6,0 m. Wände 0,1 m dick, mittig auf der Raumgrenze (±3,0 m, wie `Main.cs`). Pivot = Mitte Fußboden, Oberkante Boden y = 0. Normalen innen. Wände außen mit Rückfläche, weil man bei offenem Tor rausschaut. Toröffnung 2,4 × 2,1 m `[ANNAHME]`, mittig in der +Z-Wand.
 - **Anschlusspunkte:** `anchor_workbench` (−1,5, 0, −2,5), `anchor_shelf` (1,8, 0, −2,6), `anchor_chair` (−1,5, 0, −1,7), `anchor_coffee_corner` (−2,6, 0, −1,0) `[ANNAHME]`, `anchor_spawn` (0, 0, 2,5) mit Blick −Z. Tor-Node `door_panel`, Pivot an der Oberkante der Toröffnung (Drehachse X).
 - **Animationen:**
@@ -398,7 +400,7 @@ Positionen aus `game/scripts/Main.cs`: Werkbank-Mitte (−1,5 / 0 / −2,5), Reg
 ### 4.5 Spielfigur
 
 #### 25 · `fp_arms` – Ego-Arme (M2)
-- **Aussehen:** Zwei Unterarme mit Händen, sichtbar ab Mitte Unterarm. Ärmel eines Hoodies in `hoodie` mit dicken Bündchen. Hände in `haut`, **übertrieben groß** (ca. 1,4-fach), cartoonhaft mit 4 Fingern, weiche runde Formen. Am linken Handgelenk eine billige Digitaluhr (`plastik_schwarz`), am rechten Daumen ein Pflaster (`klebeband`). Keine Ganzkörperfigur.
+- **Aussehen:** Zwei Unterarme mit Händen, sichtbar ab Mitte Unterarm. Ärmel eines Hoodies in `hoodie` mit dicken Bündchen. Hände in `haut`, **übertrieben groß** (ca. 1,4-fach), cartoonhaft mit 4 Fingern, weiche runde Formen. Am linken Handgelenk eine billige Digitaluhr (`plastik_schwarz`), am rechten Daumen ein Pflaster (`klebeband`). Für den Schatten gibt es zusätzlich die Ganzkörperfigur (Modell 29 `player_body`).
 - **Koordinaten (Ausnahme):** Diese Datei hängt an der Kamera. Pivot = Augpunkt (0, 0, 0), **Blick nach −Z**, +Y oben. In Ruhe liegen die Hände ca. 0,35 m unter dem Auge und 0,45 m vor dem Auge, ±0,2 m seitlich.
 - **Rig:** Eine Armature `rig` mit je Seite `upperarm`, `forearm`, `hand` und je Finger 2 Knochen (Daumen 2). Knochennamen mit Suffix `_l`/`_r`. Empty `grip_r` am Knochen `hand_r` (Handfläche) zum Einhängen von Teilen.
 - **Maße:** Hülle ca. 0,70 × 0,40 × 0,65 m in Ruhepose. Budget 6 000.
@@ -427,6 +429,29 @@ Positionen aus `game/scripts/Main.cs`: Werkbank-Mitte (−1,5 / 0 / −2,5), Reg
 - **Aussehen:** Dicker, alter Laptop in `blech_grau` mit Aufklebern als einfache Geometrie (Stern, Kaffeebohne, Ente). Ein Scharnier hält mit Gaffa-Tape. Mesh `screen` (UV 0–1, 16:10) im Deckel-Node `lid`.
 - **Maße/Pivot:** 0,34 × 0,025 × 0,24 m geschlossen `[ANNAHME]`, Pivot Mitte unten, Scharnier an −Z.
 - **Animationen:** `lid_open` (0,8 s, nein, `lid` auf 110° mit Nachfedern, endet offen), `lid_close` (0,5 s, nein).
+
+### 4.7 Umgebung und Ganzkörper (D-022)
+Details und Zahlen: [Grafik & Umgebung](features/graphics/design.md).
+
+#### 28 · `street_scene` – Vorstadtstraße vor der Garage
+- **Aussehen:** Schiefe Comic-Vorstadt. Ab der Einfahrt (z = +6) Bürgersteig mit Bordstein, dann eine zweispurige Straße mit Zebrastreifen, Gullydeckeln und 3 Straßenlaternen (`lamp_post_<n>` mit `_glow`). Gegenüber 3–5 Häuser mit Satteldach, Vorgarten, Zaun, Hecke, Briefkasten; Fenster als eigene Meshes `house_<n>_windows` mit Material `mat_glow_window` (Emission vom Spiel gesteuert, abends an). Ein Haus mit Satellitenschüssel, eins mit Klingelschild „K. Kabel“ (Kalle). Bäume (runde Comic-Kronen), Büsche, 2 Mülltonnen, ein parkendes Auto (erfunden, kein echtes Modell), ein Fahrrad am Zaun. Dahinter Hügel und Dächer als flache Silhouetten-Karten.
+- **Maße/Pivot:** ca. 40 × 12 × 40 m, Pivot = Mitte Garagen-Fußboden wie `garage_room` (passt ohne Verschieben). Budget 60 000 gesamt, entfernte Teile als Silhouette.
+- **Anschlusspunkte:** `anchor_parcel` (vor dem Tor, für Lieferkarton), `anchor_sun` (Richtung der Sonne mittags), `bound_walk` (Empty mit Ausdehnung des begehbaren Bereichs).
+- **Animationen:** `trees_sway_loop` (4,0 s, ja, Kronen wiegen leicht).
+
+#### 29 · `player_body` – Ganzkörperfigur für den Schatten
+- **Aussehen:** Dieselbe Figur wie `fp_arms`: Hoodie in `hoodie`, Jeans, dicke Turnschuhe, großer Kopf mit wuscheligen Haaren (Comic-Proportionen, D-008). Wird nur als Schatten gesehen, Silhouette ist daher wichtiger als Details.
+- **Maße/Pivot:** ca. 0,6 × 1,8 × 0,4 m, Pivot zwischen den Füßen auf dem Boden, Augpunkt bei 1,7 m (Empty `eye`). Budget 8 000.
+- **Rig:** Ganzkörper-Armature, Arm-Knochen gleich benannt wie in `fp_arms`, damit beide dieselben Animationen abspielen. Empty `grip_r`.
+- **Animationen:** `idle_loop`, `walk_loop`, `carry_loop`, `sit_loop`, `type_loop`, `drink`, `grab`, `insert`, `shield_eyes`; Namen und Zeiten wie bei `fp_arms`.
+
+#### 30 · `parcel_box` – Lieferkarton
+- **Aussehen:** Brauner Karton mit Klebeband in `klebeband` und einem Bitbasar-Aufkleber (erfunden). Leicht eingedellt.
+- **Maße/Pivot:** 0,40 × 0,30 × 0,30 m, Pivot Mitte unten. Budget 1 500.
+
+#### 31 · Kabel-Bauteile für verlegte Kabel (D-019)
+- `props/cable_plug_power.glb` (Kaltgerätestecker und Schuko-Stecker), `props/cable_plug_lan.glb` (RJ45 mit Knickschutz), `props/cable_clip.glb` (Wandclip), `props/cable_tie.glb` (Kabelbinder). Je ≤ 1 500 Dreiecke. Das Kabel selbst baut das Spiel als Rohr entlang einer Kurve; Materialien `mat_plastik_schwarz` (Strom) und `mat_kabel_blau` (LAN, neue Palettenfarbe `#3E7CCF` `[ANNAHME]`).
+- `props/switch_8.glb` (8-Port-Switch mit `port_<n>` und LED `led_port_<n>` mit `_glow`) und `props/router.glb` (4 Ports wie oben, 2 Antennen). Je ≤ 3 000 Dreiecke.
 
 ## 5. Abnahmekriterien (je Modell abhaken)
 
