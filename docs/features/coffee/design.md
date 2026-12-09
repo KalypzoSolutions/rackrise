@@ -1,6 +1,6 @@
 # Kaffee & Energie
 
-**Status:** designed · **Updated:** 2026-12-08 · [GDD](../../GDD.md)
+**Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 Der Spieler hat Energie. Kaffee füllt sie auf. Geht die Kaffeemaschine kaputt, wird alles zäh, bis man sie repariert oder eine neue kauft. Ein kleiner Kreislauf mit viel Humor (Pillar 5, D-007).
 
@@ -29,3 +29,4 @@ Der Spieler hat Energie. Kaffee füllt sie auf. Geht die Kaffeemaschine kaputt, 
 
 ## History
 - 2026-12-08: idea (D-007), dann designed.
+- 2026-12-09: gebaut (Simulation mit Tests, Godot-Client); Playtest offen.

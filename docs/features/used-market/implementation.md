@@ -12,7 +12,7 @@ Der Markt ist ein Teil von `Game` (partial `Game.Market.cs`). Jeden Morgen um 08
 | `sim/Market/Listing.cs` | `Listing`, `Delivery`, `HaggleResult`, Verkäufernamen und Inseratstexte (`MarketPool`) |
 | `sim/Game.Market.cs` | Inserate, Kaufen, Feilschen, Lieferung, Verkaufen, Händler Blechbude |
 | `sim/Save/SaveData.cs`, `sim/Game.Save.cs` | Spielstand Version 3: Inserate, Lieferungen, nächste Inserat-Nummer |
-| `game/scripts/AdminPcPanel.cs` | Tab „Bitbasar“ am Admin-PC (später App auf dem Desktop) |
+| `game/scripts/Desktop/WebPages.cs` | bitbasar.gx im Browser Surfbrett: Filter, Inseratseite, Feilschen als Chat, Merkliste, Meine Käufe, Verkaufen |
 | `game/scripts/Models.cs` | Teile ohne eigenes Modell zeigen auf der Werkbank das Modell ihrer Art |
 
 ## Data and config

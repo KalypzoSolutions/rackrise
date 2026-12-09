@@ -151,6 +151,14 @@ public sealed partial class Game
     public bool IsShelfSlotFree(int slot) =>
         slot is >= 0 and < Tuning.ShelfSlots && !_servers.Any(s => s.Location == ServerLocation.Rack && s.RackSlot == slot);
 
+    /// <summary>Erster freier Regalplatz, sonst null.</summary>
+    public int? FirstFreeShelfSlot()
+    {
+        for (var slot = 0; slot < Tuning.ShelfSlots; slot++)
+            if (IsShelfSlotFree(slot)) return slot;
+        return null;
+    }
+
     /// <summary>Getragenen Server auf einen freien Regalplatz schieben.</summary>
     public ActionResult PlaceInRack(Server server, int slot)
     {

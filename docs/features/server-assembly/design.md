@@ -62,6 +62,11 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
 | Gehtempo beim Tragen | 60 | % | |
 | Plätze Steckdosenleiste / Router | 6 / 4 | Stecker / LAN-Ports | |
 | Sichtprüfung | 2 | s Leuchten | |
+| Board-Schrauben ITX / mATX / ATX | 4 / 5 / 6 [ASSUMPTION] | Stück | |
+| Steckdosenleiste (weitere) / Switch 8 Ports | 15 / 30 [ASSUMPTION] | € | |
+| CPU-Lüfterkabel fehlt: Notaus nach | 300 [ASSUMPTION] | s Echtzeit | |
+| Wärmeleitpaste fehlt | +15 °C, Leistung ×0,8 [ASSUMPTION] | — | |
+| Lose Schraube / Gehäuse offen | Verschleiß ×2 / Staub ×1,5 [ASSUMPTION] | — | |
 
 ## Edge cases
 - Teil fällt beim Ausbauen runter? Nein, kein Zufallsschaden beim Schrauben.
@@ -82,3 +87,4 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
 - 2026-12-08: Werkbank-Nahansicht entschieden (D-004).
 - 2026-12-08: Simulation gebaut (Regeln 1–6a); Ausbau-Reihenfolge und Datenverlust ohne RAID ergänzt.
 - 2026-12-09: Schrauben und Kabel (Regeln 9–11, D-015), Tragen und Anschließen von Hand (Regeln 12–13, D-016).
+- 2026-12-09: Regeln 9–13 gebaut (Schrauben, Kabel, Fehlerbilder, Werkbank-Nahansicht, Tragen, Regal, Steckdosenleiste und Router); Playtest offen.

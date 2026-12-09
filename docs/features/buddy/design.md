@@ -1,6 +1,6 @@
 # Tutorial-Kumpel
 
-**Status:** designed · **Updated:** 2026-12-08 · [GDD](../../GDD.md)
+**Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 Kalle, ein alter Schulfreund mit drei Homelabs und zu vielen Meinungen, schreibt dir im Messenger „Quassel“. Er erklärt die ersten Schritte und Befehle genau dann, wenn sie gebraucht werden. Pillar 3 (Lernen ohne Hürde).
 
@@ -28,3 +28,4 @@ Kalle, ein alter Schulfreund mit drei Homelabs und zu vielen Meinungen, schreibt
 
 ## History
 - 2026-12-08: designed.
+- 2026-12-09: gebaut (Simulation mit Tests, Godot-Client); Playtest offen.

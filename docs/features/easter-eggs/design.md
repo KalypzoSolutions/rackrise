@@ -1,6 +1,6 @@
 # Eastereggs & Witze
 
-**Status:** designed · **Updated:** 2026-12-08 · [GDD](../../GDD.md)
+**Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 Versteckte Befehle, Witze in Mails und Logs und kleine Szenen, die ITler wiedererkennen. Pillar 5. Keine Witze auf Kosten echter Firmen oder Personen (D-003).
 
@@ -24,3 +24,4 @@ Versteckte Befehle, Witze in Mails und Logs und kleine Szenen, die ITler wiedere
 
 ## History
 - 2026-12-08: idea (D-007), dann designed.
+- 2026-12-09: gebaut (Simulation mit Tests, Godot-Client); Playtest offen.

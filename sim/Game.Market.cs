@@ -17,6 +17,9 @@ public sealed partial class Game
     /// <summary>Gekaufte Teile, die noch unterwegs sind.</summary>
     public IReadOnlyList<Delivery> Deliveries => _deliveries;
 
+    /// <summary>Ein bestelltes Teil liegt jetzt im Lager (für Benachrichtigungen).</summary>
+    public event Action<Part>? PartDelivered;
+
     /// <summary>Zählt bei jeder Änderung am Markt hoch (damit die Oberfläche nur dann neu zeichnet).</summary>
     public int MarketVersion { get; private set; }
 
@@ -57,6 +60,7 @@ public sealed partial class Game
         {
             _deliveries.Remove(d);
             Inventory.Add(d.Part);
+            PartDelivered?.Invoke(d.Part);
         }
         MarketVersion++;
         MailArrived?.Invoke(arrived.Count == 1

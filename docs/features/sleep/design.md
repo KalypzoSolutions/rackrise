@@ -1,6 +1,6 @@
 # Schlafen
 
-**Status:** designed · **Updated:** 2026-12-09 · [GDD](../../GDD.md)
+**Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 In der Garage steht ein Schlafplatz. Wer müde ist, legt sich hin und überspringt die Nacht, während die Server weiterlaufen. Das ist der freiwillige Gegenpart zum Einschlafen auf der Tastatur ([Kaffee & Energie](../coffee/design.md) Regel 4) und macht das Monitoring wertvoll: Was nachts kaputtgeht, merkt nur der Wachhund (D-012).
 
@@ -36,3 +36,4 @@ In der Garage steht ein Schlafplatz. Wer müde ist, legt sich hin und übersprin
 
 ## History
 - 2026-12-09: designed (D-012).
+- 2026-12-09: gebaut (Simulation mit Tests, Godot-Client); Playtest offen.

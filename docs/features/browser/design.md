@@ -1,6 +1,6 @@
 # Browser „Surfbrett“ und Webseiten
 
-**Status:** designed · **Updated:** 2026-12-09 · [GDD](../../GDD.md)
+**Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 Auf dem [Admin-PC](../admin-desktop/design.md) läuft ein eigener Browser mit einem kleinen, erfundenen Internet. Bitbasar, Blechbude, Bank und Jobbörse sind keine eigenen Programme mehr, sondern Webseiten mit Adressen, Links und Unterseiten (D-014). Es gibt kein echtes Internet: Alle Seiten baut das Spiel aus den Daten der Simulation.
 
@@ -32,6 +32,7 @@ Auf dem [Admin-PC](../admin-desktop/design.md) läuft ein eigener Browser mit ei
 | Ladezeit pro Seite | 0,3 [ASSUMPTION] | s | Charmant oder nervig? |
 | Max. Tabs | 8 [ASSUMPTION] | Stück | |
 | Verlauf | 50 | Einträge | |
+| Werkzeug in der Blechbude | ohne Ruf-Grenze [ASSUMPTION] | — | Teile weiter erst ab Ruf 30 |
 
 ## Edge cases
 - Seite ist offen, während sich der Inhalt ändert (neuer Tag, Inserat verkauft): Beim nächsten Klick erscheint der Hinweis „Diese Seite ist veraltet“ und lädt neu.
@@ -40,3 +41,4 @@ Auf dem [Admin-PC](../admin-desktop/design.md) läuft ein eigener Browser mit ei
 
 ## History
 - 2026-12-09: designed (D-014).
+- 2026-12-09: gebaut (Simulation mit Tests, Godot-Client); Playtest offen.

@@ -1,0 +1,283 @@
+using Godot;
+using RackRise.Sim;
+using RackRise.Sim.Servers;
+
+namespace RackRise.Client;
+
+/// <summary>Gemeinsame Basis für Dialoge in der Garage: Kärtchen in der Mitte, Esc schließt (über Main).</summary>
+public abstract partial class GarageDialog(string title, float width = 520) : Control
+{
+    protected VBoxContainer Content = null!;
+    private Label _message = null!;
+    private double _timer;
+    protected virtual double RefreshSeconds => 0.5;
+
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        Theme = Ui.Theme;
+        AddChild(new ColorRect { Color = new Color(0, 0, 0, 0.25f), AnchorRight = 1, AnchorBottom = 1, MouseFilter = MouseFilterEnum.Ignore });
+        var (root, box) = Ui.Dialog(title, width);
+        AddChild(root);
+        Content = new VBoxContainer();
+        Content.AddThemeConstantOverride("separation", 8);
+        box.AddChild(Content);
+        _message = Ui.Label("");
+        box.AddChild(_message);
+        box.AddChild(Ui.KeyHint("Esc", "schließen"));
+        Refresh();
+    }
+
+    public override void _Process(double delta)
+    {
+        if ((_timer -= delta) > 0) return;
+        _timer = RefreshSeconds;
+        Refresh();
+    }
+
+    protected void Refresh()
+    {
+        Ui.Clear(Content);
+        Build();
+    }
+
+    protected abstract void Build();
+
+    protected void Say(ActionResult result, string success)
+    {
+        _message.Text = result.Ok ? success : result.Reason!;
+        _message.Modulate = result.Ok ? Ui.Good : Ui.Bad;
+        if (!result.Ok) Sfx.Play("beep", -14);
+        Refresh();
+    }
+}
+
+/// <summary>
+/// Regal von hinten (docs/features/server-assembly/design.md, Regeln 12–13): 12 Plätze, getragenen Server einschieben,
+/// Strom- und Netzkabel stecken, Einschaltknopf, Server herausnehmen. Dazu Steckdosenleiste und Router mit ihren Plätzen.
+/// </summary>
+public partial class RackPanel(Sim.Game game, Action<string> arms) : GarageDialog("Regal (Rückseite)", 780)
+{
+    protected override void Build()
+    {
+        Content.AddChild(Ui.Label($"Steckdosenleiste: {game.UsedPowerSockets}/{game.PowerSockets} belegt · Router/Switch: {game.UsedNetworkPorts}/{game.NetworkPorts} Ports belegt", Ui.Muted));
+        if (game.CarriedServer is { } carried)
+            Content.AddChild(Ui.Label($"Du trägst {carried.Name}. Klick auf einen freien Platz, um ihn einzuschieben.", Ui.Blue));
+
+        var grid = new GridContainer { Columns = 3 };
+        grid.AddThemeConstantOverride("h_separation", 8);
+        grid.AddThemeConstantOverride("v_separation", 8);
+        for (var slot = Tuning.ShelfSlots - 1; slot >= 0; slot--)
+        {
+            // Ebenen von oben nach unten, wie man vor dem Regal steht
+            var level = slot / 3;
+            var place = 2 - slot % 3;
+            var index = level * 3 + (2 - place);
+            grid.AddChild(SlotCard(index));
+        }
+        Content.AddChild(grid);
+    }
+
+    private Control SlotCard(int slot)
+    {
+        var server = game.Servers.FirstOrDefault(s => s.Location == ServerLocation.Rack && s.RackSlot == slot);
+        var box = new VBoxContainer { CustomMinimumSize = new Vector2(230, 0) };
+        box.AddChild(Ui.Label($"Platz {slot + 1}", Ui.Muted, wrap: false));
+        if (server is null)
+        {
+            if (game.CarriedServer is { } carried)
+                box.AddChild(Ui.Button($"{carried.Name} einschieben", () =>
+                {
+                    var r = game.PlaceInRack(carried, slot);
+                    if (r.Ok) arms("insert");
+                    Say(r, $"{carried.Name} steht. Jetzt Strom- und Netzkabel stecken.");
+                }));
+            else box.AddChild(Ui.Label("frei", Ui.Muted, wrap: false));
+            return Ui.Card(Ui.Cream, box);
+        }
+        var s = server;
+        var state = !s.IsPoweredOn ? "aus" : s.IsBooting ? "startet" : !s.OsInstalled ? "kein System" : !s.NetworkConnected ? "kein Netz" : "läuft";
+        box.AddChild(Ui.Label($"{s.Name} · {state}", s.IsUp ? Ui.Green : s.IsPoweredOn ? Ui.Warn : Ui.Red, wrap: false));
+        var cables = new HFlowContainer();
+        cables.AddChild(s.PowerConnected
+            ? Ui.Button("⚡ Strom ziehen", () => { game.DisconnectPower(s); arms("pull"); Say(ActionResult.Success, "Stecker raus. Der Server ist aus."); })
+            : Ui.Button("⚡ Strom stecken", () => { var r = game.ConnectPower(s); if (r.Ok) arms("insert"); Say(r, "Strom steckt."); }));
+        cables.AddChild(s.NetworkConnected
+            ? Ui.Button("⇄ Netz ziehen", () => { game.DisconnectNetwork(s); arms("pull"); Say(ActionResult.Success, "Netzkabel raus. Kunden sehen nichts mehr."); })
+            : Ui.Button("⇄ Netz stecken", () => { var r = game.ConnectNetwork(s); if (r.Ok) arms("insert"); Say(r, "Netz steckt. Lämpchen blinkt."); }));
+        box.AddChild(cables);
+        var actions = new HFlowContainer();
+        if (s.IsPoweredOn)
+            actions.AddChild(Ui.Button("Ausschalten (hart)", () => { s.PowerOff(); Say(ActionResult.Success, $"{s.Name} ist aus. Hart, aber fair."); }));
+        else
+        {
+            actions.AddChild(Ui.Button("Einschalten", () =>
+            {
+                var r = game.PowerOn(s);
+                if (r.Ok) Sfx.Play("boot", -12);
+                Say(r, $"{s.Name} fährt hoch. Weiter am Admin-PC: ssh {s.Name}");
+            }));
+            actions.AddChild(Ui.Button("Herausnehmen", () =>
+            {
+                var r = game.PickUp(s);
+                if (r.Ok) arms("grab");
+                Say(r, $"{s.Name} ist in deinen Armen. Zur Werkbank (E) oder abstellen (G).");
+            }));
+        }
+        box.AddChild(actions);
+        if (Sim.Game.HasAltar(s)) box.AddChild(Ui.Label($"✦ Uptime {s.UptimeDays:0} Tage. Ein Altar ist erschienen.", Ui.Orange));
+        return Ui.Card(Ui.Paper, box);
+    }
+}
+
+/// <summary>Sicherungskasten (docs/features/power-heat/design.md): Verbrauch, Grenze, Hebel wieder hoch.</summary>
+public partial class FusePanel(Sim.Game game) : GarageDialog("Sicherungskasten", 460)
+{
+    protected override void Build()
+    {
+        var watts = game.TotalWatts;
+        Content.AddChild(Ui.Label($"Verbrauch: {watts} W von {Tuning.FuseLimitWatts} W"));
+        Content.AddChild(Ui.Bar((double)watts / Tuning.FuseLimitWatts, watts > Tuning.FuseLimitWatts * Tuning.PowerAlertPercent / 100 ? Ui.Red : Ui.Green, 400));
+        Content.AddChild(Ui.Label($"Raum {game.RoomCelsius:0.0} °C · Ziel {game.TargetCelsius:0.0} °C · Sicherung schon {game.FuseTrips}× geflogen", Ui.Muted));
+        if (game.FuseTripped)
+        {
+            Content.AddChild(Ui.Label("Der Hebel ist unten. Alles ist aus.", Ui.Red));
+            Content.AddChild(Ui.Button("Hebel hochdrücken", () =>
+            {
+                var r = game.ResetFuse();
+                if (r.Ok) Sfx.Play("klack", -4);
+                Say(r, "Klack. Licht ist wieder da. Server einzeln wieder einschalten, sonst fliegt sie gleich wieder.");
+            }));
+        }
+        else Content.AddChild(Ui.Label("Der Hebel ist oben. Alles gut. Noch.", Ui.Green));
+        var climate = new HFlowContainer();
+        climate.AddChild(Ui.Button(game.DoorOpen ? "Tor schließen" : "Tor öffnen", () => game.SetDoor(!game.DoorOpen)));
+        if (game.OwnsFan) climate.AddChild(Ui.Button(game.FanOn ? "Ventilator aus" : "Ventilator an", () => Say(game.SetFan(!game.FanOn), "Ok.")));
+        if (game.OwnsAirConditioner) climate.AddChild(Ui.Button(game.AirConditionerOn ? "Klimagerät aus" : "Klimagerät an", () => Say(game.SetAirConditioner(!game.AirConditionerOn), "Ok.")));
+        Content.AddChild(climate);
+        if (!game.OwnsFan || !game.OwnsAirConditioner) Content.AddChild(Ui.Label("Ventilator und Klimagerät gibt's in der Blechbude (blechbude.gx).", Ui.Muted));
+    }
+}
+
+/// <summary>Kaffeemaschine (docs/features/coffee/design.md).</summary>
+public partial class CoffeePanel(Sim.Game game) : GarageDialog("Kaffeemaschine „Brühbert“", 440)
+{
+    protected override double RefreshSeconds => 0.2;
+
+    protected override void Build()
+    {
+        Content.AddChild(Ui.Label($"Energie {game.Energy:0}/100 · heute {game.CupsToday} Tassen{(game.Jittery ? " · du zitterst" : "")}", Ui.Muted));
+        if (game.RepairingCoffeeMachine) Content.AddChild(Ui.Label("Du schraubst an der Maschine herum …", Ui.Blue));
+        else if (game.CoffeeMachineBroken)
+        {
+            Content.AddChild(Ui.Label("Kaputt. Sie röchelt nur noch.", Ui.Red));
+            Content.AddChild(Ui.Button($"Reparieren ({Ui.Euro(Tuning.CoffeeRepairEuro)}, {Tuning.CoffeeRepairSeconds:0} s)", () => Say(game.RepairCoffeeMachine(), "Du schraubst …")));
+            Content.AddChild(Ui.Label($"Oder eine neue im Bitbasar ({Ui.Euro(Tuning.CoffeeMachineEuro)}).", Ui.Muted));
+        }
+        else if (game.CoffeeBrewing)
+        {
+            Content.AddChild(Ui.Label("Blubb … blubb …", Ui.Blue));
+            Content.AddChild(Ui.Bar(game.CoffeeProgress, Ui.Orange, 380));
+        }
+        else
+            Content.AddChild(Ui.Button($"Kaffee kochen ({Ui.Euro(Tuning.CoffeeEuro)}, +{Tuning.CoffeeEnergy:0} Energie, {Tuning.CoffeeBrewWatts} W)", () =>
+            {
+                var r = game.BrewCoffee();
+                if (r.Ok) Sfx.Play("brew", -8);
+                Say(r, "Die Maschine röchelt los.");
+            }));
+    }
+}
+
+/// <summary>Schlafplatz (docs/features/sleep/design.md): bis morgen oder Nickerchen.</summary>
+public partial class SleepPanel(Sim.Game game, Action<SleepPlan> sleep) : GarageDialog("Schlafplatz", 440)
+{
+    protected override void Build()
+    {
+        Content.AddChild(Ui.Label($"{Sim.Game.BedName(game.Bed)} · +{Sim.Game.EnergyPerHour(game.Bed):0} Energie pro Stunde · Energie jetzt {game.Energy:0}"));
+        var can = game.CanLieDown();
+        if (!can.Ok) Content.AddChild(Ui.Label(can.Reason!, Ui.Muted));
+        Content.AddChild(Ui.Button($"Bis morgen {Tuning.WakeUpHour:00}:00 schlafen", () => sleep(SleepPlan.UntilMorning), can.Ok));
+        Content.AddChild(Ui.Button($"Nickerchen ({Tuning.NapHours:0} Std.)", () => sleep(SleepPlan.Nap), can.Ok));
+        var wake = new CheckBox { Text = "Bei kritischem Alarm wecken", ButtonPressed = game.WakeOnCriticalAlert };
+        wake.Toggled += on => game.WakeOnCriticalAlert = on;
+        Content.AddChild(wake);
+        Content.AddChild(Ui.Label("Die Server laufen im Zeitraffer weiter. Hoffentlich.", Ui.Muted));
+    }
+}
+
+/// <summary>Dunkler Bildschirm beim Schlafen mit Zeitraffer-Uhr; danach der Bericht mit Traum.</summary>
+public partial class SleepOverlay(Sim.Game game) : Control
+{
+    private Label _clock = null!;
+    private VBoxContainer _box = null!;
+
+    public event Action? Finished;
+
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        Theme = Ui.Theme;
+        AddChild(new ColorRect { Color = new Color(0.05f, 0.04f, 0.1f, 0.94f), AnchorRight = 1, AnchorBottom = 1 });
+        _box = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        _box.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
+        _box.GrowHorizontal = GrowDirection.Both;
+        _box.GrowVertical = GrowDirection.Both;
+        _box.CustomMinimumSize = new Vector2(520, 0);
+        AddChild(_box);
+        _clock = Ui.Title("", 48);
+        _clock.AddThemeColorOverride("font_color", Ui.Paper);
+        _clock.HorizontalAlignment = HorizontalAlignment.Center;
+        _box.AddChild(_clock);
+        var z = Ui.Label("Zzz …", Ui.Cream, wrap: false);
+        z.HorizontalAlignment = HorizontalAlignment.Center;
+        _box.AddChild(z);
+        _box.AddChild(Ui.Button("Aufwachen", game.WakeUp));
+        game.WokeUp += ShowReport;
+    }
+
+    public override void _ExitTree() => game.WokeUp -= ShowReport;
+
+    public override void _Process(double delta)
+    {
+        if (!game.IsSleeping) return;
+        var m = (int)(game.HourOfDay * 60);
+        _clock.Text = $"{m / 60:00}:{m % 60:00}";
+    }
+
+    private void ShowReport(SleepReport r)
+    {
+        Ui.Clear(_box);
+        var (panel, content) = Ui.Dialog(r.WokenByAlarm ? "Piep! Piep! Piep!" : "Guten Morgen!", 520);
+        if (r.WokenByAlarm)
+        {
+            Sfx.Play("beep3", -4);
+            content.AddChild(Ui.Label($"Geweckt vom Wachhund: {r.Alarm}", Ui.Red));
+        }
+        content.AddChild(Ui.Label($"Geschlafen: {r.Hours:0.#} Std. · Geld {(r.MoneyChange >= 0 ? "+" : "")}{Ui.Euro(r.MoneyChange)} · {r.NewMails} neue Mails · {r.NewAlerts} Alarme"));
+        content.AddChild(Ui.Label($"Traum: „{r.Dream}“", Ui.Muted));
+        content.AddChild(Ui.Button("Aufstehen", () => Finished?.Invoke()));
+        _box.AddChild(panel);
+    }
+}
+
+/// <summary>Laptop „Klappkiste“ (D-005): Konsole überall in der Garage, Taste L.</summary>
+public partial class LaptopPanel(Sim.Game game) : Control
+{
+    private Desktop.ConsoleApp _console = null!;
+    private static Sim.Console.Terminal? _terminal;
+
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        Theme = Ui.Theme;
+        var (root, content) = Ui.Window("Klappkiste (Laptop)");
+        root.OffsetLeft = 160; root.OffsetRight = -160; root.OffsetTop = 120; root.OffsetBottom = -80;
+        AddChild(root);
+        _terminal ??= new Sim.Console.Terminal(game);
+        _console = new Desktop.ConsoleApp(game, _terminal) { SizeFlagsVertical = SizeFlags.ExpandFill };
+        content.AddChild(_console);
+        content.AddChild(Ui.Label("Aufkleber: „Ich ❤ RAID“. L oder Esc klappt zu.", Ui.Muted));
+        _console.FocusInput();
+    }
+}

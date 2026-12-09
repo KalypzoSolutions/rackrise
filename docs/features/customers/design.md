@@ -1,6 +1,6 @@
 # Kunden & Aufträge
 
-**Status:** in progress · **Updated:** 2026-12-08 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
+**Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen VPS, ein Verein Webhosting, ein Discord-Server einen Minecraft-Server. Du nimmst an, was deine Hardware schafft, stellst den Dienst bereit und kassierst jede Spielwoche. Läuft alles stabil, steigt dein Ruf und größere Kunden fragen an. Fällt etwas aus, sinkt er. Treibt den Core Loop und Pillar 1 (Aufstieg verdienen).
 
@@ -77,3 +77,4 @@ In deinem Postfach am Admin-PC landen Anfragen: ein Student will einen kleinen V
 - 2026-12-08: Nebenjobs als Ausweg aus dem Dispo (D-007).
 - 2026-12-08: M2-Regeln 9–14 gebaut außer Firmen-Cluster (Phase 5).
 - 2026-12-08: M2-Regeln 9–14 entworfen (Anfragen-Generator, Ruf-Stufen, Laufzeit, Überlast, Mails, Seed) nach Playtest-Feedback (D-011).
+- 2026-12-09: Firmen-Cluster gebaut: Annehmen nur mit 3 freien, laufenden Servern; Bereitstellen auf alle drei; Ausfall eines Servers = Ausfall des Clusters (`sim.Tests/PlayerTests.cs` › Cluster_*).

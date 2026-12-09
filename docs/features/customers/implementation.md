@@ -14,7 +14,7 @@
 | `sim/Game.cs` | Annehmen, Bereitstellen (dediziert: Server allein), Fristen, Strom, Wochenabrechnung |
 | `sim/Game.Customers.cs` | Anfragen-Generator, Postfach-Grenze, Verfall, Überlast, Laufzeit-Ende und Verlängerung, Beschwerden |
 | `sim/GameRandom.cs` | Zufall mit speicherbarem Zustand |
-| `game/scripts/AdminPcPanel.cs` | Postfach: Annehmen, Ablehnen, Aufträge, Mails |
+| `game/scripts/Desktop/Apps.cs` (MailApp) | Briefkasten: Annehmen, Ablehnen, Aufträge (auch Cluster), Mails |
 | `sim/Economy/Wallet.cs`, `Reputation.cs`, `WeeklyStatement.cs` | Kasse mit Dispo, Ruf, Abrechnung |
 | `sim/Time/GameClock.cs` | Spieltag, Woche, Pause |
 

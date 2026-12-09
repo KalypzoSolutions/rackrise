@@ -23,8 +23,9 @@ Alle Tests: `dotnet test sim.Tests`. Gegenprobe am 2026-12-08: `ClickPathFactor`
 - [x] Dedizierter Server: nur auf leerem Server, 50 € + 8 € je Kern, blockiert weitere Kunden. *(CustomerFlowTests › Dedicated_server_needs_an_empty_server_and_costs_by_cores)*
 - [x] Gleicher Seed, gleiche Anfragen; Speichern behält Zufall, Mails und Laufzeiten; Version-1-Stände laden. *(CustomerFlowTests › Same_seed_gives_the_same_inquiries, Save_keeps_random_state_mails_and_contract_terms, Version_one_saves_still_load)*
 - [ ] Letzte Teilwoche eines beendeten Auftrags wird anteilig bezahlt. *(not proven: Ended_contract_… prüft nur, dass danach nichts mehr kommt)*
-- [ ] Großkunden-Cluster ab Ruf 60. *(not proven: noch nicht gebaut)*
+- [x] Großkunden-Cluster ab Ruf 60: 3 freie Server, Bereitstellen auf alle, ein Ausfall = Cluster aus, übersteht Speichern. *(`sim.Tests/PlayerTests.cs` › Clusters_are_offered_from_reputation_60, Cluster_needs_three_free_servers_to_accept, Cluster_is_down_when_one_server_is_down, Cluster_survives_save_and_load)*
 
 ## History
 - 2026-12-08: criteria written.
 - 2026-12-08: Kriterien für die M2-Regeln 9–14 ergänzt.
+- 2026-12-09: Cluster-Kriterien belegt.

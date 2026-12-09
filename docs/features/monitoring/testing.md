@@ -13,8 +13,10 @@ Alle Tests: `dotnet test sim.Tests`. Gegenprobe am 2026-12-09: `SlaAlertBufferPe
 - [x] Kachel-Status OK / NO DATA / BOOTET / DOWN / DEGRADED. *(MonitoringTests › Tile_status_follows_the_server, Degraded_raid_raises_an_alert)*
 - [x] Quittieren, Historie übersteht Speichern ohne doppelte Alarme. *(MonitoringTests › Alerts_can_be_acknowledged_and_survive_save)*
 - [x] Historie hält 50 Alarme. *(MonitoringTests › Alert_history_keeps_the_last_fifty)*
-- [ ] Temperatur > 40 °C und Verbrauch > 90 % der Sicherung. *(not proven: kommt mit Phase 8)*
-- [ ] HUD-Meldung und Wachhund-Tab. *(not proven: nur Godot-Client; per Screenshot `--demo-wachhund --open=wachhund` angesehen)*
+- [x] Temperatur > 40 °C und Verbrauch > 90 % der Sicherung. *(`sim.Tests/PowerHeatTests.cs` › Monitoring_alerts_on_heat_and_power; Verbrauch über dieselbe Regel)*
+- [x] Verlauf über 24 Spielstunden. *(PowerHeatTests › History_keeps_one_point_per_game_hour_for_24_hours)*
+- [ ] HUD-Meldung und Wachhund-App. *(not proven: nur Godot-Client; per Screenshot `--demo-wachhund --open=admin --app=wachhund` angesehen)*
 
 ## History
 - 2026-12-09: criteria written.
+- 2026-12-09: Phase-8-Kriterien ergänzt.

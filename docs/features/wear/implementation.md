@@ -18,8 +18,8 @@ RAID 1 merkt sich pro Server die noch nicht gespiegelten Platten (`Server._unsyn
 | `sim/Game.cs` | Tagesgrenze → `RollFailures`; Rebuild-Job fertig → `CompleteRebuild` |
 | `sim/Console/Terminal.System.cs` | `mdadm --detail/--add`, `lsblk` mit `[FAILED]`, `[degraded]`, `[rebuilding]`; `smartctl` und `journalctl` für kaputte Teile |
 | `sim/Console/Terminal.cs` | `install-os` verweigert mit kaputter Platte |
-| `game/scripts/WorkbenchPanel.cs` | „KAPUTT“ an Teilen, Knopf „Entstauben“ |
-| `game/scripts/AdminPcPanel.cs` | Server-Tab: Kaputt-Hinweis, „RAID reparieren“ (Klick-Weg); Bitbasar: Druckluftspray, Wertstoffhof |
+| `game/scripts/WorkbenchView.cs` | „KAPUTT“ an Teilen, Knopf „Entstauben“ |
+| `game/scripts/Desktop/Apps.cs` (ServerListApp), `Desktop/WebPages.cs` | Serverliste: Kaputt-Hinweis, „RAID reparieren“ (Klick-Weg); bitbasar.gx/verkaufen: Schrotti (Wertstoffhof) |
 | `game/scripts/Main.cs` | rote Fehler-LED blinkt bei kaputten Teilen oder RAID degraded; `--demo-wachhund` |
 
 ## Data and config

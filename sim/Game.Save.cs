@@ -111,7 +111,8 @@ public sealed partial class Game
             server.RestoreState(sd.PoweredOn, sd.OsInstalled, sd.StorageMode, sd.InstalledServices, sd.RunningServices, sd.BootRemainingSeconds, job, sd.UnsyncedDrives);
             server.RestoreAssembly(sd.Assembly);
             server.Location = sd.Location;
-            server.RackSlot = sd.RackSlot;
+            // Ältere Stände kennen keine Plätze: dann bleibt der Platz aus AddServer.
+            server.RackSlot = sd.Location == ServerLocation.Rack ? sd.RackSlot ?? server.RackSlot : null;
             server.PowerConnected = sd.PowerConnected;
             server.NetworkConnected = sd.NetworkConnected;
             server.WobblyAfterCarry = sd.WobblyAfterCarry;

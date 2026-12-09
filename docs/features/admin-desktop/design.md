@@ -1,6 +1,6 @@
 # Admin-PC-Desktop
 
-**Status:** designed · **Updated:** 2026-12-09 · [GDD](../../GDD.md)
+**Status:** in progress · **Updated:** 2026-12-09 · [GDD](../../GDD.md) · [Implementation](implementation.md) · [Testing](testing.md)
 
 Am Admin-PC öffnet sich „Garagix Desktop“: ein eigener, hübscher Desktop im Stil von Windows bzw. Linux mit Taskleiste, Startmenü und echten Fenstern. Wer im echten Leben mehrere Monitore hat, zieht Konsole, Wachhund oder Postfach auf jeden physischen Bildschirm (D-010). Ersetzt den jetzigen Vollbild-Dialog mit Tabs. Am PC fühlt sich das Spiel an wie ein echter Rechner im Vollbild: eigene Maus, Tastenkürzel, Hochfahren, Herunterfahren (D-013).
 
@@ -35,6 +35,7 @@ Am Admin-PC öffnet sich „Garagix Desktop“: ein eigener, hübscher Desktop i
 | Kamerafahrt zum Monitor | 0,6 | s | |
 | Hochfahren | 5 [ASSUMPTION] | s | Ab dem 2. Mal überspringbar |
 | Esc halten zum Aufstehen | 0,5 | s | Wird es versehentlich ausgelöst? |
+| Laptop „Klappkiste“ (Blechbude) | 150 [ASSUMPTION] | € | Lohnt er sich? |
 
 ## Edge cases
 - Spieler zieht ein herausgelöstes Fenster und lädt einen anderen Spielstand: Fenster bleiben, Inhalt wechselt.
@@ -46,3 +47,4 @@ Am Admin-PC öffnet sich „Garagix Desktop“: ein eigener, hübscher Desktop i
 ## History
 - 2026-12-08: idea (D-010), dann designed.
 - 2026-12-09: Vollbild wie ein echter PC (Regel 0, D-013); Browser statt einzelner Apps für Markt, Bank, Jobbörse (D-014).
+- 2026-12-09: gebaut (Simulation mit Tests, Godot-Client); Playtest offen.

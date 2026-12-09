@@ -1,6 +1,6 @@
 # RackRise — Game Design Document
 
-**Version:** 0.10 · **Updated:** 2026-12-09 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log) · [Architecture](ARCHITECTURE.md)
+**Version:** 0.11 · **Updated:** 2026-12-09 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log) · [Architecture](ARCHITECTURE.md)
 
 ## Summary
 Du startest mit 800 € und einer leeren Garage. Auf dem Gebrauchtmarkt kaufst du billige Altteile, schraubst daraus deine ersten Server zusammen, richtest sie über eine vereinfachte Linux-Konsole ein und vermietest sie an die ersten Kunden. Mit dem Geld kommen bessere Hardware, mehr Kunden, eine eigene Spezialisierung (Root-Server, Webhosting, Game-Server, Backup …) und irgendwann der Umzug aus der Garage ins echte Rechenzentrum. Defekte Platten, Hitze und Stromlimits halten dich auf Trab, Monitoring hilft dir, Probleme vor den Kunden zu sehen. Es gibt kein festes Ende: Ziel ist das eigene Rechenzentrum mit Ruf und Gewinn.
@@ -39,23 +39,23 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
 | Server-Zusammenbau | in progress | MVP | Server aus Gehäuse, Board, CPU, RAM, Platten, Netzteil, NIC zusammenbauen, wie in echt mit Schrauben und Kabeln (D-015); fertigen Server von Hand ins Regal tragen und anschließen (D-016) | [design](features/server-assembly/design.md) |
 | Konsole | in progress | MVP | Vereinfachte Linux-Konsole mit ssh, top, df, systemctl, smartctl …; Klick-Alternative für das Wichtigste | [design](features/terminal/design.md) |
 | Kunden & Aufträge | in progress | MVP | Anfragen mit Ressourcenbedarf, Preis und SLA; wöchentliche Abrechnung; Ruf steigt oder fällt | [design](features/customers/design.md) |
-| Admin-PC-Desktop | designed | MVP | Der Admin-PC zeigt einen eigenen, hübschen Desktop im Stil von Windows bzw. Linux („Garagix Desktop“): Taskleiste, Startmenü, Fenster für Konsole, Postfach, Monitoring, Browser mit Titelleiste, verschieben, Größe ändern, minimieren. Im Vollbild mit eigener Maus, Tastenkürzeln, Hochfahren und Herunterfahren (D-013). Wer echt mehrere Monitore hat, kann jedes Fenster aus dem Spiel herausziehen und als eigenes Fenster auf jeden physischen Bildschirm legen, egal wie viele es sind (D-010) | [design](features/admin-desktop/design.md) |
+| Admin-PC-Desktop | in progress | MVP | Der Admin-PC zeigt einen eigenen, hübschen Desktop im Stil von Windows bzw. Linux („Garagix Desktop“): Taskleiste, Startmenü, Fenster für Konsole, Postfach, Monitoring, Browser mit Titelleiste, verschieben, Größe ändern, minimieren. Im Vollbild mit eigener Maus, Tastenkürzeln, Hochfahren und Herunterfahren (D-013). Wer echt mehrere Monitore hat, kann jedes Fenster aus dem Spiel herausziehen und als eigenes Fenster auf jeden physischen Bildschirm legen, egal wie viele es sind (D-010) | [design](features/admin-desktop/design.md) |
 | Gebrauchtmarkt | in progress | MVP | Kleinanzeigen-Seite `bitbasar.gx` im Browser mit wechselnden Angeboten, Zustand, Filtern und Feilschen per Chat; später Händler-Shop mit Neuware | [design](features/used-market/design.md) |
-| Browser „Surfbrett“ | designed | MVP | Browser am Admin-PC mit einem erfundenen Internet: Bitbasar, Blechbude, Bank, Jobbörse, Hersteller-Datenblätter, Lexikon, Wetter als Webseiten mit Adressen und Links (D-014) | [design](features/browser/design.md) |
+| Browser „Surfbrett“ | in progress | MVP | Browser am Admin-PC mit einem erfundenen Internet: Bitbasar, Blechbude, Bank, Jobbörse, Hersteller-Datenblätter, Lexikon, Wetter als Webseiten mit Adressen und Links (D-014) | [design](features/browser/design.md) |
 | Hardware-Katalog | designed | MVP | 12 fiktive Hersteller mit Logos (Taktwerk, Silibär, Saftladen …); CPUs in Leistungsklassen über Generationen: Start mit altem Consumer-Kram, ab Mid-Game Enterprise (Leasing-Rückläufer, später Neuware) | [design](features/hardware-catalog/design.md) |
-| Strom & Wärme | designed | MVP | Jeder Server zieht Watt und erzeugt Wärme; Garage hat eine 16-A-Sicherung und keine Klimaanlage | [design](features/power-heat/design.md) |
+| Strom & Wärme | in progress | MVP | Jeder Server zieht Watt und erzeugt Wärme; Garage hat eine 16-A-Sicherung und keine Klimaanlage | [design](features/power-heat/design.md) |
 | Verschleiß & Wartung | in progress | MVP | Teile altern, Platten fallen aus, Lüfter werden laut; Ersatzteile lagern und tauschen | [design](features/wear/design.md) |
 | Monitoring | in progress | MVP | Dashboard und Alarme für Last, Temperatur, Plattenzustand, Erreichbarkeit; erst per Hand, dann als installierbarer Dienst | [design](features/monitoring/design.md) |
-| Tutorial-Kumpel | designed | MVP | Chat-Nachrichten eines erfahrenen Freundes führen durch die ersten Schritte und erklären Befehle | [design](features/buddy/design.md) |
+| Tutorial-Kumpel | in progress | MVP | Chat-Nachrichten eines erfahrenen Freundes führen durch die ersten Schritte und erklären Befehle | [design](features/buddy/design.md) |
 | Spezialisierung | idea | later | Geschäftsfelder freischalten: Root-Server, VPS, Webhosting, Game-Server, Backup-Speicher, Colocation | — |
 | Standorte & Ausbau | idea | later | Garage → Keller/Lagerraum → Gewerbehalle → Rechenzentrum; je mehr Strom, Kühlung, Platz, Netz | — |
 | Netzwerk & Racks | idea | later | Racks, Switches, Uplink-Bandbreite, Kabel stecken (vereinfacht) | — |
 | Automatisierung | idea | later | Kleine Skripte/Cronjobs in der Konsole übernehmen Routinearbeit | — |
 | Personal | idea | later | Techniker einstellen, die Wartung und Bereitstellung übernehmen | — |
-| Schlafen | designed | MVP | Schlafplatz in der Garage; Nacht im Zeitraffer überspringen, Server laufen weiter, kritische Alarme wecken (D-012) | [design](features/sleep/design.md) |
-| Kaffee & Energie | designed | MVP | Spieler hat Energie; Kaffee füllt sie auf. Ist die Kaffeemaschine kaputt, wird alles langsamer (Einbauen, Tippen-Animationen), bis man sie repariert oder eine neue kauft | [design](features/coffee/design.md) |
-| Nebenjobs | designed | MVP | Wenn das Geld knapp wird: Flyer für die eigene Firma verteilen (wenig Geld, mehr Kundenanfragen), Nachbars PC reparieren, Omas WLAN einrichten. Kleine Minispiele, retten aus dem Dispo | [design](features/side-jobs/design.md) |
-| Eastereggs & Witze | designed | MVP | ITler-Witze in Kundenmails, Konsole und Ereignissen; versteckte Befehle; nach langer Zeit drinnen hält sich die Spielfigur draußen geblendet die Hand vor die Augen | [design](features/easter-eggs/design.md) |
+| Schlafen | in progress | MVP | Schlafplatz in der Garage; Nacht im Zeitraffer überspringen, Server laufen weiter, kritische Alarme wecken (D-012) | [design](features/sleep/design.md) |
+| Kaffee & Energie | in progress | MVP | Spieler hat Energie; Kaffee füllt sie auf. Ist die Kaffeemaschine kaputt, wird alles langsamer (Einbauen, Tippen-Animationen), bis man sie repariert oder eine neue kauft | [design](features/coffee/design.md) |
+| Nebenjobs | in progress | MVP | Wenn das Geld knapp wird: Flyer für die eigene Firma verteilen (wenig Geld, mehr Kundenanfragen), Nachbars PC reparieren, Omas WLAN einrichten. Kleine Minispiele, retten aus dem Dispo | [design](features/side-jobs/design.md) |
+| Eastereggs & Witze | in progress | MVP | ITler-Witze in Kundenmails, Konsole und Ereignissen; versteckte Befehle; nach langer Zeit drinnen hält sich die Spielfigur draußen geblendet die Hand vor die Augen | [design](features/easter-eggs/design.md) |
 | Ereignisse | idea | later | Hitzewelle, Stromausfall, DDoS, Großkunde, Nachbar beschwert sich über Lärm | — |
 
 ## Milestones
@@ -109,6 +109,8 @@ mehr Platz/Strom/bessere Teile ← Geld + Ruf ← Betrieb halten (Monitoring, Wa
   - *Scope:* Viele Systeme. M1 strikt klein halten.
 
 ## Change log
+**0.11 (2026-12-09):** M2-Aufgaben gebaut (Phasen 5–12): Firmen-Cluster; Strom & Wärme mit Sicherung, Raumtemperatur und Kühlung; Rest von Monitoring (Raum-Alarme, 24-Std.-Verlauf, Töne); Garagix Desktop im Vollbild mit Fenstern, Herauslösen und Browser „Surfbrett“ (alle Seiten aus D-014); Kaffee & Energie, Schlafen, Nebenjobs, Kalle in Quassel, Eastereggs; echter Zusammenbau mit Schrauben und Kabeln, Werkbank-Nahansicht, Tragen und Anschließen; neues Comic-Theme und schlankes HUD (D-017). Spielstand Version 5. Ein Bot-Durchlauf (`sim.Tests/PlaythroughTests.cs`) erreicht das M2-Ziel mit den Startzahlen in 13–14 Spieltagen; der echte Playtest steht noch aus.
+
 **0.10 (2026-12-09):** Konzept ergänzt: Schlafen (D-012), Admin-PC im Vollbild wie ein echter Rechner (D-013), Browser „Surfbrett“ mit Bitbasar und anderen Seiten (D-014), Zusammenbau mit Schrauben und Kabeln (D-015), Server von Hand ins Regal tragen und anschließen (D-016), UI-Überarbeitung (D-017). Garage hat jetzt Steckdosen, Lichtschalter und Kabelkanäle.
 
 **0.9 (2026-12-09):** Phase 7 gebaut: Verschleiß, Ausfälle, RAID 1 degraded und Rebuild, Entstauben, node-exporter und Wachhund mit Alarmen.
