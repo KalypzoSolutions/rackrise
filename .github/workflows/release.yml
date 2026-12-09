@@ -68,7 +68,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: RackRise-${{ github.ref_name }}
+          name: RackRise-${{ github.run_number }}
           path: dist/*
 
       - name: GitHub-Release anlegen
