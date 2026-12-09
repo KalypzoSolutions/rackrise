@@ -29,7 +29,7 @@ public sealed class Server(string name) : IStackable
     /// <summary>Nummer der Platte, deren Rebuild durch Ausschalten oder Neustart unterbrochen wurde.</summary>
     private string? _pendingRebuild;
 
-    public string Name { get; } = name;
+    public string Name { get; internal set; } = name;
 
     public Chassis? Chassis { get; private set; }
     public Motherboard? Board { get; private set; }

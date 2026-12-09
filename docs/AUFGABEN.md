@@ -322,6 +322,15 @@ Reihenfolge so, dass nach jedem Schritt etwas Sichtbares im Spiel ist. Modelle a
 - [ ] `sparschwein.gx`: Seiten Konto (Umsätze 7 Tage, Tagesabrechnungen), Kredit (Rechner, Rückfrage, Bonitäts-Gag, Schweinchen-Score), laufende Kredite mit „Zurückzahlen“; Mahnungen im Briefkasten
 - [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter; Vergleich mit und ohne Kredit; alte Spielstände laden
 
+### UX-Update: weniger Klicks, bessere Serververwaltung
+- [x] Sim: Server auch offen oder halb gebaut tragen ([Server-Bau](features/server-assembly/design.md) Regel 12); offen abgestellt zeigt das Innenleben
+- [x] Sim: `RenameServer` / `hostnamectl set-hostname` (Freigaben und Alarme ziehen mit), `apt install` mit mehreren Paketen als ein Job, `CanProvision`, `BestServerFor`, `ServersWithRoomFor`, `SetupPackages`, `PlugIn` (Tests in `UxTests`)
+- [x] Tasten: T läuft zum Admin-PC und setzt sich; F1–F4 öffnen Serverliste, Konsole, Briefkasten, Wachhund (frei belegbar); Hochfahren immer überspringbar, Passwortfeld mit Fokus; Tab-Ergänzung mit gemeinsamem Anfang und Kandidatenliste, auch Geräte
+- [x] Serverliste: Kunden, freie Kerne/RAM/Platte, offen/unfertig, Sortieren, Umbenennen, „Einrichten“
+- [x] Briefkasten: „Passt auf …“ bei Anfragen, „Bereitstellen auf <bester Server>“, nur passende Server, fehlende Dienste mit einem Klick
+- [x] Kreismenü am Server: Anschließen, Einschalten/Herunterfahren, Ersatz suchen; „Anschließen“ auch im Server-Fenster
+- [ ] Handtest im Spiel: T zum PC, F1–F4, Umbenennen, Einrichten, Bester Server, halbfertigen Server tragen und wieder auf die Werkbank
+
 ## M-Koop: Mehrspieler ([Notiz](features/multiplayer/design.md), D-032)
 Reihenfolge ist Pflicht: Phase 29 zuerst, und zwar möglichst früh, weil jedes neue Feature weitere direkte Aufrufe aus `game/` in die Simulation bringt. Phase 29 ändert am Einzelspieler nichts Sichtbares.
 

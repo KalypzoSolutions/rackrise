@@ -42,6 +42,9 @@ public partial class Player : CharacterBody3D
     private Vector3? _walkTarget;
     private double _stuckFor;
 
+    /// <summary>Läuft gerade zu einem Ziel (Doppelklick oder „zum PC“).</summary>
+    public bool AutoWalking => _walkTarget is not null;
+
     /// <summary>Zu einem Punkt laufen; WASD, ein Hindernis oder Ankommen beendet es.</summary>
     public void WalkTo(Vector3 point)
     {

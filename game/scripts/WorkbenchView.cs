@@ -351,9 +351,9 @@ public partial class WorkbenchView : Control
             actions.AddChild(Ui.Button("Aufheben", () =>
             {
                 var r = _game.PickUp(s);
-                Do(r, $"{s.Name} ist in deinen Armen. Ab ins Regal.");
+                Do(r, s.IsClosed && s.IsComplete ? $"{s.Name} ist in deinen Armen. Ab ins Regal." : $"{s.Name} ist in deinen Armen, halb offen. Nichts verlieren!");
                 if (r.Ok) _arms("grab");
-            }, s.IsClosed && s.IsComplete, "action/pick_up"));
+            }, true, "action/pick_up"));
         _steps.AddChild(actions);
         if (_game.LeftoverScrews > 0) _steps.AddChild(Ui.Label($"Übrige Schrauben: {_game.LeftoverScrews}. Das ist normal. Glaube ich.", Ui.Muted));
     }

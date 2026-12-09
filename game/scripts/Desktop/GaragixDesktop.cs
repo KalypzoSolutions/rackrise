@@ -781,6 +781,7 @@ public partial class GaragixDesktop : Control
         content.AddChild(Ui.Label("(Sicherheit ist uns wichtig. Irgendwann.)", Ui.Muted));
         content.AddChild(Ui.Button("Anmelden", Login));
         password.TextSubmitted += _ => Login();
+        _loginScreen.VisibilityChanged += () => { if (_loginScreen.Visible) password.CallDeferred(Control.MethodName.GrabFocus); };
         _loginScreen.AddChild(panel);
         AddChild(_loginScreen);
     }
@@ -829,7 +830,7 @@ public partial class GaragixDesktop : Control
         _bootText.Text = "Piep! Garagix startet …";
         _bootLeft = BootSeconds;
         _skipBoot.Text = "Überspringen";
-        _skipBoot.Visible = _state.BootSeen;
+        _skipBoot.Visible = true; // UX-Update: Warten ist kein Spielinhalt
         ReplaceSkipAction(() => _bootLeft = 0);
     }
 
@@ -948,6 +949,14 @@ public partial class GaragixDesktop : Control
                 return;
             }
             if (key.Pressed) _metaAlone = false;
+            // F1–F4 (UX-Update, frei belegbar): Arbeits-Apps ohne Suchen öffnen
+            if (_loginScreen.Visible || _bootScreen.Visible) { }
+            else if (AppHotkey(key) is { } app)
+            {
+                Open(app);
+                GetViewport().SetInputAsHandled();
+                return;
+            }
             if (key.Keycode == Key.Tab && key.AltPressed)
             {
                 if (key.Pressed) CycleAltTab();
@@ -973,6 +982,13 @@ public partial class GaragixDesktop : Control
             if (_startMenu.Visible && !_startMenu.GetRect().HasPoint(mouse) && _menu is null) _startMenu.Visible = false;
         }
     }
+
+    private static string? AppHotkey(InputEventKey key) =>
+        Controls.Pressed(key, "pc_serverliste") ? "serverliste"
+        : Controls.Pressed(key, "pc_konsole") ? "konsole"
+        : Controls.Pressed(key, "pc_briefkasten") ? "briefkasten"
+        : Controls.Pressed(key, "pc_wachhund") ? "wachhund"
+        : null;
 
     private void CycleAltTab()
     {

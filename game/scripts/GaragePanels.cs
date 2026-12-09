@@ -121,6 +121,8 @@ public static class ServerControls
         // Neu verlegen, ohne abzuziehen (Regel 13): takeCable merkt selbst, dass das Kabel schon steckt.
         if (s.PowerPort is not null) cables.AddChild(Ui.Button("Strom neu verlegen", () => takeCable(s, true), icon: "action/cable_clip"));
         if (s.NetworkPort is not null) cables.AddChild(Ui.Button("Netz neu verlegen", () => takeCable(s, false), icon: "action/cable_clip"));
+        if (!s.PowerPlugged || !s.NetworkPlugged)
+            cables.AddChild(Ui.Button("Anschließen (nächster freier Platz)", () => say(game.PlugIn(s), $"{s.Name} hängt an Strom und Netz."), icon: "action/power_plug"));
         box.AddChild(cables);
         var actions = new HFlowContainer();
         if (s.IsPoweredOn)
