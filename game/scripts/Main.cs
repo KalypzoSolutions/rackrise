@@ -8,7 +8,7 @@ namespace RackRise.Client;
 
 /// <summary>
 /// Die Garage mit den 3D-Modellen aus docs/MODELLE.md (Greybox, falls Modelle fehlen). Die Szene wird komplett per Code aufgebaut (siehe CLAUDE.md).
-/// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|regal|sicherung|kaffee|schlafen|laptop|pause|einstellungen] [--app=surfbrett|wachhund|…]
+/// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|regal|sicherung|kaffee|schlafen|laptop|pause|einstellungen] [--app=surfbrett|wachhund|dateien|startmenue|…]
 /// [--url=bitbasar.gx] [--look=werkbank|regal|tor|nah] [--licht=aus] [--tor=auf] [--uhr=21] [--demo] [--demo-bau] [--demo-wachhund] [--demo-hitze] [--demo-schlaf] [--demo-einkauf].
 /// Mit --screenshot wird kein Spielstand gelesen oder geschrieben.
 /// </summary>
@@ -49,9 +49,10 @@ public partial class Main : Node3D
     private object? _shownCarried;
     private readonly Dictionary<GarageDevice, (Node3D Node, string Where)> _devices = [];
 
-    // Admin-PC: Desktop lebt in einem SubViewport; stehend als Textur auf dem Monitor, sitzend im Vollbild (D-013).
+    // Admin-PC: stehend lebt der Desktop in einem SubViewport (Textur auf dem Monitor), sitzend direkt im Spielfenster
+    // in voller Auflösung (D-013, Regel 7). _desktopHost skaliert ihn: 1080p × UI-Skalierung.
     private SubViewport _desktopViewport = null!;
-    private SubViewportContainer _desktopContainer = null!;
+    private Control _desktopHost = null!;
     private CanvasLayer _desktopLayer = null!;
     private GaragixDesktop _desktop = null!;
     private MeshInstance3D? _screen;
@@ -489,21 +490,21 @@ public partial class Main : Node3D
     {
         _desktopViewport = new SubViewport
         {
-            Size = new Vector2I(1280, 720),
+            Size = new Vector2I(1920, 1080),
             RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
             GuiEmbedSubwindows = true,
             HandleInputLocally = true,
         };
-        _desktopContainer = new SubViewportContainer { Stretch = true, Visible = false };
-        _desktopContainer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        _desktopContainer.AddChild(_desktopViewport);
+        AddChild(_desktopViewport);
+        _desktopHost = new Control { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
         _desktopLayer = new CanvasLayer { Layer = 4 };
-        _desktopLayer.AddChild(_desktopContainer);
+        _desktopLayer.AddChild(_desktopHost);
         AddChild(_desktopLayer);
+        GetViewport().SizeChanged += FitDesktopHost;
 
         _desktop = new GaragixDesktop(_game, StandUp, OpenPauseMenu);
+        _desktop.ScaleChanged += FitDesktopHost;
         _desktopViewport.AddChild(_desktop);
-        Callable.From(KeepDesktopRendering).CallDeferred();
 
         if (_screen is not null)
         {
@@ -521,10 +522,20 @@ public partial class Main : Node3D
     }
 
     /// <summary>
-    /// Ein unsichtbarer SubViewportContainer schaltet seinen Viewport ab. Der Desktop soll aber weiter auf dem Monitor
-    /// zu sehen sein, also danach wieder einschalten.
+    /// Sitzend: Desktop pixelgenau im Spielfenster. Das Spiel-UI skaliert mit canvas_items; der Host rechnet das heraus,
+    /// sodass 1 Desktop-Einheit = (Fensterhöhe / 1080) × UI-Skalierung Pixel (Regel 7, 100/125/150 %).
     /// </summary>
-    private void KeepDesktopRendering() => _desktopViewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
+    private void FitDesktopHost()
+    {
+        if (_desktopHost is null) return;
+        var logical = GetViewport().GetVisibleRect().Size;
+        var pixels = (Vector2)GetWindow().Size;
+        if (logical.X <= 0 || pixels.Y <= 0) return;
+        var unit = pixels.Y / 1080f * _desktop.UiScale; // Pixel je Desktop-Einheit
+        var canvas = pixels.X / logical.X;                // Pixel je Einheit des Spiel-UIs
+        _desktopHost.Scale = Vector2.One * (unit / canvas);
+        _desktopHost.Size = pixels / unit;
+    }
 
     private void SitDown()
     {
@@ -544,9 +555,11 @@ public partial class Main : Node3D
         GetTree().CreateTimer(0.6).Timeout += () =>
         {
             if (!_seated) return;
-            _desktopContainer.Visible = true;
-            _desktopContainer.Modulate = new Color(1, 1, 1, 0);
-            CreateTween().TweenProperty(_desktopContainer, "modulate:a", 1f, 0.15);
+            _desktop.Reparent(_desktopHost, keepGlobalTransform: false);
+            FitDesktopHost();
+            _desktopHost.Visible = true;
+            _desktopHost.Modulate = new Color(1, 1, 1, 0);
+            CreateTween().TweenProperty(_desktopHost, "modulate:a", 1f, 0.15);
             Input.MouseMode = Input.MouseModeEnum.Visible;
             Input.SetCustomMouseCursor(Cursor, Input.CursorShape.Arrow, new Vector2(2, 2));
             _desktop.SitDown();
@@ -572,8 +585,8 @@ public partial class Main : Node3D
         _seated = false;
         _player.Seated = false;
         _desktop.StandUp();
-        _desktopContainer.Visible = false;
-        KeepDesktopRendering();
+        _desktopHost.Visible = false;
+        _desktop.Reparent(_desktopViewport, keepGlobalTransform: false);
         Input.SetCustomMouseCursor(null);
         _player.RestoreCamera();
         _player.PlayArms("idle_loop");
@@ -1216,7 +1229,9 @@ public partial class Main : Node3D
         if (apps.Count > 0 || url is not null)
             GetTree().CreateTimer(0.8).Timeout += () =>
             {
-                foreach (var app in apps) _desktop.Open(app);
+                foreach (var app in apps)
+                    if (app == "startmenue") _desktop.ShowStartMenu();
+                    else _desktop.Open(app);
                 if (url is not null && (_desktop.Open("surfbrett")?.Content is BrowserApp browser)) browser.Navigate(url);
             };
     }

@@ -164,6 +164,18 @@ public abstract partial class ListApp : VBoxContainer
     }
 
     protected void Report(ActionResult result, string success) => Say(result.Ok ? success : result.Reason!, result.Ok);
+
+    /// <summary>Doppelklick auf eine Server-Karte öffnet eine Konsole mit „ssh &lt;server&gt;“ (Regel 7).</summary>
+    protected static Control SshOnDoubleClick(Control card, string server, GaragixDesktop desktop)
+    {
+        card.MouseFilter = MouseFilterEnum.Stop;
+        card.TooltipText = $"Doppelklick: ssh {server}";
+        card.GuiInput += e =>
+        {
+            if (e is InputEventMouseButton { DoubleClick: true, ButtonIndex: MouseButton.Left }) desktop.OpenConsoleFor(server);
+        };
+        return card;
+    }
 }
 
 /// <summary>Briefkasten: Anfragen annehmen/ablehnen, Aufträge bereitstellen, Mails (docs/features/customers/design.md).</summary>
@@ -253,8 +265,8 @@ public partial class MailApp(Sim.Game game) : ListApp
     };
 }
 
-/// <summary>Serverliste: Klick-Wege für die Konsolen-Aktionen (D-002), dazu Stecker und Ort.</summary>
-public partial class ServerListApp(Sim.Game game) : ListApp
+/// <summary>Serverliste: Klick-Wege für die Konsolen-Aktionen (D-002), dazu Stecker und Ort. Doppelklick: Konsole mit ssh (Regel 7).</summary>
+public partial class ServerListApp(Sim.Game game, GaragixDesktop desktop) : ListApp
 {
     protected override string Signature =>
         string.Join("|", game.Servers.Select(s => $"{s.Name}{s.IsPoweredOn}{s.IsBooting}{s.OsInstalled}{s.Job?.Progress:0.00}{s.IsDegraded}{s.HasBrokenPart}{s.Location}{s.PowerConnected}{s.NetworkConnected}{Sim.Game.IsMonitored(s)}"));
@@ -300,16 +312,16 @@ public partial class ServerListApp(Sim.Game game) : ListApp
             if (s.IsUp && s.IsDegraded && unsynced.d is not null)
                 row.AddChild(Ui.Button("RAID reparieren", () => Click(s, $"mdadm --add /dev/md0 /dev/sd{(char)('a' + unsynced.i)}"), s.Job is null));
             box.AddChild(row);
-            List.AddChild(Ui.Card(Ui.Paper, box));
+            List.AddChild(SshOnDoubleClick(Ui.Card(Ui.Paper, box), s.Name, desktop));
         }
-        List.AddChild(Ui.Label("Knöpfe tippen den Befehl für dich, brauchen aber doppelt so lange. Selbst tippen ist schneller!", Ui.Muted));
+        List.AddChild(Ui.Label("Knöpfe tippen den Befehl für dich, brauchen aber doppelt so lange. Selbst tippen ist schneller! Doppelklick auf einen Server öffnet eine Konsole mit ssh.", Ui.Muted));
     }
 
     private void Click(Server server, string command) => Say(game.Terminal.ExecuteViaClick(server, command), true);
 }
 
 /// <summary>Wachhund: Raum, Verlauf über 24 Std., Kacheln je Server, Alarme (docs/features/monitoring/design.md).</summary>
-public partial class WatchdogApp(Sim.Game game) : ListApp
+public partial class WatchdogApp(Sim.Game game, GaragixDesktop desktop) : ListApp
 {
     protected override double RefreshSeconds => 1;
 
@@ -373,7 +385,7 @@ public partial class WatchdogApp(Sim.Game game) : ListApp
             box.AddChild(Ui.Label("Exporter läuft nicht.\nTipp: systemctl start node-exporter", Ui.Muted, wrap: false));
         else
             box.AddChild(Ui.Label(status == "DOWN" ? "Keine Antwort. Ist er aus oder kaputt?" : "Startet gerade …", Ui.Muted, wrap: false));
-        return Ui.Card(Ui.Paper, box);
+        return SshOnDoubleClick(Ui.Card(Ui.Paper, box), s.Name, desktop);
     }
 }
 
@@ -480,32 +492,143 @@ public partial class ChatApp(Sim.Game game) : VBoxContainer, IFocusable
     }
 }
 
-/// <summary>Einstellungen: Hintergrund, Firmenname, Kalle stumm, Wecker.</summary>
-public partial class SettingsApp(Sim.Game game, GaragixDesktop desktop) : VBoxContainer
+/// <summary>
+/// Einstellungen wie gewohnt: links die Bereiche, rechts die Seite. Anzeige (UI-Skalierung, Vollbild), Personalisierung
+/// (Hintergrund), Ton, Garage (Firmenname, Kalle, Wecker), Info.
+/// </summary>
+public partial class SettingsApp(Sim.Game game, GaragixDesktop desktop) : HBoxContainer
 {
+    private static readonly (string Id, string Name, string Icon)[] Pages =
+    [
+        ("anzeige", "Anzeige", "settings/display"),
+        ("personalisierung", "Personalisierung", "settings/graphics"),
+        ("ton", "Ton", "settings/audio"),
+        ("garage", "Garage", "hud/reputation"),
+        ("info", "Info", "os/logo"),
+    ];
+
+    private VBoxContainer _page = null!;
+    private readonly Dictionary<string, Button> _navButtons = [];
+
     public override void _Ready()
     {
-        AddThemeConstantOverride("separation", 10);
-        AddChild(Ui.Title("Einstellungen", 20));
-        AddChild(Ui.Label("Hintergrundbild", Ui.Muted));
-        var wall = new OptionButton();
-        foreach (var name in GaragixDesktop.Wallpapers) wall.AddItem(name);
-        wall.Selected = desktop.WallpaperIndex;
-        wall.ItemSelected += i => desktop.WallpaperIndex = (int)i;
-        AddChild(wall);
+        AddThemeConstantOverride("separation", 14);
+        var nav = new VBoxContainer { CustomMinimumSize = new Vector2(220, 0) };
+        nav.AddThemeConstantOverride("separation", 4);
+        foreach (var (id, name, icon) in Pages)
+        {
+            var pageId = id;
+            var b = new Button { Text = name, Icon = Ui.Icon(icon, 24), Alignment = HorizontalAlignment.Left, ToggleMode = true, FocusMode = FocusModeEnum.None };
+            b.AddThemeStyleboxOverride("normal", Ui.Box(Colors.Transparent, border: 0, radius: 8, shadow: 0, pad: 10));
+            b.AddThemeStyleboxOverride("hover", Ui.Box(new Color(Ui.Yellow, 0.5f), border: 0, radius: 8, shadow: 0, pad: 10));
+            b.AddThemeStyleboxOverride("pressed", Ui.Box(Ui.Yellow, border: 2, radius: 8, shadow: 0, pad: 10));
+            b.AddThemeStyleboxOverride("hover_pressed", Ui.Box(Ui.Yellow, border: 2, radius: 8, shadow: 0, pad: 10));
+            b.AddThemeColorOverride("font_pressed_color", Ui.Ink);
+            b.AddThemeColorOverride("font_hover_pressed_color", Ui.Ink);
+            b.Pressed += () => ShowPage(pageId);
+            _navButtons[id] = b;
+            nav.AddChild(b);
+        }
+        AddChild(nav);
+        _page = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _page.AddThemeConstantOverride("separation", 12);
+        AddChild(Ui.Scroll(_page));
+        ShowPage("anzeige");
+    }
 
-        AddChild(Ui.Label("Firmenname (für deine Homepage im Surfbrett)", Ui.Muted));
-        var company = new LineEdit { Text = game.CompanyName };
-        company.TextSubmitted += t => { if (t.Trim().Length > 0) game.CompanyName = t.Trim(); };
-        company.FocusExited += () => { if (company.Text.Trim().Length > 0) game.CompanyName = company.Text.Trim(); };
-        AddChild(company);
-
-        var mute = new CheckBox { Text = $"{Sim.Game.BuddyName} stummschalten (er ist nicht beleidigt. Doch.)", ButtonPressed = game.BuddyMuted };
-        mute.Toggled += on => game.BuddyMuted = on;
-        AddChild(mute);
-        var wake = new CheckBox { Text = "Bei kritischem Alarm aus dem Schlaf wecken", ButtonPressed = game.WakeOnCriticalAlert };
-        wake.Toggled += on => game.WakeOnCriticalAlert = on;
-        AddChild(wake);
-        AddChild(Ui.Label($"Bildschirme: {DisplayServer.GetScreenCount()} · Fenster mit dem Herauslösen-Knopf in der Titelleiste herauslösen, um sie auf einen anderen Bildschirm zu ziehen.", Ui.Muted));
+    public void ShowPage(string id)
+    {
+        if (_page is null) return;
+        foreach (var (key, b) in _navButtons) b.SetPressedNoSignal(key == id);
+        Ui.Clear(_page);
+        var (_, name, _) = Pages.FirstOrDefault(p => p.Id == id, Pages[0]);
+        _page.AddChild(Ui.Title(name, 26));
+        switch (id)
+        {
+            case "personalisierung":
+                _page.AddChild(Ui.Label("Hintergrundbild", Ui.Muted));
+                var row = new HFlowContainer();
+                row.AddThemeConstantOverride("h_separation", 12);
+                for (var i = 0; i < GaragixDesktop.Wallpapers.Length; i++)
+                {
+                    var index = i;
+                    var pick = new VBoxContainer();
+                    var preview = new Wallpaper { Index = i, CustomMinimumSize = new Vector2(176, 99) };
+                    var frame = new PanelContainer { MouseFilter = MouseFilterEnum.Stop, MouseDefaultCursorShape = CursorShape.PointingHand };
+                    frame.AddThemeStyleboxOverride("panel", Ui.Box(Colors.Transparent, border: desktop.WallpaperIndex == i ? 5 : 2,
+                        radius: 6, borderColor: desktop.WallpaperIndex == i ? Ui.Orange : Ui.Ink, shadow: 0, pad: 0));
+                    frame.AddChild(preview);
+                    frame.GuiInput += e =>
+                    {
+                        if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) return;
+                        desktop.WallpaperIndex = index;
+                        ShowPage("personalisierung");
+                    };
+                    pick.AddChild(frame);
+                    pick.AddChild(Ui.Label(GaragixDesktop.Wallpapers[i], wrap: false));
+                    row.AddChild(pick);
+                }
+                _page.AddChild(row);
+                break;
+            case "ton":
+                var volume = new HSlider { MinValue = 0, MaxValue = 100, Step = 5, Value = GraphicsSettings.Volume, CustomMinimumSize = new Vector2(300, 24) };
+                var shown = Ui.Label(GraphicsSettings.Volume == 0 ? "stumm" : $"{GraphicsSettings.Volume} %", wrap: false);
+                volume.ValueChanged += v =>
+                {
+                    GraphicsSettings.Volume = (int)v;
+                    GraphicsSettings.ApplyVolume();
+                    GraphicsSettings.Save();
+                    shown.Text = v == 0 ? "stumm" : $"{v:0} %";
+                };
+                var line = new HBoxContainer();
+                line.AddChild(Ui.Label("Lautstärke", wrap: false));
+                line.AddChild(volume);
+                line.AddChild(shown);
+                _page.AddChild(line);
+                _page.AddChild(Ui.Label("Gilt für das ganze Spiel (wie im Pausemenü).", Ui.Muted));
+                break;
+            case "garage":
+                _page.AddChild(Ui.Label("Firmenname (für deine Homepage im Surfbrett)", Ui.Muted));
+                var company = new LineEdit { Text = game.CompanyName };
+                company.TextSubmitted += t => { if (t.Trim().Length > 0) game.CompanyName = t.Trim(); };
+                company.FocusExited += () => { if (company.Text.Trim().Length > 0) game.CompanyName = company.Text.Trim(); };
+                _page.AddChild(company);
+                var mute = new CheckBox { Text = $"{Sim.Game.BuddyName} stummschalten (er ist nicht beleidigt. Doch.)", ButtonPressed = game.BuddyMuted };
+                mute.Toggled += on => game.BuddyMuted = on;
+                _page.AddChild(mute);
+                var wake = new CheckBox { Text = "Bei kritischem Alarm aus dem Schlaf wecken", ButtonPressed = game.WakeOnCriticalAlert };
+                wake.Toggled += on => game.WakeOnCriticalAlert = on;
+                _page.AddChild(wake);
+                break;
+            case "info":
+                _page.AddChild(Ui.IconLabel("os/logo", "Garagix 1.0 „Schraubenzieher“", null, 48));
+                _page.AddChild(Ui.Label("Rechner: Admin-PC (Baujahr: ja) · Prozessor: einer · Arbeitsspeicher: reicht für zwölf Tabs\n" +
+                                        "Benutzer: admin · Lizenz: „hab ich vom Kumpel“", Ui.Muted));
+                _page.AddChild(Ui.Label($"Bildschirme: {DisplayServer.GetScreenCount()} · Mit dem Knopf „Herauslösen“ in der Titelleiste " +
+                                        "wird ein Fenster zu einem echten Fenster, das du auf einen anderen Bildschirm ziehen kannst.", Ui.Muted));
+                break;
+            default:
+                _page.AddChild(Ui.Label("UI-Skalierung (Größe von Text, Symbolen und Fenstern)", Ui.Muted));
+                var scales = new HBoxContainer();
+                foreach (var percent in GaragixDesktop.UiScales)
+                {
+                    var p = percent;
+                    var b = Ui.Button($"{p} %", () => { desktop.UiScalePercent = p; ShowPage("anzeige"); }, icon: "settings/ui_scale");
+                    b.ToggleMode = true;
+                    b.SetPressedNoSignal(desktop.UiScalePercent == p);
+                    scales.AddChild(b);
+                }
+                _page.AddChild(scales);
+                _page.AddChild(Ui.Label("100 % passt bei Full HD, bei großen oder sehr hohen Auflösungen lieber 125 % oder 150 %.", Ui.Muted));
+                var full = new CheckBox { Text = "Vollbild", ButtonPressed = GraphicsSettings.Fullscreen };
+                full.Toggled += on =>
+                {
+                    GraphicsSettings.Fullscreen = on;
+                    GraphicsSettings.Apply(GetViewport());
+                    GraphicsSettings.Save();
+                };
+                _page.AddChild(full);
+                break;
+        }
     }
 }

@@ -34,6 +34,14 @@ Am Admin-PC öffnet sich „Garagix Desktop“: ein eigener, hübscher Desktop i
    - **Weniger Klicks:** Benachrichtigungen haben Aktions-Knöpfe („Annehmen“, „Zum Server“, „Ansehen“); Doppelklick auf einen Server in Serverliste oder Wachhund öffnet direkt eine Konsole mit `ssh` darauf.
    - **Taskleiste:** größere Symbole mit Vorschau beim Darüberfahren, Infobereich mit Geld, Energie und Spieluhr.
    - Was am jetzigen Desktop konkret stört, wird im nächsten eigenen Durchspielen gesammelt und hier ergänzt (Open questions).
+8. **Wie ein gewohnter PC** (D-027). Bedienung und Aufbau wie bei Windows, Aussehen im eigenen Comic-Stil:
+   - **Taskleiste unten:** Startknopf (Logo), Suchfeld (öffnet das Startmenü), je App ein Symbol: angeheftet (Dateien, Surfbrett, Konsole, Briefkasten, Wachhund) oder offen. Strich darunter = läuft, langer gelber Strich = aktives Fenster. Klick öffnet, holt nach vorn oder minimiert; mehrere Fenster einer App reihum. Rechtsklick: Fensterliste, „Neues Fenster“, „Fenster schließen“. Rechts Geld, Watt, Netz, Lautstärke (Klick: Regler), Uhr mit Tag (Klick: Kalender), ganz rechts der Streifen „Desktop anzeigen“.
+   - **Startmenü:** Suchfeld oben (Apps, Webseiten, Server; Enter startet den ersten Treffer, sonst Findefix), darunter alle Apps als Kacheln, unten Benutzer „admin“, „Aufstehen“ und Ein/Aus-Menü (Spiel, Aufstehen, Herunterfahren). Die Super-Taste öffnet es beim Loslassen.
+   - **Desktop:** Symbole spaltenweise im Raster (Papierkorb, Dateien, Übersicht · Konsole, Serverliste, Wachhund · Briefkasten, Quassel · Surfbrett, Einkaufen). Klick wählt aus, Doppelklick oder Enter öffnet. Rechtsklick ins Leere: Aktualisieren, Anzeigeeinstellungen, Hintergrund ändern, Übersicht, Konsole.
+   - **Fenster:** Titelleiste mit Symbol und Name, Knöpfe Herauslösen, Minimieren, Maximieren/Verkleinern, Schließen (rot beim Darüberfahren). Aktives Fenster kräftiger, inaktive blass. Größe an allen Kanten und Ecken; an den Rand ziehen dockt halb, in die Ecke ein Viertel, nach oben maximiert, mit Vorschau. Aus dem Andocken herausziehen holt die alte Größe zurück. Rechtsklick auf die Titelleiste: Fenstermenü.
+   - **Neue Apps:** Dateien (Ordner des Admin-PCs wie ein Datei-Explorer: Schnellzugriff, Adresszeile, Zurück/Nach oben, große Symbole), Editor (Textdateien öffnen, eigene in „Dokumente“ speichern, andere schreibgeschützt; Strg+S), Rechner (wie ein Taschenrechner, auch per Tastatur), Task-Manager (Prozesse = offene Fenster, „Task beenden“; Reiter Server mit CPU, Temperatur, Strom, Doppelklick = ssh).
+   - **Dateien des Admin-PCs** sind dieselben in Konsole (`ls`, `cat`) und App „Dateien“: `todo.txt`, `kaffee.txt`, `Dokumente/` (eigene Dokumente, im Spielstand), `Dokumente/Abrechnungen/` (letzte Wochenabrechnung), `Downloads/` (Lieferscheine zugestellter Pakete).
+   - Tastenkürzel, die das echte Betriebssystem abfängt (Super+D, Super+E, Alt+F4, Super+Pfeile), nutzt das Spiel bewusst nicht.
 
 ## Numbers
 | Name | Value | Unit | What to watch in playtests |
@@ -44,6 +52,10 @@ Am Admin-PC öffnet sich „Garagix Desktop“: ein eigener, hübscher Desktop i
 | Hochfahren | 5 [ASSUMPTION] | s | Ab dem 2. Mal überspringbar |
 | Esc halten zum Aufstehen | 0,5 | s | Wird es versehentlich ausgelöst? |
 | Laptop „Klappkiste“ (Blechbude) | 150 [ASSUMPTION] | € | Lohnt er sich? |
+| UI-Skalierung | 100 / 125 / 150, Standard 100 [ASSUMPTION] | % von 1080p | Bei 1440p und 4K lesbar? |
+| Taskleiste | 52 [ASSUMPTION] | px bei 100 % | |
+| Max. offene Editoren | 4 [ASSUMPTION] | Fenster | |
+| Eigene Dokumente | 50 Stück, je 20 000 Zeichen [ASSUMPTION] | | |
 
 ## Edge cases
 - Spieler zieht ein herausgelöstes Fenster und lädt einen anderen Spielstand: Fenster bleiben, Inhalt wechselt.
@@ -58,3 +70,4 @@ Am Admin-PC öffnet sich „Garagix Desktop“: ein eigener, hübscher Desktop i
 - 2026-12-09: Vollbild wie ein echter PC (Regel 0, D-013); Browser statt einzelner Apps für Markt, Bank, Jobbörse (D-014).
 - 2026-12-09: gebaut (Simulation mit Tests, Godot-Client); Playtest offen.
 - 2026-12-09: Überarbeitung entworfen (Regel 7, D-021): volle Auflösung, Übersicht, aufgeräumtes Layout, weniger Klicks.
+- 2026-12-09: Regel 7 umgesetzt (Phase 17) und Regel 8 ergänzt (D-027): Bedienung wie ein gewohnter Windows-PC, Apps Dateien, Editor, Rechner, Task-Manager; Spielstand Version 9 (eigene Dokumente).

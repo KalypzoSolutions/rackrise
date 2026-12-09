@@ -140,7 +140,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         {
             body.AddChild(Ui.Label("Beliebte Seiten", Ui.Muted));
             var flow = new HFlowContainer();
-            foreach (var (address, name) in Sites()) flow.AddChild(Link(name, address));
+            foreach (var (address, name) in Sites(game)) flow.AddChild(Link(name, address));
             body.AddChild(flow);
             body.AddChild(Ui.Label("Findefix findet alles. Außer deine Motivation.", Ui.Muted));
             return body.GetParent().GetParent<Control>();
@@ -148,7 +148,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
 
         var q = query.ToLowerInvariant();
         var hits = 0;
-        foreach (var (address, name) in Sites().Where(s => s.Name.ToLowerInvariant().Contains(q) || s.Address.Contains(q)))
+        foreach (var (address, name) in Sites(game).Where(s => s.Name.ToLowerInvariant().Contains(q) || s.Address.Contains(q)))
         {
             body.AddChild(Link($"{name} · {address}", address));
             hits++;
@@ -168,7 +168,8 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         return body.GetParent().GetParent<Control>();
     }
 
-    private IEnumerable<(string Address, string Name)> Sites()
+    /// <summary>Alle Webseiten (auch für die Suche im Startmenü).</summary>
+    public static IEnumerable<(string Address, string Name)> Sites(Sim.Game game)
     {
         yield return ("bitbasar.gx", "Bitbasar – Kleinanzeigen");
         yield return ("blechbude.gx", "Blechbude – Neuware & Werkzeug");

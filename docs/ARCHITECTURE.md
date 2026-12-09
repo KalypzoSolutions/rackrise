@@ -38,7 +38,7 @@ Zeitaufwendige Aktionen (OS, Pakete) sind `ServerJob`s mit Art und Argument stat
 | `Hud.cs`, `Ui.cs`, `PauseMenu.cs` | schlankes HUD, gemeinsames Comic-Theme (D-017), Pause |
 | `WorkbenchView.cs` | Werkbank-Nahansicht (D-004, Zusammenbau Regeln 9–11) |
 | `GaragePanels.cs` | Regal von hinten, Sicherungskasten, Kaffeemaschine, Schlafplatz und Zeitraffer, Laptop |
-| `Desktop/*.cs` | Garagix Desktop, Fenster, Apps, Browser „Surfbrett“ mit allen Seiten |
+| `Desktop/*.cs` | Garagix Desktop, Fenster, Apps (auch Dateien, Editor, Rechner, Task-Manager), Browser „Surfbrett“ mit allen Seiten |
 | `Sfx.cs` | per Code erzeugte Töne (Klack, Piepen, Lüfter, Netzteil-Fiepen) |
 
 ## Kommandozeile (für Screenshots und Tests)
