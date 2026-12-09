@@ -13,7 +13,7 @@ Diese Liste sammelt alle Icons und Menüs, die das Spiel für die Phasen 1–20 
 | Stil | Comic wie die Modelle (D-008): dicke dunkle Umrisslinie (4 px bei 64 px, Farbe `Ui.Ink`), flache Füllung aus der Theme-Palette (`Ui.Yellow`, `Ui.Blue`, `Ui.Orange` …), leicht schief und rund, keine Verläufe, keine Schrift im Icon |
 | Zustände | Icons sind einfarbig gefüllt; Hover, gedrückt, deaktiviert und Alarm färbt das Spiel per `Modulate` bzw. Theme, nicht per eigener Datei |
 | Marken | Nur fiktive Logos (D-003); keine echten Betriebssystem-, Browser- oder Firmenlogos, auch nicht angelehnt |
-| Einbau | Ein Ort im Code lädt alle Icons (z. B. `Icons.cs` neben `Models.cs`); fehlt eine Datei, fällt er auf das heutige Zeichen zurück |
+| Einbau | `Ui.Icon(name, größe)` in `game/scripts/Ui.cs` liest das SVG zur Laufzeit und rastert es doppelt so groß wie angezeigt (scharf bei jeder UI-Skalierung); dazu `Ui.IconRect`, `Ui.IconLabel` und `Ui.Button(…, icon:)`. Der Icon-Ordner hat eine `.gdignore`, Godot legt also keine `.import`-Dateien an. Fehlt eine Datei, zeigt der Knopf nur Text und Godot warnt. Beim ersten Export `assets/ui/icons/*` als Include-Filter eintragen. |
 
 ## 2. Icon-Liste
 
@@ -178,4 +178,6 @@ Bestand und Bedarf. **Neu** = gibt es noch nicht; **Umbau** = gibt es, braucht I
 
 ## 4. Herstellung `[ANNAHME]`
 - Icons werden per Skript erzeugt (`tools/icons/`, z. B. Python, das SVG-Pfade schreibt), wie die Modelle über `tools/blender/`. Damit bleibt der Stil einheitlich und Änderungen an Linienstärke oder Palette gehen für alle Icons auf einmal.
+- Stand 2026-12-09: `python tools/icons/make_icons.py` erzeugt alle 156 Icons aus Abschnitt 2 nach `game/assets/ui/icons/` und bricht ab, wenn eins aus der Liste fehlt. Übersicht: `docs/ui-icon-preview/index.html`. Im Spiel eingebaut in HUD, Garage-Dialogen, Werkbank, Desktop, Apps, Browser und Benachrichtigungen; noch ungenutzt sind die Icons für spätere Phasen (Kreismenü, Maussymbole, Warenkorb, Übersicht, Einstellungen).
+- Hersteller-Seitenlogos werden nicht neu gezeichnet: das Skript übernimmt die Logos aus `tools/logos/make_logos.py` (`docs/features/hardware-catalog/logos/`) verkleinert übernehmen.
 - Das Skript erzeugt zusätzlich eine Vorschau-Seite (alle Icons in 16/32/64 px auf hellem und dunklem Grund) zum Prüfen; die Vorschau liegt nicht im Repo.

@@ -44,16 +44,16 @@ public partial class BrowserApp(Sim.Game game) : VBoxContainer, IFocusable
         AddChild(_tabBar);
 
         var toolbar = new HBoxContainer();
-        toolbar.AddChild(Small("◀", "Zurück (Alt+←)", GoBack));
-        toolbar.AddChild(Small("▶", "Vor (Alt+→)", GoForward));
-        toolbar.AddChild(Small("⟳", "Neu laden (F5)", Reload));
-        toolbar.AddChild(Small("⌂", "Startseite", () => Navigate("findefix.gx")));
+        toolbar.AddChild(Small("web/back", "Zurück (Alt+←)", GoBack));
+        toolbar.AddChild(Small("web/forward", "Vor (Alt+→)", GoForward));
+        toolbar.AddChild(Small("web/reload", "Neu laden (F5)", Reload));
+        toolbar.AddChild(Small("web/home", "Startseite", () => Navigate("findefix.gx")));
         _address = new LineEdit { SizeFlagsHorizontal = SizeFlags.ExpandFill, PlaceholderText = "Adresse oder Suche …", SelectAllOnFocus = true };
         _address.TextSubmitted += t => Navigate(t);
         toolbar.AddChild(_address);
-        _star = Small("☆", "Lesezeichen", ToggleBookmark);
+        _star = Small("web/bookmark", "Lesezeichen", ToggleBookmark);
         toolbar.AddChild(_star);
-        toolbar.AddChild(Small("≡", "Verlauf", () => Navigate("surfbrett://verlauf")));
+        toolbar.AddChild(Small("web/menu", "Verlauf", () => Navigate("surfbrett://verlauf")));
         AddChild(toolbar);
 
         _bookmarkBar = new HBoxContainer();
@@ -80,9 +80,10 @@ public partial class BrowserApp(Sim.Game game) : VBoxContainer, IFocusable
         NewTab("findefix.gx");
     }
 
-    private static Button Small(string text, string tip, Action action)
+    private static Button Small(string icon, string tip, Action action)
     {
-        var b = Ui.Button(text, action);
+        var b = Ui.Button("", action, icon: icon);
+        b.IconAlignment = HorizontalAlignment.Center;
         b.TooltipText = tip;
         b.FocusMode = FocusModeEnum.None;
         b.CustomMinimumSize = new Vector2(36, 0);
@@ -131,13 +132,13 @@ public partial class BrowserApp(Sim.Game game) : VBoxContainer, IFocusable
         for (var i = 0; i < _tabs.Count; i++)
         {
             var index = i;
-            var b = new Button { Text = _tabs[i].Title, ClipText = true, CustomMinimumSize = new Vector2(120, 0), FocusMode = FocusModeEnum.None, ToggleMode = true, ButtonPressed = i == _current };
+            var b = new Button { Text = _tabs[i].Title, Icon = SiteIcon(_tabs[i].Address), ClipText = true, CustomMinimumSize = new Vector2(150, 0), FocusMode = FocusModeEnum.None, ToggleMode = true, ButtonPressed = i == _current };
             b.Pressed += () => SwitchTab(index);
             b.GuiInput += e => { if (e is InputEventMouseButton { ButtonIndex: MouseButton.Middle, Pressed: true }) CloseTab(index); };
             _tabBar.AddChild(b);
-            _tabBar.AddChild(Small("×", "Tab schließen (Strg+W)", () => CloseTab(index)));
+            _tabBar.AddChild(Small("web/tab_close", "Tab schließen (Strg+W)", () => CloseTab(index)));
         }
-        if (_tabs.Count < MaxTabs) _tabBar.AddChild(Small("+", "Neuer Tab (Strg+T)", () => NewTab("findefix.gx")));
+        if (_tabs.Count < MaxTabs) _tabBar.AddChild(Small("web/tab_new", "Neuer Tab (Strg+T)", () => NewTab("findefix.gx")));
     }
 
     // ---------- Navigation ----------
@@ -211,21 +212,29 @@ public partial class BrowserApp(Sim.Game game) : VBoxContainer, IFocusable
 
     private static string SiteOf(string address) => address.Split('/')[0];
 
+    /// <summary>Seiten-Logo (site/&lt;name&gt;) für „bitbasar.gx/…“; null für Seiten ohne Logo (Verlauf, 404 …).</summary>
+    private static Texture2D? SiteIcon(string address)
+    {
+        var name = "site/" + SiteOf(address).Replace(".gx", "");
+        return Godot.FileAccess.FileExists($"res://assets/ui/icons/{name}.svg") ? Ui.Icon(name, 18) : null;
+    }
+
     private void RefreshBookmarks(bool force = false)
     {
         var signature = string.Join(",", game.Bookmarks);
         if (!force && signature == _shownBookmarks) return;
         _shownBookmarks = signature;
         Ui.Clear(_bookmarkBar);
-        _bookmarkBar.AddChild(Ui.Label("★", Ui.Orange, wrap: false));
+        _bookmarkBar.AddChild(Ui.IconRect("web/bookmark_set", 20));
         foreach (var b in game.Bookmarks)
         {
             var address = b;
+            if (SiteIcon(address) is { } favicon) _bookmarkBar.AddChild(new TextureRect { Texture = favicon, CustomMinimumSize = new Vector2(18, 18), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered });
             var link = new LinkButton { Text = address, Underline = LinkButton.UnderlineMode.OnHover };
             link.Pressed += () => Navigate(address);
             _bookmarkBar.AddChild(link);
         }
-        _star.Text = game.Bookmarks.Contains(SiteOf(Current.Address)) ? "★" : "☆";
+        _star.Icon = Ui.Icon(game.Bookmarks.Contains(SiteOf(Current.Address)) ? "web/bookmark_set" : "web/bookmark");
     }
 
     // ---------- Darstellung ----------

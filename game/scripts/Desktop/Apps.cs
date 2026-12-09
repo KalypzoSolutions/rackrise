@@ -278,7 +278,12 @@ public partial class ServerListApp(Sim.Game game) : ListApp
             };
             var box = new VBoxContainer();
             box.AddChild(Ui.Label($"{s.Name} ({game.AddressOf(s)}) · {where} · {state}", s.IsUp ? Ui.Green : s.IsPoweredOn ? Ui.Warn : Ui.Muted));
-            box.AddChild(Ui.Label($"Strom {(s.PowerConnected ? "✔" : "✘")} · Netz {(s.NetworkConnected ? "✔" : "✘")} · {s.LoadWatts} W · CPU {game.CpuCelsius(s):0} °C · Uptime {s.UptimeDays:0.0} Tage", Ui.Muted));
+            var cables = new HBoxContainer();
+            cables.AddThemeConstantOverride("separation", 12);
+            cables.AddChild(Ui.IconLabel(s.PowerConnected ? "state/ok" : "state/fail", "Strom", Ui.Muted, 18));
+            cables.AddChild(Ui.IconLabel(s.NetworkConnected ? "state/ok" : "state/fail", "Netz", Ui.Muted, 18));
+            box.AddChild(cables);
+            box.AddChild(Ui.Label($"{s.LoadWatts} W · CPU {game.CpuCelsius(s):0} °C · Uptime {s.UptimeDays:0.0} Tage", Ui.Muted));
             var row = new HFlowContainer();
             row.AddChild(Ui.Button("System installieren", () => Click(s, s.Drives.Count >= 2 ? "install-os --raid1" : "install-os"), s.IsPoweredOn && s.NetworkConnected && !s.OsInstalled && s.Job is null));
             row.AddChild(Ui.Button("Neustart", () => Click(s, "reboot"), s.IsUp));
@@ -455,11 +460,11 @@ public partial class ChatApp(Sim.Game game) : VBoxContainer, IFocusable
             box.AddChild(Ui.Label(m.Text));
             if (m.Command is { } cmd)
             {
-                var b = Ui.Button($"▶ {cmd}", () =>
+                var b = Ui.Button(cmd, () =>
                 {
                     DisplayServer.ClipboardSet(cmd);
                     Sfx.Play("click", -12);
-                });
+                }, icon: "app/console");
                 b.TooltipText = "In die Zwischenablage kopieren (Strg+V in der Konsole)";
                 b.AddThemeFontOverride("font", Ui.Mono);
                 box.AddChild(b);
@@ -501,6 +506,6 @@ public partial class SettingsApp(Sim.Game game, GaragixDesktop desktop) : VBoxCo
         var wake = new CheckBox { Text = "Bei kritischem Alarm aus dem Schlaf wecken", ButtonPressed = game.WakeOnCriticalAlert };
         wake.Toggled += on => game.WakeOnCriticalAlert = on;
         AddChild(wake);
-        AddChild(Ui.Label($"Bildschirme: {DisplayServer.GetScreenCount()} · Fenster mit ⇱ herauslösen, um sie auf einen anderen Bildschirm zu ziehen.", Ui.Muted));
+        AddChild(Ui.Label($"Bildschirme: {DisplayServer.GetScreenCount()} · Fenster mit dem Herauslösen-Knopf in der Titelleiste herauslösen, um sie auf einen anderen Bildschirm zu ziehen.", Ui.Muted));
     }
 }

@@ -18,14 +18,14 @@ public partial class GaragixDesktop : Control
 
     private static readonly (string Id, string Name, string Icon)[] Apps =
     [
-        ("konsole", "Konsole", "▣"),
-        ("surfbrett", "Surfbrett", "◎"),
-        ("briefkasten", "Briefkasten", "✉"),
-        ("wachhund", "Wachhund", "◉"),
-        ("quassel", "Quassel", "✎"),
-        ("serverliste", "Serverliste", "☰"),
-        ("papierkorb", "Papierkorb", "♻"),
-        ("einstellungen", "Einstellungen", "⚙"),
+        ("konsole", "Konsole", "app/console"),
+        ("surfbrett", "Surfbrett", "app/browser"),
+        ("briefkasten", "Briefkasten", "app/mail"),
+        ("wachhund", "Wachhund", "app/watchdog"),
+        ("quassel", "Quassel", "app/chat"),
+        ("serverliste", "Serverliste", "app/server_list"),
+        ("papierkorb", "Papierkorb", "app/trash"),
+        ("einstellungen", "Einstellungen", "app/settings"),
     ];
 
     public static readonly string[] Wallpapers = ["Sonnenbrillen-Server", "Kabelsalat", "Nachtschicht"];
@@ -61,10 +61,10 @@ public partial class GaragixDesktop : Control
         _standUp = standUp;
         _openPause = openPause;
         Theme = Ui.Theme;
-        _game.MailArrived += text => Notify("✉ Briefkasten", text, "briefkasten");
-        _game.AlertRaised += a => Notify("◉ Wachhund", a.Text, "wachhund", a.Critical);
-        _game.BuddyMessage += m => Notify($"✎ {m.From}", m.Text, "quassel");
-        _game.PartDelivered += p => Notify("▤ Lieferung", $"{p.Name} liegt jetzt im Lager.", null);
+        _game.MailArrived += text => Notify("Briefkasten", text, "briefkasten");
+        _game.AlertRaised += a => Notify("Wachhund", a.Text, "wachhund", a.Critical);
+        _game.BuddyMessage += m => Notify(m.From, m.Text, "quassel");
+        _game.PartDelivered += p => Notify("Lieferung", $"{p.Name} liegt jetzt im Lager.", null, icon: "os/delivery");
     }
 
     /// <summary>Sitzt der Spieler gerade am PC?</summary>
@@ -115,7 +115,12 @@ public partial class GaragixDesktop : Control
 
     private Control DesktopIcon(string id, string name, string icon)
     {
-        var button = new Button { Text = $"{icon}\n{name}", CustomMinimumSize = new Vector2(96, 72), FocusMode = FocusModeEnum.None, TooltipText = "Doppelklick öffnet" };
+        var button = new Button
+        {
+            Text = name, Icon = Ui.Icon(icon, 48), IconAlignment = HorizontalAlignment.Center, VerticalIconAlignment = VerticalAlignment.Top,
+            CustomMinimumSize = new Vector2(96, 88), FocusMode = FocusModeEnum.None, TooltipText = "Doppelklick öffnet",
+        };
+        button.AddThemeConstantOverride("icon_max_width", 48);
         button.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
         button.AddThemeStyleboxOverride("hover", Ui.Box(new Color(Ui.Paper, 0.35f), border: 2, radius: 10, shadow: 0, pad: 4));
         button.AddThemeStyleboxOverride("pressed", Ui.Box(new Color(Ui.Yellow, 0.6f), border: 2, radius: 10, shadow: 0, pad: 4));
@@ -139,7 +144,7 @@ public partial class GaragixDesktop : Control
         popup.IdPressed += item =>
         {
             if (item == 0) Open(id);
-            else Notify("♻ Papierkorb", "Der Papierkorb ist schon leer. Wie dein Urlaubskonto.", null);
+            else Notify("Papierkorb", "Der Papierkorb ist schon leer. Wie dein Urlaubskonto.", null);
         };
         AddChild(popup);
         popup.Position = (Vector2I)at;
@@ -157,7 +162,7 @@ public partial class GaragixDesktop : Control
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
         bar.AddChild(row);
-        var start = new Button { Text = "⚙ Garagix", FocusMode = FocusModeEnum.None };
+        var start = new Button { Text = "Garagix", Icon = Ui.Icon("os/logo"), FocusMode = FocusModeEnum.None };
         start.Pressed += ToggleStartMenu;
         row.AddChild(start);
 
@@ -168,8 +173,9 @@ public partial class GaragixDesktop : Control
         _money = new Label { VerticalAlignment = VerticalAlignment.Center };
         _money.AddThemeColorOverride("font_color", Ui.Paper);
         row.AddChild(_money);
-        var tray = new Label { Text = "▮▮▮ ♪", VerticalAlignment = VerticalAlignment.Center, TooltipText = "Netz: verbunden · Lautstärke: ja" };
-        tray.AddThemeColorOverride("font_color", Ui.Paper);
+        var tray = new HBoxContainer { TooltipText = "Netz: verbunden · Lautstärke: ja", MouseFilter = MouseFilterEnum.Stop };
+        tray.AddChild(Ui.IconRect("os/network", 20));
+        tray.AddChild(Ui.IconRect("os/volume", 20));
         row.AddChild(tray);
         _clock = new Label { VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Stop, TooltipText = "Kalender" };
         _clock.AddThemeColorOverride("font_color", Ui.Paper);
@@ -191,12 +197,12 @@ public partial class GaragixDesktop : Control
         foreach (var (id, name, icon) in Apps)
         {
             var appId = id;
-            list.AddChild(Ui.Button($"{icon}  {name}", () => { _startMenu.Visible = false; Open(appId); }));
+            list.AddChild(Ui.Button(name, () => { _startMenu.Visible = false; Open(appId); }, icon: icon));
         }
         list.AddChild(new HSeparator());
-        list.AddChild(Ui.Button("‖  Spiel (Pause, Speichern)", () => { _startMenu.Visible = false; _openPause(); }));
-        list.AddChild(Ui.Button("↩  Aufstehen", () => { _startMenu.Visible = false; _standUp(); }));
-        list.AddChild(Ui.Button("○  Herunterfahren", () => { _startMenu.Visible = false; ShutDown(); }));
+        list.AddChild(Ui.Button("Spiel (Pause, Speichern)", () => { _startMenu.Visible = false; _openPause(); }, icon: "os/pause"));
+        list.AddChild(Ui.Button("Aufstehen", () => { _startMenu.Visible = false; _standUp(); }, icon: "os/stand_up"));
+        list.AddChild(Ui.Button("Herunterfahren", () => { _startMenu.Visible = false; ShutDown(); }, icon: "os/shutdown"));
     }
 
     private void ToggleStartMenu() => _startMenu.Visible = !_startMenu.Visible;
@@ -241,7 +247,10 @@ public partial class GaragixDesktop : Control
         bootBox.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
         bootBox.GrowHorizontal = GrowDirection.Both;
         bootBox.GrowVertical = GrowDirection.Both;
-        var logo = Ui.Title("⚙ Garagix", 54);
+        var logoIcon = Ui.IconRect("os/logo", 96);
+        logoIcon.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        bootBox.AddChild(logoIcon);
+        var logo = Ui.Title("Garagix", 54);
         logo.AddThemeColorOverride("font_color", Ui.Yellow);
         logo.HorizontalAlignment = HorizontalAlignment.Center;
         bootBox.AddChild(logo);
@@ -447,7 +456,12 @@ public partial class GaragixDesktop : Control
         row.AddThemeConstantOverride("separation", 10);
         for (var i = 0; i < list.Count; i++)
         {
-            var card = Ui.Card(i == _altTabIndex ? Ui.Yellow : Ui.Cream, Ui.Label($"{list[i].Icon}\n{list[i].TitleText}", wrap: false));
+            var cardBox = new VBoxContainer();
+            var cardIcon = Ui.IconRect(list[i].Icon, 40);
+            cardIcon.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+            cardBox.AddChild(cardIcon);
+            cardBox.AddChild(Ui.Label(list[i].TitleText, wrap: false));
+            var card = Ui.Card(i == _altTabIndex ? Ui.Yellow : Ui.Cream, cardBox);
             row.AddChild(card);
         }
         _altTab.AddChild(row);
@@ -470,7 +484,7 @@ public partial class GaragixDesktop : Control
         if (!_game.AdminPcOn || _bootScreen.Visible || _loginScreen.Visible) return null;
         if (app == "papierkorb")
         {
-            Notify("♻ Papierkorb", "Hier liegt nur deine Hoffnung auf Urlaub.", null);
+            Notify("Papierkorb", "Hier liegt nur deine Hoffnung auf Urlaub.", null);
             return null;
         }
         // Die meisten Apps gibt es einmal; Konsolen bis zu vier.
@@ -482,7 +496,7 @@ public partial class GaragixDesktop : Control
         var consoles = _windows.Count(w => w.Id.StartsWith("konsole"));
         if (app == "konsole" && consoles >= MaxConsoles)
         {
-            Notify("▣ Konsole", $"Mehr als {MaxConsoles} Konsolen? Du hast doch nur zwei Hände.", null);
+            Notify("Konsole", $"Mehr als {MaxConsoles} Konsolen? Du hast doch nur zwei Hände.", null);
             return null;
         }
         var info = Apps.First(a => a.Id == app);
@@ -549,7 +563,7 @@ public partial class GaragixDesktop : Control
         foreach (var w in _windows.OrderBy(w => w.Id))
         {
             var window = w;
-            var b = new Button { Text = Caption(w), FocusMode = FocusModeEnum.None, ClipText = true, CustomMinimumSize = new Vector2(150, 0) };
+            var b = new Button { Text = Caption(w), Icon = Ui.Icon(w.PoppedOut ? "os/popout" : w.Icon), FocusMode = FocusModeEnum.None, ClipText = true, CustomMinimumSize = new Vector2(150, 0) };
             b.Pressed += () =>
             {
                 if (window.Visible && _windows[^1] == window && !window.PoppedOut) window.Minimize();
@@ -559,15 +573,17 @@ public partial class GaragixDesktop : Control
         }
     }
 
-    private static string Caption(DesktopWindow w) => $"{w.Icon} {w.TitleText}{(w.PoppedOut ? " ⇱" : w.Minimized ? " _" : "")}";
+    // Herausgelöst zeigt der Knopf das Icon os/popout statt des App-Icons; der Text wechselt mit, damit RefreshTaskbar neu baut.
+    private static string Caption(DesktopWindow w) => $"{w.TitleText}{(w.PoppedOut ? " " : w.Minimized ? " _" : "")}";
 
     // ---------- Benachrichtigungen ----------
 
-    public void Notify(string title, string text, string? app, bool critical = false)
+    public void Notify(string title, string text, string? app, bool critical = false, string? icon = null)
     {
         if (!_game.AdminPcOn || _notifications is null) return;
+        icon ??= critical ? "alert/critical" : Apps.FirstOrDefault(a => a.Id == app).Icon ?? "alert/info";
         var box = new VBoxContainer();
-        box.AddChild(Ui.Label(title, critical ? Ui.Red : Ui.Blue, wrap: false));
+        box.AddChild(Ui.IconLabel(icon, title, critical ? Ui.Red : Ui.Blue));
         box.AddChild(Ui.Label(text.Length > 140 ? text[..140] + " …" : text));
         var card = Ui.Card(critical ? new Color("ffe1dc") : Ui.Paper, box);
         card.CustomMinimumSize = new Vector2(340, 0);

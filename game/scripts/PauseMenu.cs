@@ -26,12 +26,12 @@ public partial class PauseMenu : Control
         var (root, box) = Ui.Dialog("Pause", 360);
         AddChild(root);
         box.AddChild(Ui.Button("Weiter", _resume));
-        box.AddChild(Ui.Button("Speichern", _save));
+        box.AddChild(Ui.Button("Speichern", _save, icon: "hud/save"));
         _newGameButton = Ui.Button("Neues Spiel", OnNewGame);
         box.AddChild(_newGameButton);
-        box.AddChild(Ui.Button("Speichern und beenden", _quit));
+        box.AddChild(Ui.Button("Speichern und beenden", _quit, icon: "os/shutdown"));
         box.AddChild(new HSeparator());
-        box.AddChild(Ui.Title("Grafik", 18));
+        box.AddChild(Ui.IconLabel("settings/graphics", "Grafik"));
         box.AddChild(Choice("Kantenglättung", GraphicsSettings.MsaaNames, GraphicsSettings.Msaa, i => GraphicsSettings.Msaa = i));
         box.AddChild(Choice("Schatten", GraphicsSettings.ShadowNames, GraphicsSettings.Shadows, i => GraphicsSettings.Shadows = i));
         var full = new CheckButton { Text = "Vollbild", ButtonPressed = GraphicsSettings.Fullscreen };

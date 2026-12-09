@@ -34,6 +34,7 @@ public partial class DesktopWindow : Control
     /// <summary>Kennung für desktop.json (z. B. "console-1").</summary>
     public string Id { get; }
     public string TitleText { get; private set; }
+    /// <summary>Icon-Name aus docs/UI-ICONS.md, z. B. "app/console".</summary>
     public string Icon { get; }
     public Control Content => _content;
     public bool Maximized { get; private set; }
@@ -68,14 +69,15 @@ public partial class DesktopWindow : Control
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 6);
         titleBar.AddChild(row);
-        _titleLabel = new Label { Text = $"{Icon}  {TitleText}", SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true, MouseFilter = MouseFilterEnum.Pass };
+        row.AddChild(Ui.IconRect(Icon, 20));
+        _titleLabel = new Label { Text = TitleText, SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true, MouseFilter = MouseFilterEnum.Pass };
         _titleLabel.AddThemeColorOverride("font_color", Ui.Paper);
         row.AddChild(_titleLabel);
-        _popButton = SmallButton("⇱", "Herauslösen: als eigenes Fenster auf einen echten Bildschirm", PopOut);
+        _popButton = SmallButton("os/popout", "Herauslösen: als eigenes Fenster auf einen echten Bildschirm", PopOut);
         row.AddChild(_popButton);
-        row.AddChild(SmallButton("_", "Minimieren", Minimize));
-        row.AddChild(SmallButton("□", "Maximieren", ToggleMaximize));
-        row.AddChild(SmallButton("×", "Schließen", Close));
+        row.AddChild(SmallButton("os/minimize", "Minimieren", Minimize));
+        row.AddChild(SmallButton("os/maximize", "Maximieren", ToggleMaximize));
+        row.AddChild(SmallButton("os/close", "Schließen", Close));
 
         var margin = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         foreach (var side in new[] { "left", "right", "bottom" }) margin.AddThemeConstantOverride($"margin_{side}", 8);
@@ -85,13 +87,13 @@ public partial class DesktopWindow : Control
         column.AddChild(margin);
     }
 
-    private static Button SmallButton(string text, string tooltip, Action action)
+    private static Button SmallButton(string icon, string tooltip, Action action)
     {
-        var b = new Button { Text = text, TooltipText = tooltip, CustomMinimumSize = new Vector2(28, 24), FocusMode = FocusModeEnum.None };
+        var b = new Button { Icon = Ui.Icon(icon, 16), IconAlignment = HorizontalAlignment.Center, TooltipText = tooltip, CustomMinimumSize = new Vector2(28, 24), FocusMode = FocusModeEnum.None };
+        b.AddThemeConstantOverride("icon_max_width", 16);
         b.AddThemeStyleboxOverride("normal", Ui.Box(Ui.Paper, border: 2, radius: 6, shadow: 0, pad: 4));
         b.AddThemeStyleboxOverride("hover", Ui.Box(Ui.Yellow, border: 2, radius: 6, shadow: 0, pad: 4));
         b.AddThemeStyleboxOverride("pressed", Ui.Box(Ui.Orange, border: 2, radius: 6, shadow: 0, pad: 4));
-        b.AddThemeFontSizeOverride("font_size", 14);
         b.Pressed += action;
         return b;
     }
@@ -99,7 +101,7 @@ public partial class DesktopWindow : Control
     public void SetTitle(string title)
     {
         TitleText = title;
-        if (_titleLabel is not null) _titleLabel.Text = $"{Icon}  {title}";
+        if (_titleLabel is not null) _titleLabel.Text = title;
         if (_native is not null) _native.Title = title;
     }
 
@@ -284,7 +286,7 @@ public partial class DesktopWindow : Control
         var column = new VBoxContainer();
         bg.AddChild(column);
         var bar = new HBoxContainer();
-        bar.AddChild(Ui.Label($"{Icon} {TitleText} · herausgelöst", Ui.Muted, wrap: false));
+        bar.AddChild(Ui.IconLabel(Icon, $"{TitleText} · herausgelöst", Ui.Muted));
         bar.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         bar.AddChild(Ui.Button("Zurückholen", PopIn));
         column.AddChild(bar);
