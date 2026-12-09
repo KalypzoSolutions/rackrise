@@ -111,6 +111,7 @@
 | Händler-Aufschlag | 1,4 [ASSUMPTION] | Faktor | |
 | Bausätze (Bitbasar) | ~5 % der Inserate [ASSUMPTION] | | Kaufen Neulinge nur noch Bausätze? |
 | Bausatz-Preis | Summe der Teile ×1,0 [ASSUMPTION] | Faktor | |
+| Feste Bausätze Blechbude | 2 je freigeschalteter Stufe („Sparfuchs“: günstigste Teile, „Volle Hütte“: teuerste; Netzteil das günstigste, das reicht) [ASSUMPTION] | Stück | Greifen Neulinge zum Bausatz? |
 | Blechbude-Preis | Listenpreis (Hardware-Katalog Abschnitt 7 Regel 5), vorher Grundpreis × 1,4 | € | |
 | Komplettserver: Anteil der Inserate | 8 [ASSUMPTION] | % | Findet man genug? Lohnt Ausschlachten gegenüber Einzelkauf? |
 | Komplettserver: Ausschlacht-Faktor | 0,5–0,8 [ASSUMPTION] | × Summe Marktwert | |
@@ -142,3 +143,4 @@
 - 2026-12-09: Großer Marktplatz statt Tagesangebot, Auktionen, alle Hardware-Stufen von Anfang an (nur Geld begrenzt), eigene Warenkörbe je Shop und Versandarten (Regeln 11 und 12, D-025).
 - 2026-12-09: Regeln 11 und 12 gebaut (Phase 16, Spielstand Version 8). Abweichungen: Gewonnene Auktionen gehen immer mit Standardversand raus; Werkzeug der Blechbude kauft man direkt (nicht über den Warenkorb); der Karton vor dem Tor ist Optik, die Teile liegen bei Zustellung schon im Lager. Noch offen: Bieten direkt in der Liste, Gebotsverlauf, „Passt zu“ als Listenfilter, feste Bausätze der Blechbude, „Ersatz suchen“, Desktop-Verknüpfung „Einkaufen“.
 - 2026-12-09: Komplettserver zum Ausschlachten (Regel 13) und Blechbude zum Listenpreis (D-027).
+- 2026-12-09: Phase-16-Reste gebaut: feste Bausätze der Blechbude (2 je Stufe, Summenpreis), „Bieten“ in der Ergebnisliste, Gebotsverlauf auf der Inseratseite (eigene Gebote mit Zeit, Spielstand Version 10; fremde Gebote aus der Bieterkurve), „Passt zu“-Filter oben in der Liste (eine Auswahl für Liste und Warenkorb, Werkbank inklusive), „Ersatz suchen“ in Serverliste und Wachhund. Abweichung: Bausätze kommen als Einzelteile in den Warenkorb (ein Paket, gleiche Summe).

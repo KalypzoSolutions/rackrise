@@ -403,6 +403,63 @@ public class MarketTests
     }
 
     [Fact]
+    public void Fits_filter_keeps_only_listings_that_fit_the_target()
+    {
+        var game = Game.NewGame(13);
+        var server = new Server("ziel");
+        Assert.True(server.TryInstall(Catalog.Blechkiste()).Ok && server.TryInstall(Catalog.Bastelbrett()).Ok);
+        var fitting = game.Listings.Where(l => Game.Fits(l, server)).ToList();
+        Assert.NotEmpty(fitting);
+        Assert.DoesNotContain(fitting, l => l.Parts.OfType<Cpu>().Any(c => c.Socket != CpuSocket.K1));
+        Assert.DoesNotContain(fitting, l => l.Parts.OfType<Ram>().Any(r => r.Generation != MemoryGeneration.Ddr3));
+        Assert.Contains(game.Listings, l => !Game.Fits(l, server));
+    }
+
+    [Fact]
+    public void Bid_history_lists_my_bids_and_the_rising_npc_bids()
+    {
+        var game = Game.NewGame(4);
+        game.Wallet.Earn(5000, "Test");
+        var auction = game.Listings.Where(l => l.Kind == ListingKind.Auction && l.NpcLimit > l.PriceEuro + 10).MaxBy(l => l.EndsAt)!;
+        Assert.Empty(game.BidHistory(game.Listings.First(Buyable)));
+        game.Bid(auction, game.ShownPrice(auction) + 2);
+        game.Bid(auction, auction.NpcLimit + 20);
+        game.Update(Days(auction.EndsAt - game.Clock.TotalDays - 0.01));
+
+        var history = game.BidHistory(auction);
+        Assert.Equal(2, history.Count(e => e.Mine));
+        Assert.Equal(auction.NpcLimit + 20, history.First(e => e.Mine).Euro); // neueste zuerst
+        var npc = history.Where(e => !e.Mine).ToList();
+        Assert.NotEmpty(npc);
+        Assert.All(npc, e => Assert.Contains(e.Bidder, MarketPool.Bidders));
+        Assert.Equal(npc.Select(e => e.Euro).OrderByDescending(x => x), npc.Select(e => e.Euro)); // steigt mit der Zeit
+        Assert.All(history, e => Assert.True(e.At <= game.Clock.TotalDays));
+
+        var loaded = Game.FromSaveJson(game.ToSaveJson());
+        Assert.Equal(history, loaded.BidHistory(loaded.FindListing(auction.Id)!));
+    }
+
+    [Fact]
+    public void Blechbude_sells_fixed_compatible_kits_at_the_sum_price()
+    {
+        var game = Game.NewGame(3);
+        Assert.Empty(game.DealerKits);
+        game.Reputation.Change(Tuning.ReputationDealer - game.Reputation.Value);
+        var kits = game.DealerKits;
+        Assert.NotEmpty(kits);
+        foreach (var kit in kits)
+        {
+            var server = new Server("probe");
+            Assert.All(kit.Parts, e => Assert.True(server.TryInstall(e.Create(100)).Ok, $"{kit.Name}: {e.Name}"));
+            Assert.True(server.IsComplete && server.PsuSufficient, kit.Name);
+        }
+        var first = kits[0];
+        Assert.True(game.AddToCart(first).Ok);
+        Assert.Equal(Game.DealerKitPrice(first), game.BlechbudeCartItemsEuro);
+        Assert.Equal(first.Parts.Count, game.BlechbudeCart.Count);
+    }
+
+    [Fact]
     public void Bought_parts_cost_money_and_arrive_with_standard_shipping()
     {
         var game = Game.NewGame(4);

@@ -41,7 +41,18 @@ public sealed class Listing(int id, IReadOnlyList<Part> parts, decimal priceEuro
     public decimal PlayerMaxBid { get; internal set; }
     internal bool OutbidNotified { get; set; }
     internal bool EndingNotified { get; set; }
+    /// <summary>Höchstgebote des Spielers mit Zeitpunkt (Gebotsverlauf).</summary>
+    internal List<PlayerBid> PlayerBids { get; init; } = [];
 }
+
+/// <summary>Ein Höchstgebot des Spielers (Spielstand ab Version 10).</summary>
+public sealed record PlayerBid(double At, decimal Euro);
+
+/// <summary>Eine Zeile im Gebotsverlauf: Zeit, Bieter, Betrag; bei „Mine“ das eigene Höchstgebot.</summary>
+public sealed record BidEntry(double At, string Bidder, decimal Euro, bool Mine);
+
+/// <summary>Fester Bausatz der Blechbude (Regel 10): kompatible Neuteile zum Summenpreis.</summary>
+public sealed record DealerKit(string Name, IReadOnlyList<CatalogEntry> Parts);
 
 /// <summary>Gekauftes Teil auf dem Weg in die Garage.</summary>
 public sealed record Delivery(Part Part, int ArrivesOnDay, string From);
