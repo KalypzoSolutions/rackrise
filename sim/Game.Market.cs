@@ -231,10 +231,12 @@ public sealed partial class Game
         return null;
     }
 
-    private static bool Matches(Listing l, string query)
+    /// <summary>Suchtreffer für Suchseite und gespeicherte Suchen (Titel, Teileart, Beschreibung).</summary>
+    public static bool Matches(Listing l, string query)
     {
         var q = query.Trim().ToLowerInvariant();
-        return q.Length > 0 && (l.Title.ToLowerInvariant().Contains(q) || l.Parts.Any(p => Catalog.KindOf(p).ToLowerInvariant().Contains(q)));
+        return q.Length > 0 && (l.Title.ToLowerInvariant().Contains(q)
+            || l.Parts.Any(p => Catalog.KindOf(p).ToLowerInvariant().Contains(q) || Catalog.Describe(p).ToLowerInvariant().Contains(q)));
     }
 
     public void SaveSearch(string query)
@@ -281,7 +283,8 @@ public sealed partial class Game
         var current = ShownPrice(listing, now);
         if (maxBid <= current && !PlayerLeads(listing)) return ActionResult.Fail($"Dein Gebot muss über {current} € liegen.");
         if (maxBid <= listing.PlayerMaxBid) return ActionResult.Fail("Du hast schon mehr geboten.");
-        if (Wallet.Balance < maxBid) return ActionResult.Fail("So viel Guthaben hast du nicht. Bitbasar nimmt keinen Dispo.");
+        // Gewinnen kostet Gebot + Standardversand (EndAuction)
+        if (Wallet.Balance < maxBid + Tuning.BitbasarStandardEuro) return ActionResult.Fail("So viel Guthaben hast du nicht. Bitbasar nimmt keinen Dispo.");
         listing.PlayerMaxBid = maxBid;
         listing.OutbidNotified = false;
         MarketVersion++;
@@ -452,6 +455,9 @@ public sealed partial class Game
     {
         var entries = _blechbudeCart.Select(Catalog.Find).OfType<CatalogEntry>().ToList();
         if (entries.Count == 0) return ActionResult.Fail("Der Warenkorb ist leer.");
+        // Warenkorb überlebt Speichern/Laden, Ruf kann inzwischen gefallen sein
+        if (!DealerOpen) return ActionResult.Fail($"Die Blechbude verkauft erst ab Ruf {Tuning.ReputationDealer} an dich.");
+        if (entries.Any(e => !DealerOffers.Contains(e))) return ActionResult.Fail("Das hat die Blechbude (noch) nicht. Bitte aus dem Warenkorb nehmen.");
         if (shipping == Shipping.Spar) shipping = Shipping.Standard;
         var items = entries.Sum(DealerPrice);
         var fee = BlechbudeShippingEuro(shipping, items);

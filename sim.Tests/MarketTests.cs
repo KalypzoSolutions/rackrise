@@ -238,6 +238,37 @@ public class MarketTests
         Assert.Contains("gesperrt", game.Bid(other, 1).Reason);
     }
 
+    [Fact]
+    public void Bids_must_also_cover_the_shipping_of_a_win()
+    {
+        var game = Game.NewGame(7);
+        game.Wallet.Earn(5000, "Test");
+        var auction = AuctionOf(game);
+        Assert.Contains("Guthaben", game.Bid(auction, game.Wallet.Balance).Reason);
+        Assert.DoesNotContain("Guthaben", game.Bid(auction, game.Wallet.Balance - Tuning.BitbasarStandardEuro).Reason ?? "");
+    }
+
+    [Fact]
+    public void Blechbude_checkout_rechecks_the_reputation()
+    {
+        var game = Game.NewGame(10);
+        game.Wallet.Earn(5000, "Test");
+        game.Reputation.Change(30 - game.Reputation.Value);
+        Assert.True(game.AddToCart(Catalog.Find("Rechenknecht Q4")!).Ok);
+        game.Reputation.Change(-5);
+        Assert.False(game.CheckoutBlechbude(Shipping.Standard).Ok);
+        Assert.Empty(game.Parcels);
+    }
+
+    [Fact]
+    public void Search_matches_part_descriptions_too()
+    {
+        var game = Game.NewGame(12);
+        var l = game.Listings.First();
+        Assert.True(Game.Matches(l, Catalog.Describe(l.Parts[0])));
+        Assert.False(Game.Matches(l, "   "));
+    }
+
     // ---------- Warenkörbe und Versand ----------
 
     [Fact]

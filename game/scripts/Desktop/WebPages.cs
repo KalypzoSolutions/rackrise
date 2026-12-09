@@ -220,9 +220,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
     private static string ListAddress(string kind, string sort, string type, int page, string query) =>
         $"bitbasar.gx/liste/{kind}/{sort}/{type}/{page}" + (query.Length > 0 ? "?q=" + Uri.EscapeDataString(query) : "");
 
-    private static bool MatchesQuery(Listing l, string q) =>
-        q.Length == 0 || l.Title.ToLowerInvariant().Contains(q)
-        || l.Parts.Any(p => Catalog.KindOf(p).ToLowerInvariant().Contains(q) || Catalog.Describe(p).ToLowerInvariant().Contains(q));
+    private static bool MatchesQuery(Listing l, string q) => q.Length == 0 || Game.Matches(l, q);
 
     private void Listings(VBoxContainer body, string path, string query)
     {
