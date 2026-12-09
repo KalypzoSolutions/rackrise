@@ -28,7 +28,7 @@ SPEC = {
     "drehscheibe_500": ("parts", (0.102, 0.026, 0.147), 800, {"fx_smoke"},
                         PARTS_ANIMS | {"failing_shake_loop"}, {"state_ok", "state_defekt"}),
     "volt_o_mat_300": ("parts", None, 1200, {"fx_smoke"}, PARTS_ANIMS | {"fan_spin_loop"}, set()),
-    "server_blechkiste_2000": ("servers", (0.22, 0.50, 0.48), 1500, {"anchor_altar", "fx_top"},
+    "server_blechkiste_2000": ("servers", (0.22, 0.50, 0.48), 1500, {"anchor_altar", "fx_top", "anchor_stack_top"},
                                {"power_on", "power_off", "fan_spin_loop", "led_disk_blink_loop",
                                 "led_error_blink_loop", "crash_shake"}, set()),
     "garage_room": ("garage", None, 6000,
@@ -45,7 +45,7 @@ SPEC = {
     "keyboard": ("furniture", (0.45, 0.04, 0.16), 1500, set(), {"typing_loop"}, set()),
     "netzflitzer_1g": ("parts", (0.020, 0.100, 0.125), 800, set(), PARTS_ANIMS, set()),
     "office_chair": ("furniture", (0.60, 1.00, 0.60), 2500, set(), {"spin", "sag"}, set()),
-    "power_strip": ("props", None, 600, {"fx_spark"}, {"overload_shake"}, set()),
+    "power_strip": ("props", None, 600, {"fx_spark", "anchor_stack_top"}, {"overload_shake"}, set()),
     # Neue Modelle (D-022): Budget hier /3, weil unten mit BUDGET_FACTOR multipliziert wird.
     "router": ("props", None, 1000, {"port_0", "port_3"}, set(), set()),
     "switch_8": ("props", None, 1000, {"port_0", "port_7"}, set(), set()),
@@ -70,6 +70,32 @@ SPEC = {
                             {f"bay_door_{n}_{oc}" for n in range(4) for oc in ("open", "close")}, set()),
     "laptop": ("props", (0.34, 0.025, 0.24), 1500, set(), {"lid_open", "lid_close"}, set()),
 }
+
+
+def _net(n_ports):
+    """Pflicht-Nodes eines Netzwerkgeräts (MODELLE.md 33): Ports, Port-LEDs mit Glow, Power-LED, Stapel-Anker."""
+    return ({f"port_{i}" for i in range(n_ports)} | {f"led_port_{i}" for i in range(n_ports)}
+            | {f"led_port_{i}_glow" for i in range(n_ports)} | {"led_power", "led_power_glow", "anchor_stack_top"})
+
+
+# Netzwerkgeräte (D-029, MODELLE.md 33). Maße ohne Antennen (Meshes antenna*). 19″: Breite inkl. Rack-Ohren.
+RACK = (0.44, 0.044, 0.30)
+for _name, _cat, _size, _budget, _ports in [
+    ("router_kistchen4", "props", (0.25, 0.05, 0.15), 2000, 4),
+    ("router_kistchen4plus", "props", (0.28, 0.05, 0.17), 2000, 4),
+    ("router_turm8", "props", (0.22, 0.06, 0.18), 2000, 8),
+    ("switch_weiche5", "props", (0.20, 0.04, 0.12), 2000, 5),
+    ("switch_weiche8", "props", (0.30, 0.045, 0.18), 2000, 8),
+    ("switch_weiche16", "props", (0.33, 0.045, 0.20), 2000, 16),
+    ("router_k1", "rack", RACK, 3000, 10),
+    ("router_k2", "rack", RACK, 3000, 8),
+    ("switch_stellwerk24", "rack", RACK, 3000, 24),
+    ("switch_stellwerk48", "rack", RACK, 3000, 52),
+    ("switch_kernweiche48x", "rack", RACK, 3000, 48),
+    ("switch_kernweiche32q", "rack", RACK, 3000, 32),
+]:
+    SPEC[_name] = (_cat, _size, _budget, _net(_ports), set(), set())
+
 ALLOWED_MATS = ({f"mat_{p}" for p in c.PALETTE} | {f"mat_led_{k}" for k in c.LED}
                 | {f"mat_glow_{k}" for k in c.GLOW} | {"mat_screen", "mat_flamme"})
 EXTRA_MATS = {"mat_oelfleck"}  # Sonderfarben, die die Liste ausdrücklich beschreibt
@@ -129,7 +155,7 @@ def check_model(name, spec):
     if [r.name for r in roots] != [name]:
         errs.append(f"Wurzel {[r.name for r in roots]}")
     if size:
-        _, _, sz = c.bounds_g()
+        _, _, sz = c.bounds_g([o for o in objs if not o.name.startswith("antenna")])  # Antennen ragen über (MODELLE.md 33)
         for i, (a, b) in enumerate(zip(sz, size)):
             if abs(a - b) > b * 0.05 + 1e-4:
                 errs.append(f"Maß {'XYZ'[i]} {a:.3f}≠{b}")

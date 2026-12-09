@@ -60,7 +60,7 @@ public partial class Main
         }
         // Laufende Router/Switches zuerst (wenige), der Rest des Budgets geht an die nächsten Server.
         var budget = quality > 0 && !_game.FuseTripped ? ServerLightBudget[quality] : 0;
-        var devicesLit = _devices.Keys.Where(d => d.Live && d.Kind != DeviceKind.PowerStrip).Take(budget).ToHashSet();
+        var devicesLit = _devices.Keys.Where(d => (d.Live || d.Hung) && d.Kind != DeviceKind.PowerStrip).Take(budget).ToHashSet();
         foreach (var (device, (node, _)) in _devices)
         {
             if (device.Kind == DeviceKind.PowerStrip) continue;
@@ -71,7 +71,10 @@ public partial class Main
                     Name = "Geraetelicht", Position = new Vector3(0, 0.08f, 0.25f), OmniRange = 0.9f, OmniAttenuation = 1.6f,
                     LightEnergy = ServerLightEnergy * 0.7f, LightColor = new Color(0.23f, 0.89f, 0.42f), LightSpecular = 0.3f,
                 });
-            if (deviceLight is not null) deviceLight.Visible = devicesLit.Contains(device);
+            if (deviceLight is null) continue;
+            deviceLight.Visible = devicesLit.Contains(device);
+            // Aufgehängt (D-029): rot statt grün.
+            deviceLight.LightColor = device.Hung ? new Color(1f, 0.23f, 0.23f) : new Color(0.23f, 0.89f, 0.42f);
         }
         var camera = _player.Camera.GlobalPosition;
         // shortcut: nur die nächsten N Server haben ein Licht (statt gemeinsamem Licht je Regal); reicht bis ~30 Server.

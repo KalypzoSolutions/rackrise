@@ -29,6 +29,7 @@ def build():
 
     c.empty("anchor_altar", (0, 0.47, 0.24), body)
     c.empty("fx_top", (0, 0.50, 0), body)
+    c.empty("anchor_stack_top", (0, 0.504, 0), root)  # Stapeln (D-029): Deckel liegt gemessen bei 0,504; am unbewegten Wurzel-Objekt
     bk.jacks(body, zb)  # das echte LAN-Kabel steckt das Spiel hier ein (früher: festes gelbes Kabelstück)
 
     key = lambda a, t, **kw: bk.body_key(a, body, lift, t, **kw)

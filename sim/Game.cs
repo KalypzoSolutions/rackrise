@@ -274,7 +274,11 @@ public sealed partial class Game
             Simulate(step);
             Clock.Advance(step);
             remaining -= step;
-            if (Clock.Day != dayBefore) RollFailures();
+            if (Clock.Day != dayBefore)
+            {
+                RollFailures();
+                RollNetworkFailures();
+            }
             if (before < InquirySecondsIntoDay && Clock.SecondsIntoDay >= InquirySecondsIntoDay) OnMorning();
             CheckAlerts();
         }
@@ -293,6 +297,7 @@ public sealed partial class Game
             }
         }
         SimulatePower(seconds);
+        SimulateNetwork(seconds);
 
         var now = Clock.TotalDays;
         SimulateMarket(now + seconds / Tuning.RealSecondsPerDay);

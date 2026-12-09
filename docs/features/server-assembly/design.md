@@ -142,3 +142,4 @@ Du stellst ein offenes Gehäuse auf die Werkbank und steckst Teile hinein: Board
 - 2026-12-09: Kabel gebaut (Phase 15): Platz je Stecker, Verlauf als Stützpunkte, Leisten an der Wand, Switches am Router, Rückseiten-Ansicht. Clips, Kabelbinder und eigene Stecker-Modelle fehlen noch.
 - 2026-12-09: Stapeln von Servern und Netzwerkgeräten (Regel 15, D-029).
 - 2026-12-09: Kabel fertig (Phase 15): Clips an Wand und Decke, Kabelbinder beim Bündeln, Neu-Verlegen ohne Abziehen, abgezogene Kabel bleiben am Server hängen, Stecker-, Clip- und Kabelbinder-Modelle, Buchsen als Empties im Servermodell.
+- 2026-12-09: Stapeln gebaut (Regel 15, Phase 24): Umriss rastet mittig auf `anchor_stack_top` ein, das Mausrad dreht relativ zum unteren Gerät; alle Gehäuse zählen vorerst als Tower (mittel, 0,22 × 0,50 × 0,48 m).

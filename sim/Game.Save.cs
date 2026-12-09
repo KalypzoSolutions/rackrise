@@ -62,7 +62,7 @@ public sealed partial class Game
             s.UnsyncedDriveIndexes.ToList(),
             s.AssemblyState, s.Location, s.RackSlot, s.PowerPlugged, s.NetworkPlugged, s.WobblyAfterCarry,
             s.UpSeconds, s.OverheatSeconds, s.PendingRebuild, s.Position,
-            s.PowerPort, s.NetworkPort, s.PowerRoute.ToList(), s.NetworkRoute.ToList())).ToList(),
+            s.PowerPort, s.NetworkPort, s.PowerRoute.ToList(), s.NetworkRoute.ToList(), s.StackedOn?.StackKey)).ToList(),
         _contracts.Select(c => new ContractData(
             c.CustomerName, c.Product.Name, c.AcceptedAtDay, c.Status, c.Server?.Name, c.CancelReason,
             c.SlaMissesInARow, c.ActiveSecondsThisWeek, c.UpSecondsThisWeek,
@@ -87,7 +87,8 @@ public sealed partial class Game
         BuddyToData(),
         WebToData(),
         new GarageData(OwnsCordlessScrewdriver, OwnsMagneticBit, OwnsLaptop, PowerStrips, NetworkSwitches, LeftoverScrews, _duckIndex,
-            _devices.Select(d => new DeviceData(d.Id, d.Kind, d.Position, d.Uplink, d.UplinkRoute.ToList())).ToList()),
+            _devices.Select(d => new DeviceData(d.Id, d.Kind, d.Position, d.Uplink, d.UplinkRoute.ToList(),
+                d.Model?.Name, d.Hardware?.Condition ?? 100, d.IsBroken, d.Hung, d.DeadPorts.Order().ToList(), d.StackedOn?.StackKey)).ToList()),
         new SideJobData(_sideJobOffers.ToList(), LastSideJobDay, FlyerJobsDone, _extraInquiriesTomorrow),
         Wallet.Transactions.Select(t => new TransactionData(t.Day, t.Text, t.Amount)).ToList(),
         _history.Select(h => new HistoryData(h.Day, h.RoomCelsius, h.Watts)).ToList(),
@@ -197,7 +198,19 @@ public sealed partial class Game
             {
                 // Getragenes Gerät landet beim Laden auf seinem Standardplatz (Position null).
                 game._devices.Clear();
-                game._devices.AddRange(devices.Select(d => new GarageDevice(d.Id, d.Kind) { Position = d.Position, Uplink = d.Uplink, UplinkRoute = d.UplinkRoute ?? [] }));
+                foreach (var d in devices)
+                {
+                    // Vor Version 11 gab es nur ein Router- und ein Switch-Modell: Funkloch Kistchen 4 und Weichensteller Weiche 8.
+                    var hardware = d.Model is { } name && NetworkCatalog.Find(name) is { } model ? new NetworkDevice(model) : null;
+                    var device = new GarageDevice(d.Id, d.Kind, hardware) { Position = d.Position, Uplink = d.Uplink, UplinkRoute = d.UplinkRoute ?? [], Hung = d.Hung };
+                    if (device.Hardware is { } hw)
+                    {
+                        hw.Condition = d.Condition;
+                        if (d.Broken) hw.Break();
+                    }
+                    device.DeadPorts.UnionWith(d.DeadPorts ?? []);
+                    game._devices.Add(device);
+                }
             }
             else
             {
@@ -207,6 +220,14 @@ public sealed partial class Game
             game.LeftoverScrews = g.LeftoverScrews;
             game._duckIndex = g.DuckIndex;
         }
+        game.NameDevices();
+        if (data.Version < 11) // Router hingen früher fest am Internet, jetzt an der Internet-Dose
+            foreach (var r in game._devices.Where(d => d.Kind == DeviceKind.Router && d.Uplink is null && game.IsPortFree(InternetPort)).Take(1))
+                r.Uplink = InternetPort;
+        var stackables = game.Stackables.ToDictionary(x => x.StackKey);
+        IStackable? Below(string? key) => key is not null && stackables.TryGetValue(key, out var x) ? x : null;
+        foreach (var (sd, server) in data.Servers.Zip(game._servers)) server.StackedOn = Below(sd.StackedOn);
+        foreach (var dd in data.Garage?.Devices ?? []) if (game.DeviceById(dd.Id) is { } dev) dev.StackedOn = Below(dd.StackedOn);
         if (data.Version < 7)
         {
             foreach (var d in game._devices.Where(d => d.Kind != DeviceKind.Router)) d.Uplink = null; // alte Stände: alles automatisch verkabeln
@@ -237,6 +258,7 @@ public sealed partial class Game
         Drive d => new DriveData(d.Name, d.PriceEuro, d.Condition, d.SizeGb, d.Watts, d.Ssd),
         PowerSupply p => new PsuData(p.Name, p.PriceEuro, p.Condition, p.CapacityWatts),
         NetworkCard n => new NicData(n.Name, n.PriceEuro, n.Condition, n.Gbit, n.Watts),
+        NetworkDevice n => new NetDeviceData(n.Name, n.PriceEuro, n.Condition),
         _ => throw new InvalidOperationException($"Unbekannter Teiltyp {part.GetType().Name}"),
     })) with { Broken = part.IsBroken };
 
@@ -251,6 +273,7 @@ public sealed partial class Game
             DriveData d => new Drive(d.Name, d.Price, d.SizeGb, d.Watts, ssd: d.Ssd),
             PsuData p => new PowerSupply(p.Name, p.Price, p.CapacityWatts),
             NicData n => new NetworkCard(n.Name, n.Price, n.Gbit, n.Watts),
+            NetDeviceData n => new NetworkDevice(NetworkCatalog.Find(n.Name) ?? throw new InvalidDataException($"Unbekanntes Netzwerkgerät {n.Name} im Spielstand.")),
             _ => throw new InvalidDataException("Unbekannter Teiltyp im Spielstand."),
         };
         part.Condition = data.Condition;

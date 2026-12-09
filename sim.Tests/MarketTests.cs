@@ -160,7 +160,7 @@ public class MarketTests
     [Fact]
     public void Bundles_are_complete_compatible_servers()
     {
-        var bundles = Enumerable.Range(0, 10).SelectMany(seed => Game.NewGame((ulong)seed).Listings).Where(l => l.IsBundle).ToList();
+        var bundles = Enumerable.Range(0, 10).SelectMany(seed => Game.NewGame((ulong)seed).Listings).Where(l => l.IsBundle && l.Part is not NetworkDevice).ToList();
         Assert.NotEmpty(bundles);
         foreach (var b in bundles)
         {
@@ -497,7 +497,7 @@ public class MarketTests
         {
             var game = Game.NewGame(seed);
             game.Wallet.Earn(10000, "Test");
-            var listing = game.Listings.Where(Buyable).MaxBy(l => l.PriceEuro)!;
+            var listing = game.Listings.Where(l => Buyable(l) && l.Part is not NetworkDevice).MaxBy(l => l.PriceEuro)!;
             var offer = decimal.Ceiling(listing.PriceEuro * 0.9m);
             var cash = game.Wallet.Balance;
             Assert.Equal(HaggleOutcome.Accepted, game.Haggle(listing, offer).Outcome);
@@ -509,7 +509,7 @@ public class MarketTests
     public void Offers_below_seventy_percent_insult_the_seller_and_the_listing_is_gone()
     {
         var game = Game.NewGame(6);
-        var listing = game.Listings.Where(Buyable).MaxBy(l => l.PriceEuro)!;
+        var listing = game.Listings.Where(l => Buyable(l) && l.Part is not NetworkDevice).MaxBy(l => l.PriceEuro)!;
         var cash = game.Wallet.Balance;
         Assert.Equal(HaggleOutcome.Rejected, game.Haggle(listing, decimal.Floor(listing.PriceEuro * 0.69m)).Outcome);
         Assert.DoesNotContain(listing, game.Listings);
@@ -524,7 +524,7 @@ public class MarketTests
         {
             var game = Game.NewGame(seed);
             game.Wallet.Earn(10000, "Test");
-            var listing = game.Listings.Where(Buyable).MaxBy(l => l.PriceEuro)!;
+            var listing = game.Listings.Where(l => Buyable(l) && l.Part is not NetworkDevice).MaxBy(l => l.PriceEuro)!;
             var price = listing.PriceEuro;
             var offer = decimal.Round(price * 0.8m, 0);
             var result = game.Haggle(listing, offer);

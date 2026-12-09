@@ -100,14 +100,21 @@ public partial class Main
     private void PutDownOrDrop()
     {
         if (_hand is not null) DropCable();
+        else if (_ghostSpot is not null && _ghostStackOn is { } below && ((IStackable?)_game.CarriedServer ?? _game.CarriedDevice) is { } top)
+        {
+            // Stapeln (Zusammenbau Regel 15): Umriss ist auf dem unteren Gerät eingerastet.
+            var r = _game.StackOn(top, below, _ghostSpot, _placeYawDegrees);
+            if (r.Ok) _player.PlayArms("insert");
+            _hud.Notify(r.Ok ? $"{top.Name} steht auf {below.Name}." : r.Reason!);
+        }
         else if (_game.CarriedDevice is { } device)
         {
-            if (_ghostSpot is null) _hud.Notify("Da passt sie nicht hin. Freie, ebene Fläche suchen (nicht im Laufweg).");
+            if (_ghostSpot is null) _hud.Notify(_ghostStackReason ?? "Da passt es nicht hin. Freie, ebene Fläche suchen (nicht im Laufweg).");
             else if (_game.PutDownDevice(device, _ghostSpot).Ok) _player.PlayArms("insert");
         }
         else if (_game.CarriedServer is { } carried)
         {
-            if (_ghostSpot is null) _hud.Notify("Da passt er nicht hin. Freie, ebene Fläche suchen (nicht im Laufweg).");
+            if (_ghostSpot is null) _hud.Notify(_ghostStackReason ?? "Da passt er nicht hin. Freie, ebene Fläche suchen (nicht im Laufweg).");
             else if (_game.PutDown(carried, _ghostSpot).Ok)
             {
                 _player.PlayArms("insert");
@@ -196,7 +203,11 @@ public partial class Main
         else if (target.StartsWith("device:") && FindDevice(target) is { } device)
         {
             items.Add(new("Aufheben", "action/pick_up", () => PickUpDevice(device), !CarryingSomething));
-            items.Add(new("Infos", "action/info", () => _hud.Notify($"{device.Name}: {(device.Live ? "läuft" : "ohne Strom")}.", 5)));
+            if (device.Hardware is not null)
+                items.Add(new("Neu starten", "action/power_button", () => { var r = _game.RestartDevice(device); _hud.Notify(r.Reason ?? "Neu gestartet.", 4); }, !device.IsBroken));
+            items.Add(new("Infos", "action/info", () => _hud.Notify(device.Hardware is null
+                ? $"{device.Name}: {(device.Live ? "hat Strom" : "ohne Strom")}."
+                : $"{device.Name} ({device.HostName}): {(device.IsBroken ? "kaputt" : device.Hung ? "hängt" : device.Live ? "läuft" : "kein Netz")}, Zustand {device.Hardware.ConditionPercent} %.", 5)));
         }
         return items;
     }

@@ -1,3 +1,4 @@
+using RackRise.Sim.Parts;
 using RackRise.Sim.Customers;
 using static RackRise.Sim.Tests.TestHelpers;
 
@@ -93,8 +94,8 @@ public class CustomerTests
 
         var statement = game.LastStatement!;
         var expectedIncome = decimal.Round(Product.MiniVps.WeeklyPriceEuro * (decimal)((WeekSeconds - provisionedAt) / WeekSeconds), 2);
-        // Server plus Admin-PC (docs/features/power-heat/design.md, Regel 6).
-        var expectedPower = decimal.Round((decimal)((server.LoadWatts + Tuning.AdminPcWatts) * 24 * 7 / 1000.0) * Tuning.ElectricityEuroPerKwh, 2);
+        // Server plus Admin-PC und Router (docs/features/power-heat/design.md, Regel 6).
+        var expectedPower = decimal.Round((decimal)((server.LoadWatts + Tuning.AdminPcWatts + NetworkCatalog.Kistchen4.Watts) * 24 * 7 / 1000.0) * Tuning.ElectricityEuroPerKwh, 2);
 
         Assert.Equal(1, statement.Week);
         Assert.Equal(expectedIncome, statement.Income);

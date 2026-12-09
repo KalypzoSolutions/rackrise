@@ -25,10 +25,10 @@ public class PowerHeatTests
     {
         var game = Game.NewGame(seed: 1);
         var server = ReadyServer(game);
-        Assert.Equal(server.LoadWatts + Tuning.AdminPcWatts, game.TotalWatts);
+        Assert.Equal(server.LoadWatts + Tuning.AdminPcWatts + NetworkCatalog.Kistchen4.Watts, game.TotalWatts);
 
         game.ShutDownAdminPc();
-        Assert.Equal(server.LoadWatts, game.TotalWatts);
+        Assert.Equal(server.LoadWatts + NetworkCatalog.Kistchen4.Watts, game.TotalWatts);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class PowerHeatTests
         Assert.True(game.BuyAirConditioner().Ok);
         Assert.True(game.SetAirConditioner(true).Ok);
         var watts = game.TotalWatts;
-        Assert.Equal(Tuning.AdminPcWatts + Tuning.FanWatts + Tuning.AirConditionerWatts, watts);
+        Assert.Equal(Tuning.AdminPcWatts + Tuning.FanWatts + Tuning.AirConditionerWatts + NetworkCatalog.Kistchen4.Watts, watts);
         Assert.Equal(Tuning.OutsideCelsius + Tuning.CelsiusPer100Watts * watts / 100.0
                      - Tuning.DoorCoolingCelsius - Tuning.FanCoolingCelsius - Tuning.AirConditionerCoolingCelsius, game.TargetCelsius, 6);
     }
@@ -149,7 +149,7 @@ public class PowerHeatTests
     {
         var game = Game.NewGame(seed: 1);
         game.Update(Tuning.RealSecondsPerDay * 7);
-        var expected = decimal.Round((decimal)(Tuning.AdminPcWatts * 24 * 7 / 1000.0) * Tuning.ElectricityEuroPerKwh, 2);
+        var expected = decimal.Round((decimal)((Tuning.AdminPcWatts + NetworkCatalog.Kistchen4.Watts) * 24 * 7 / 1000.0) * Tuning.ElectricityEuroPerKwh, 2);
         Assert.Equal(expected, game.LastStatement!.Electricity);
     }
 
@@ -173,7 +173,7 @@ public class PowerHeatTests
         var game = Game.NewGame(seed: 1);
         game.Update(Tuning.RealSecondsPerDay * 2);
         Assert.Equal(Tuning.HistoryHours, game.History.Count);
-        Assert.All(game.History, p => Assert.Equal(Tuning.AdminPcWatts, p.Watts));
+        Assert.All(game.History, p => Assert.Equal(Tuning.AdminPcWatts + NetworkCatalog.Kistchen4.Watts, p.Watts));
     }
 
     [Fact]

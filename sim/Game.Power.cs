@@ -50,6 +50,7 @@ public sealed partial class Game
             if (FuseTripped) return 0;
             var watts = _servers.Where(s => s.IsPoweredOn).Sum(s => s.LoadWatts);
             if (AdminPcOn) watts += Tuning.AdminPcWatts;
+            watts += NetworkWatts; // Router und Switches (D-029)
             if (CoffeeBrewing) watts += Tuning.CoffeeBrewWatts;
             if (FanOn) watts += Tuning.FanWatts;
             if (AirConditionerOn) watts += Tuning.AirConditionerWatts;

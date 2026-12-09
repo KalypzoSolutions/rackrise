@@ -109,25 +109,72 @@ public sealed record CablePoint(double X, double Y, double Z);
 /// <summary>Tragbare Netz- und Stromgeräte in der Garage (D-018).</summary>
 public enum DeviceKind { PowerStrip, Router, Switch }
 
+/// <summary>Tragfähigkeit beim Stapeln (Zusammenbau Regel 15): auf ein Gerät passt nur Gleiches oder Leichteres.</summary>
+public enum WeightClass { Light, Medium, Heavy }
+
+/// <summary>Was man stapeln kann: Server, Router, Switches und Leisten (Zusammenbau Regel 15, D-029).</summary>
+public interface IStackable
+{
+    /// <summary>Kennung im Spielstand: „server:&lt;name&gt;“ oder „device:&lt;id&gt;“.</summary>
+    string StackKey { get; }
+    string Name { get; }
+    double Width { get; }
+    double Height { get; }
+    double Depth { get; }
+    WeightClass Weight { get; }
+    Placement? Position { get; }
+
+    /// <summary>Worauf es steht (null = Boden, Tisch, Regal).</summary>
+    IStackable? StackedOn { get; }
+}
+
 /// <summary>Steckdosenleiste, Router oder Switch. Position null = Standardplatz des Clients; Carried = in den Armen.</summary>
-public sealed class GarageDevice(int id, DeviceKind kind)
+public sealed class GarageDevice(int id, DeviceKind kind, NetworkDevice? hardware = null) : IStackable
 {
     public int Id { get; } = id;
     public DeviceKind Kind { get; } = kind;
     public Placement? Position { get; internal set; }
     public bool Carried { get; internal set; }
 
-    /// <summary>Wo das eigene Kabel steckt: Leiste an der Wand oder in einer anderen Leiste, Switch am Router oder Switch. Router: immer null (hängt am Internet).</summary>
+    /// <summary>Router/Switch: Modell und Zustand (Hardware-Katalog Abschnitt 10). Leiste: null.</summary>
+    public NetworkDevice? Hardware { get; internal set; } = hardware ?? kind switch
+    {
+        DeviceKind.Router => new NetworkDevice(NetworkCatalog.Kistchen4),
+        DeviceKind.Switch => new NetworkDevice(NetworkCatalog.Weiche8),
+        _ => null,
+    };
+
+    public NetworkDeviceModel? Model => Hardware?.Model;
+
+    /// <summary>Wo das eigene Kabel steckt: Leiste an der Wand oder in einer anderen Leiste, Switch am Router oder Switch, Router an der Internet-Dose.</summary>
     public PortRef? Uplink { get; internal set; }
     public IReadOnlyList<CablePoint> UplinkRoute { get; internal set; } = [];
 
-    /// <summary>Leiste hat Strom bzw. Switch hat Verbindung zum Router (über die Kette der Uplinks).</summary>
+    /// <summary>Leiste hat Strom bzw. Router/Switch hat Verbindung ins Internet (über die Kette der Uplinks), läuft und ist heil.</summary>
     public bool Live { get; internal set; }
 
-    public string Name => Kind switch
-    {
-        DeviceKind.PowerStrip => "Steckdosenleiste",
-        DeviceKind.Router => "Router",
-        _ => "Switch",
-    };
+    /// <summary>Funkloch hat sich aufgehängt: bis zum Neustart kein Netz dahinter (Abschnitt 10 Regel 3).</summary>
+    public bool Hung { get; internal set; }
+
+    /// <summary>Einzeln ausgefallene Ports (rote Port-LED, Regel 5).</summary>
+    public HashSet<int> DeadPorts { get; } = [];
+
+    public bool IsBroken => Hardware?.IsBroken == true;
+
+    /// <summary>Gerät arbeitet: nicht kaputt, nicht aufgehängt (getragen läuft es weiter, die Kabel gehen mit).</summary>
+    public bool Working => !IsBroken && !Hung;
+
+    public int Ports => Kind == DeviceKind.PowerStrip ? Tuning.PowerStripSockets : Model!.Ports;
+
+    public string Name => Hardware?.Name ?? "Steckdosenleiste";
+
+    /// <summary>Kurzname für Konsole und Wachhund (router1, switch2, strip1).</summary>
+    public string HostName { get; internal set; } = "";
+
+    public string StackKey => $"device:{Id}";
+    public double Width => Model?.Width ?? Tuning.PowerStripWidth;
+    public double Height => Model?.Height ?? Tuning.PowerStripHeight;
+    public double Depth => Model?.Depth ?? Tuning.PowerStripDepth;
+    public WeightClass Weight => Model?.Form == DeviceForm.Rack19 ? WeightClass.Medium : WeightClass.Light;
+    public IStackable? StackedOn { get; internal set; }
 }

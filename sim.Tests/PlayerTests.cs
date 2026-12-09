@@ -41,7 +41,7 @@ public class PlayerTests
         Assert.True(game.BrewCoffee().Ok);
         Assert.True(game.CoffeeBrewing);
         Assert.Equal(money - Tuning.CoffeeEuro, game.Wallet.Balance);
-        Assert.Equal(Tuning.AdminPcWatts + Tuning.CoffeeBrewWatts, game.TotalWatts);
+        Assert.Equal(Tuning.AdminPcWatts + Tuning.CoffeeBrewWatts + NetworkCatalog.Kistchen4.Watts, game.TotalWatts);
 
         game.Tick(Tuning.CoffeeBrewSeconds);
         Assert.False(game.CoffeeBrewing);

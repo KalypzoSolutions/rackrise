@@ -91,7 +91,7 @@ public partial class Main
     {
         if (device.Carried) return (HandPosition, Vector3.Down);
         if (!_devices.TryGetValue(device, out var shown)) return null;
-        var size = DeviceSize(device.Kind);
+        var size = DeviceSize(device);
         var b = shown.Node.GlobalBasis;
         return device.Kind == DeviceKind.PowerStrip
             ? (shown.Node.GlobalTransform * new Vector3(-size.X / 2 - 0.004f, 0.022f, 0), -b.X.Normalized()) // Kabel kommt seitlich raus

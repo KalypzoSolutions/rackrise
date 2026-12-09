@@ -228,7 +228,7 @@ public class HandsOnAssemblyTests
         game.Wallet.Earn(500, "Test");
         Assert.Equal(1, game.PowerStrips);
         Assert.True(game.BuyEquipment(Equipment.NetworkSwitch).Ok);
-        Assert.Equal(Tuning.RouterPorts + Tuning.SwitchPorts, game.NetworkPorts);
+        Assert.Equal(NetworkCatalog.Kistchen4.Ports + NetworkCatalog.Weiche8.Ports, game.NetworkPorts);
 
         var strip = game.Devices.First(d => d.Kind == DeviceKind.PowerStrip);
         Assert.True(game.PickUpDevice(strip).Ok);
@@ -324,7 +324,7 @@ public class HandsOnAssemblyTests
             servers.Add(s);
         }
         Assert.Equal(Tuning.PowerStripSockets, servers.Count(s => game.ConnectPower(s).Ok));
-        Assert.Equal(Tuning.RouterPorts, servers.Count(s => game.ConnectNetwork(s).Ok));
+        Assert.Equal(NetworkCatalog.Kistchen4.Ports, servers.Count(s => game.ConnectNetwork(s).Ok));
 
         Assert.True(game.BuyEquipment(Equipment.PowerStrip).Ok);
         Assert.True(game.BuyEquipment(Equipment.NetworkSwitch).Ok);

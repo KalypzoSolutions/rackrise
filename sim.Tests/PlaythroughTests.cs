@@ -55,9 +55,11 @@ public class PlaythroughTests(ITestOutputHelper output)
         Customers(game);
     }
 
-    /// <summary>Kaputte Platten tauschen, RAID neu aufbauen, kaputte Teile entsorgen.</summary>
+    /// <summary>Aufgehängten Router neu starten, kaputte Platten tauschen, RAID neu aufbauen, kaputte Teile entsorgen.</summary>
     private static void Repair(Game game)
     {
+        // Funkloch hängt sich auf (D-029): aus- und einschalten, sobald der Bot vorbeikommt.
+        foreach (var device in game.NetworkDevices.Where(d => d.Hung).ToList()) Assert.True(game.RestartDevice(device).Ok);
         foreach (var server in game.Servers.Where(s => s.HasBrokenPart).ToList())
         {
             var spare = game.Inventory.OfType<Drive>().FirstOrDefault(d => !d.IsBroken);

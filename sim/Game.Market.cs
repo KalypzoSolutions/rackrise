@@ -52,10 +52,15 @@ public sealed partial class Game
     /// <summary>Händler mit Neuware offen?</summary>
     public bool DealerOpen => Reputation.Value >= Tuning.ReputationDealer;
 
-    /// <summary>Was der Händler gerade anbietet (alle freigeschalteten Teile).</summary>
-    public IReadOnlyList<CatalogEntry> DealerOffers => DealerOpen ? Catalog.AvailableAt(Reputation.Value) : [];
+    /// <summary>Was der Händler gerade anbietet: alle freigeschalteten Teile, dazu Netzwerkgeräte Stufe 1–3 (Hardware-Katalog Abschnitt 10 Regel 6).</summary>
+    public IReadOnlyList<CatalogEntry> DealerOffers => DealerOpen
+        ? Catalog.AvailableAt(Reputation.Value).Concat(NetworkCatalog.Entries.Where(e => e.Create(100) is NetworkDevice { Model.Enterprise: false } && IsCommon(e.Tier))).ToList()
+        : [];
 
-    public static decimal DealerPrice(CatalogEntry entry) => decimal.Round(entry.BasePriceEuro * Tuning.DealerMarkup, 0);
+    /// <summary>Blechbude-Preis; Netzwerkgeräte zum Listenpreis (Abschnitt 7 Regel 5).</summary>
+    public static decimal DealerPrice(CatalogEntry entry) => entry.Create(100) is NetworkDevice n
+        ? n.Model.ListPriceEuro
+        : decimal.Round(entry.BasePriceEuro * Tuning.DealerMarkup, 0);
 
     /// <summary>Was ein Teil beim Verkauf bringt: 50 % × Grundpreis × Zustand.</summary>
     public static decimal SellPrice(Part part) => decimal.Round(part.PriceEuro * Tuning.SellFactor * part.ConditionPercent / 100m, 2);
@@ -156,6 +161,16 @@ public sealed partial class Game
         var actual = stars <= 2 ? Math.Max(1, stated - Random.Range(0, Tuning.LowStarsLieMax)) : stated;
         var untested = bundle is null && Random.Chance(Tuning.UntestedChance);
         List<Part> parts = bundle?.Select(e => e.Create(actual)).ToList() ?? [Random.Pick(Catalog.All.Where(e => e.Tier == tier).ToList()).Create(actual)];
+        // Netzwerk (~10 %, Hardware-Katalog Abschnitt 10 Regel 6): alle Regeln für Einzelteile; manchmal Switch + Router aus Firmenauflösung.
+        var network = bundle is null && Random.Chance(Tuning.NetworkListingPercent);
+        var networkBundle = network && Random.Chance(Tuning.NetworkBundlePercent);
+        if (network)
+        {
+            var entries = NetworkCatalog.Entries.Where(e => e.Tier == tier).ToList();
+            CatalogEntry Of(DeviceKind kind) => Random.Pick(entries.Where(e => ((NetworkDevice)e.Create(100)).Model.Kind == kind).ToList());
+            parts = networkBundle ? [Of(DeviceKind.Router).Create(actual), Of(DeviceKind.Switch).Create(actual)] : [Random.Pick(entries).Create(actual)];
+            untested &= !networkBundle;
+        }
 
         var value = parts.Sum(p => p.PriceEuro) * stated / 100m;
         var roll = Random.NextDouble() * 100;
@@ -177,9 +192,9 @@ public sealed partial class Game
         }
         return new Listing(_nextListingId++, parts, auction ? Math.Max(1m, decimal.Round(value * (decimal)(Random.NextDouble() * Tuning.AuctionStartMaxFactor), 0)) : price,
             Random.Pick(MarketPool.Sellers),
-            bundle is not null ? Random.Pick(MarketPool.BundleTexts) : untested ? Random.Pick(MarketPool.UntestedTexts) : Random.Pick(MarketPool.Texts))
+            networkBundle ? "Aus Firmenauflösung. Switch + Router im Paket, Kabel hab ich behalten." : bundle is not null ? Random.Pick(MarketPool.BundleTexts) : untested ? Random.Pick(MarketPool.UntestedTexts) : Random.Pick(MarketPool.Texts))
         {
-            Title = bundle is not null ? $"Server komplett: {parts.OfType<Cpu>().First().Name}, {parts.OfType<Ram>().Sum(r => r.SizeGb)} GB" : parts[0].Name,
+            Title = networkBundle ? $"Switch + Router im Paket: {parts[0].Name}, {parts[1].Name}" : bundle is not null ? $"Server komplett: {parts.OfType<Cpu>().First().Name}, {parts.OfType<Ram>().Sum(r => r.SizeGb)} GB" : parts[0].Name,
             Kind = auction ? ListingKind.Auction : ListingKind.FixedPrice,
             PostedAt = posted,
             EndsAt = ends,
@@ -567,7 +582,9 @@ public sealed partial class Game
         p.Delivered = true;
         foreach (var part in p.Parts)
         {
-            Inventory.Add(part);
+            // Router und Switches stehen gleich ausgesteckt neben dem Tor (wie Leisten, Regel 13).
+            if (part is NetworkDevice nd) ReceiveDevice(nd);
+            else Inventory.Add(part);
             PartDelivered?.Invoke(part);
         }
         ParcelArrived?.Invoke(p);

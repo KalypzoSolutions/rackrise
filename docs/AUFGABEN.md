@@ -254,26 +254,28 @@ Reihenfolge so, dass nach jedem Schritt etwas Sichtbares im Spiel ist. Modelle a
 - [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter
 
 ### Phase 24: Netzwerkgeräte und Stapeln ([Hardware-Katalog](features/hardware-catalog/design.md) Abschnitt 10, [Zusammenbau](features/server-assembly/design.md) Regel 15, D-029)
-**Netzwerkgeräte (Sim, mit Tests)**
-- [ ] Geräte-Modelle statt fester Werte: Hersteller, Modell, Stufe, Art (Router/Switch), Bauform (Desktop/19″), Ports, Watt, Lautstärke, gemanagt, Grundpreis; Tabelle aus dem Katalog; `Tuning.RouterPorts`/`SwitchPorts` entfallen
-- [ ] Start-Geräte heißen „Funkloch Kistchen 4“ und „Weichensteller Weiche 8“; alte Spielstände übernehmen sie (Spielstand-Version erhöhen)
-- [ ] Watt der Geräte zählt für Sicherung und Stromrechnung; laute Geräte zählen zum Lärm-Pegel
-- [ ] Verschleiß (halbe Netzteil-Rate), defektes Gerät nimmt alles dahinter vom Netz, einzelner Port kann ausfallen
-- [ ] Funkloch hängt sich auf (1 / 0,5 pro Woche); „Neu starten“ am Gerät; Wachhund-Meldung
-- [ ] Bitbasar-Kategorie „Netzwerk“ (~10 %), alle Inserat-Regeln; Blechbude Stufe 1–3 zum Listenpreis; Paket „Switch + Router“ aus Firmenauflösung
-- [ ] Gemanagte Switches: Port-Status im Wachhund, Konsole `switch status <name>`
+**Netzwerkgeräte (Sim, mit Tests)** *(`sim/Parts/NetworkDevice.cs`, `Game.Network.cs`; Tests `NetworkDeviceTests`)*
+- [x] Geräte-Modelle statt fester Werte: Hersteller, Modell, Stufe, Art (Router/Switch), Bauform (Desktop/19″), Ports, Watt, Lautstärke, gemanagt, Grundpreis; Tabelle aus dem Katalog; `Tuning.RouterPorts`/`SwitchPorts` entfallen
+- [x] Start-Geräte heißen „Funkloch Kistchen 4“ und „Weichensteller Weiche 8“; alte Spielstände übernehmen sie (Spielstand-Version 11) *(Router steckt jetzt an einer „Internet-Dose“ (ein Platz), damit man ihn tauschen kann; alte Stände stecken ihn dort ein)*
+- [x] Watt der Geräte zählt für Sicherung und Stromrechnung; laute Geräte zählen zum Lärm-Pegel *(`Game.NoiseLevel`; Rack-Server zählen erst, wenn es sie gibt)*
+- [x] Verschleiß (halbe Netzteil-Rate), defektes Gerät nimmt alles dahinter vom Netz, einzelner Port kann ausfallen *(Ausfallwürfel wie Teile; ein Treffer ist zu 50 % nur ein Port [ANNAHME])*
+- [x] Funkloch hängt sich auf (1 / 0,5 pro Woche); „Neu starten“ am Gerät (Fenster und Kreismenü); Wachhund-Meldung „Router antwortet nicht“
+- [x] Bitbasar-Kategorie „Netzwerk“ (~10 %), alle Inserat-Regeln; Blechbude Stufe 1–3 zum Listenpreis; Paket „Switch + Router“ aus Firmenauflösung *(20 % der Netzwerk-Inserate [ANNAHME]; Listenpreis nur für Netzwerkgeräte, die übrigen Teile folgen mit Phase 23; Lieferungen stehen ausgesteckt neben dem Tor)*
+- [x] Gemanagte Switches: Port-Status im Wachhund, Konsole `switch status <name>` *(Kurznamen router1, switch1 …; Port-Status auch im Geräte-Fenster; Wachhund meldet tote Ports nur bei gemanagten Switches)*
 
-**Stapeln (Sim, mit Tests)**
-- [ ] Gerät steht auf einem anderen (Bezug im Spielstand); Prüfung Auflage ≥ 70 %, Gewichtsklasse, max. 4 Ebenen, Oberkante ≤ 1,9 m
-- [ ] Nur oberstes Gerät aufheben; Kabel ziehen mit
-- [ ] Stapel-Wärme: Verschleiß × 1,2 für laufende Server mit laufendem Gerät obendrauf
-- [ ] Flaches Gerät auf Server im Regalplatz
+**Stapeln (Sim, mit Tests)** *(`Game.Stacking.cs`; Tests `StackingTests`)*
+- [x] Gerät steht auf einem anderen (Bezug im Spielstand); Prüfung Auflage ≥ 70 %, Gewichtsklasse, max. 4 Ebenen, Oberkante ≤ 1,9 m
+- [x] Nur oberstes Gerät aufheben; Kabel ziehen mit
+- [x] Stapel-Wärme: Verschleiß × 1,2 für laufende Server mit laufendem Gerät obendrauf
+- [x] Flaches Gerät auf Server im Regalplatz
 
 **Spiel und Modelle**
-- [ ] Tragen-Umriss rastet auf `anchor_stack_top` ein, rot mit Grund; Wackeln ab Ebene 4; Kalle-Sprüche
-- [ ] 12 Netzwerk-Modelle (MODELLE.md 33) in `tools/blender/`; `anchor_stack_top` für Server und Geräte; Server-/Geräte-Licht (D-026) für alle Modelle
-- [ ] Logos für Funkloch, Weichensteller, Knotenpunkt (`docs/features/hardware-catalog/logos/`)
-- [ ] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter
+- [x] Tragen-Umriss rastet auf `anchor_stack_top` ein, rot mit Grund; Wackeln ab Ebene 4; Kalle-Sprüche *(Umriss mittig, Mausrad dreht relativ zum unteren Gerät; Grund steht in der Hinweiszeile; Demo `--demo-stapel --look=stapel`)*
+- [x] 12 Netzwerk-Modelle (MODELLE.md 33) in `tools/blender/`; `anchor_stack_top` für Server und Geräte; Server-/Geräte-Licht (D-026) für alle Modelle *(Geräte-Licht rot, wenn es hängt)*
+- [x] Logos für Funkloch, Weichensteller, Knotenpunkt (`docs/features/hardware-catalog/logos/`)
+- [x] Prüfen: Bot-Durchlauf (`PlaythroughTests`) erreicht das M2-Ziel weiter *(Bot startet hängende Router neu; alle drei Seeds an Tag 9)*
+- [x] Hersteller-Seiten `funkloch.gx`, `weichensteller.gx`, `knotenpunkt.gx` mit Datenblättern und UVP, Seiten-Logos
+- [ ] Im Spiel prüfen: Stapeln per Maus, Router tauschen an der Internet-Dose, Fenster mit Port-Status
 
 ### Phase 25: Adressen und Geräte-Weboberflächen ([Netzwerk-Verwaltung](features/network-admin/design.md) Regeln 1–5, D-030; braucht Phase 24)
 **Sim (mit Tests)**
