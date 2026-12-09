@@ -511,6 +511,9 @@ def main():
         path = OUT / f"{name}.svg"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(svg(body, tilt), encoding="utf-8")
+    # Ui.Icon liest die SVGs zur Laufzeit: "keep" packt sie unverändert in den Export statt sie zu Texturen zu machen
+    for path in OUT.rglob("*.svg"):
+        path.with_name(path.name + ".import").write_text('[remap]\n\nimporter="keep"\n', encoding="utf-8")
     PREVIEW.mkdir(parents=True, exist_ok=True)
     (PREVIEW / "index.html").write_text(preview(names), encoding="utf-8")
     print(f"{len(ICONS)} Icons -> {OUT.relative_to(ROOT)}, Übersicht -> {PREVIEW.relative_to(ROOT)}/index.html")
