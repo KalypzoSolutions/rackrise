@@ -91,6 +91,7 @@ public partial class DesktopWindow : Control
     {
         var b = new Button { Icon = Ui.Icon(icon, 16), IconAlignment = HorizontalAlignment.Center, TooltipText = tooltip, CustomMinimumSize = new Vector2(28, 24), FocusMode = FocusModeEnum.None };
         b.AddThemeConstantOverride("icon_max_width", 16);
+        if (b.Icon is null) b.Text = tooltip.Split(' ', ':')[0]; // Icon fehlt: lieber Wort als leerer Knopf
         b.AddThemeStyleboxOverride("normal", Ui.Box(Ui.Paper, border: 2, radius: 6, shadow: 0, pad: 4));
         b.AddThemeStyleboxOverride("hover", Ui.Box(Ui.Yellow, border: 2, radius: 6, shadow: 0, pad: 4));
         b.AddThemeStyleboxOverride("pressed", Ui.Box(Ui.Orange, border: 2, radius: 6, shadow: 0, pad: 4));

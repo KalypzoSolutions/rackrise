@@ -83,6 +83,7 @@ public partial class BrowserApp(Sim.Game game) : VBoxContainer, IFocusable
     private static Button Small(string icon, string tip, Action action)
     {
         var b = Ui.Button("", action, icon: icon);
+        if (b.Icon is null) b.Text = tip.Split(' ')[0]; // Icon fehlt (z. B. Export ohne Include-Filter): lieber Wort als leerer Knopf
         b.IconAlignment = HorizontalAlignment.Center;
         b.TooltipText = tip;
         b.FocusMode = FocusModeEnum.None;

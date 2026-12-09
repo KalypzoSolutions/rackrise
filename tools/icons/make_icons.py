@@ -482,9 +482,9 @@ def preview(names: list[str]) -> str:
     parts = []
     for grp, items in groups.items():
         for bg, fg, label in ((PAPER, INK, "hell"), ("#2A2640", PAPER, "dunkel")):
-            cells = "".join(
-                f'<figure><div>{"".join(f"<img src=\'../../game/assets/ui/icons/{n}.svg\' width={s} height={s}>" for s in (16, 24, 32, 64))}</div>'
-                f'<figcaption>{escape(n)}</figcaption></figure>' for n in items)
+            # Bilder außerhalb des f-Strings bauen: verschachtelte Anführungszeichen gehen erst ab Python 3.12
+            imgs = {n: "".join(f'<img src="../../game/assets/ui/icons/{n}.svg" width={s} height={s}>' for s in (16, 24, 32, 64)) for n in items}
+            cells = "".join(f'<figure><div>{imgs[n]}</div><figcaption>{escape(n)}</figcaption></figure>' for n in items)
             parts.append(f'<h2>{escape(grp)} <small>({len(items)}, {label})</small></h2><section style="background:{bg};color:{fg}">{cells}</section>')
     return ("<!DOCTYPE html><meta charset=utf-8><title>RackRise Icons</title><style>"
             "body{margin:0;padding:0 20px 40px;font:13px sans-serif;background:#ddd8cc}h1,h2{margin:24px 0 8px}"

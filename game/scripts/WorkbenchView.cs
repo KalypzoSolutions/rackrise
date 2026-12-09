@@ -277,6 +277,7 @@ public partial class WorkbenchView : Control
         if (s is null)
         {
             _stats.Text = "";
+            _psuWarning.Visible = false;
             _steps.AddChild(Ui.Label("Die Werkbank ist leer.", Ui.Muted));
             _steps.AddChild(Ui.Button("+ Neuen Server anfangen", () =>
             {
