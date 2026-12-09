@@ -42,7 +42,7 @@ public sealed record SaveData(
     List<TransactionData>? Transactions = null,
     List<HistoryData>? History = null)
 {
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 7;
 
     /// <summary>Ältere Versionen, die beim Laden umgewandelt werden.</summary>
     public const int OldestSupportedVersion = 1;
@@ -68,7 +68,9 @@ public sealed record GarageData(bool CordlessScrewdriver, bool MagneticBit, bool
     // ab Version 6: Geräte mit Ort (fehlt: aus PowerStrips/Switches erzeugt, Standardplätze)
     List<DeviceData>? Devices = null);
 
-public sealed record DeviceData(int Id, DeviceKind Kind, Placement? Position);
+public sealed record DeviceData(int Id, DeviceKind Kind, Placement? Position,
+    // ab Version 7: Kabel des Geräts (D-019)
+    PortRef? Uplink = null, List<CablePoint>? UplinkRoute = null);
 
 public sealed record SideJobData(List<string> Offers, int LastDay, int FlyerJobsDone, int ExtraInquiriesTomorrow);
 
@@ -125,7 +127,9 @@ public sealed record ServerData(
     double OverheatSeconds = 0,
     string? PendingRebuild = null,
     // ab Version 6: freier Aufstellort (D-018)
-    Placement? Position = null);
+    Placement? Position = null,
+    // ab Version 7: Plätze und Verlauf der Kabel (D-019)
+    PortRef? PowerPort = null, PortRef? NetworkPort = null, List<CablePoint>? PowerRoute = null, List<CablePoint>? NetworkRoute = null);
 
 public sealed record JobData(JobKind Kind, string? Argument, double TotalSeconds, double RemainingSeconds);
 

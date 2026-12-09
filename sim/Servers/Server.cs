@@ -84,11 +84,22 @@ public sealed class Server(string name)
     /// <summary>Steht abgestellt (Regal oder frei im Raum) und kann angeschlossen werden. Der Ort ändert nichts an der Funktion (D-018).</summary>
     public bool IsPlaced => Location is ServerLocation.Rack or ServerLocation.Floor;
 
-    /// <summary>Stromkabel steckt in der Steckdosenleiste.</summary>
-    public bool PowerConnected { get; internal set; } = true;
+    /// <summary>Stromkabel steckt (am Server) und die Leiste dahinter hat Strom. Setzen ändert nur, ob es steckt.</summary>
+    public bool PowerConnected { get => PowerPlugged && PowerFed; internal set => PowerPlugged = value; }
 
-    /// <summary>Netzwerkkabel steckt im Router oder Switch.</summary>
-    public bool NetworkConnected { get; internal set; } = true;
+    /// <summary>Netzwerkkabel steckt und der Switch dahinter hängt am Router. Setzen ändert nur, ob es steckt.</summary>
+    public bool NetworkConnected { get => NetworkPlugged && NetworkLinked; internal set => NetworkPlugged = value; }
+
+    public bool PowerPlugged { get; private set; } = true;
+    public bool NetworkPlugged { get; private set; } = true;
+    internal bool PowerFed { get; set; } = true;
+    internal bool NetworkLinked { get; set; } = true;
+
+    /// <summary>Platz, in dem das Kabel steckt (null bei steckendem Kabel = alter Spielstand ohne Platz). Regel 13, D-019.</summary>
+    public PortRef? PowerPort { get; internal set; }
+    public PortRef? NetworkPort { get; internal set; }
+    public IReadOnlyList<CablePoint> PowerRoute { get; internal set; } = [];
+    public IReadOnlyList<CablePoint> NetworkRoute { get; internal set; } = [];
 
     /// <summary>Wurde mit losem Board getragen: Beim nächsten Einschalten startet er einmal neu (Regel 10).</summary>
     public bool WobblyAfterCarry { get; internal set; }
@@ -260,8 +271,10 @@ public sealed class Server(string name)
         if (IsPoweredOn) return ActionResult.Fail("Der Server läuft schon.");
         if (!IsComplete)
             return ActionResult.Fail("Es fehlt noch etwas: Gehäuse, Board, CPU, RAM, Platte und Netzteil sind Pflicht.");
-        if (!PowerConnected)
+        if (!PowerPlugged)
             return ActionResult.Fail("Kein Strom am Server. Erst das Stromkabel in die Steckdosenleiste stecken.");
+        if (!PowerConnected)
+            return ActionResult.Fail("Das Kabel steckt, aber die Leiste hat selbst keinen Strom. Ihr Kabel muss in die Wand oder in eine Leiste mit Strom.");
         // Fehlerbilder beim Einschalten (Regel 10): erst der Knopf, dann der Strom.
         if (!IsDone(Board!, Assembly.Frontpanel))
             return ActionResult.Fail("Du drückst den Einschaltknopf. Nichts. Gar nichts. Nicht mal ein Klicken.");
