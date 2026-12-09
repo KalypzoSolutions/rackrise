@@ -179,6 +179,15 @@ public partial class BrowserApp(Sim.Game game) : VBoxContainer, IFocusable
         return slash < 0 ? t.ToLowerInvariant() : t[..slash].ToLowerInvariant() + t[slash..];
     }
 
+    /// <summary>Daumentasten (D-024): Seite zurück/vor; false, wenn es nichts gibt.</summary>
+    public bool Navigate(bool back)
+    {
+        if ((back ? Current.Back : Current.Forward).Count == 0) return false;
+        if (back) GoBack();
+        else GoForward();
+        return true;
+    }
+
     private void GoBack()
     {
         if (Current.Back.Count == 0) return;

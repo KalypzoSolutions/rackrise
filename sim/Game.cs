@@ -114,6 +114,14 @@ public sealed partial class Game
         return result;
     }
 
+    /// <summary>Würde das Teil aus dem Inventar passen? Ohne etwas zu ändern (Ziehen mit Rückmeldung grün/rot, D-024).</summary>
+    public ActionResult CanInstallPart(Server server, Part part, bool handsOn = false)
+    {
+        if (!Inventory.Contains(part)) return ActionResult.Fail("Das Teil liegt nicht im Inventar.");
+        if (handsOn && CanWorkOn(server, part) is { Ok: false } where) return where;
+        return server.CanInstall(part, handsOn);
+    }
+
     /// <summary>Teil aus dem Server ausbauen und ins Inventar legen.</summary>
     public ActionResult RemovePart(Server server, Part part, bool handsOn = false)
     {

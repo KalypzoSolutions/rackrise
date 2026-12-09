@@ -188,9 +188,15 @@ public static class Ui
 
     private const int KeySize = 32;
 
-    /// <summary>Eingabe-Symbol: Maus-Icon für „RMT“, „Rad“ usw., sonst Tastenkappe (input/key, breit für Esc, Tab …) mit Beschriftung.</summary>
+    public static bool IsMouseToken(string token) => MouseIcons.ContainsKey(token);
+
+    /// <summary>
+    /// Eingabe-Symbol: Maus-Icon für „RMT“, „Rad“ usw., sonst Tastenkappe (input/key, breit für Esc, Tab …) mit Beschriftung.
+    /// „@aktion“ zeigt die belegte Taste oder den Maus-Weg der Aktion (<see cref="Controls.Token"/>).
+    /// </summary>
     public static Control Key(string key)
     {
+        if (key.StartsWith('@')) key = Controls.Token(key[1..]);
         if (MouseIcons.TryGetValue(key, out var mouse))
         {
             var icon = IconRect(mouse, KeySize);

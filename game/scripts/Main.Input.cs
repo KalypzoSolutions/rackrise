@@ -1,0 +1,273 @@
+using Godot;
+using RackRise.Sim.Servers;
+
+namespace RackRise.Client;
+
+/// <summary>
+/// Eingaben im Gehen (D-024, docs/features/controls/design.md): Aktionen aus <see cref="Controls"/> statt fester Tasten,
+/// Linksklick macht, kurzer Rechtsklick öffnet das Kreismenü, Daumentasten gehen zurück/weiter, Doppelklick läuft hin.
+/// Dazu der Umriss um das Objekt unter dem Fadenkreuz.
+/// </summary>
+public partial class Main
+{
+    private const float WalkClickRange = 25f;
+    private RadialMenu? _radial;
+    private MeshInstance3D? _focusBox;
+    private ShaderMaterial? _focusMaterial;
+    private CollisionObject3D? _focusShown;
+
+    private bool Walking => _openPanel is null && _pauseMenu is null && _radial is null && !_seated;
+    private bool CarryingSomething => _game.CarriedServer is not null || _game.CarriedDevice is not null;
+
+    /// <summary>Daumentasten vor allem anderen: zurück/weiter in Pause, Desktop, Nahansicht und Dialogen.</summary>
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Xbutton1 or MouseButton.Xbutton2 } thumb) return;
+        if (_radial is not null) return; // das Kreismenü schließt sich selbst
+        var back = thumb.ButtonIndex == MouseButton.Xbutton1;
+        if (_pauseMenu is not null) { if (back && !_pauseMenu.Back()) ClosePauseMenu(); }
+        else if (_seated) { if (!_desktop.Navigate(back) && back) StandUp(); }
+        else if (_openPanel is not null) { if (back) ClosePanel(); }
+        else return;
+        GetViewport().SetInputAsHandled();
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (_seated) return; // Am PC gehört die Eingabe dem Desktop (Esc halten = aufstehen)
+        if (_game.IsSleeping) return;
+
+        if (@event is InputEventMouseButton mouse)
+        {
+            if (Walking && Input.MouseMode == Input.MouseModeEnum.Captured) WalkingMouse(mouse);
+            return;
+        }
+        if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (key.Keycode == Key.Escape)
+        {
+            if (_pauseMenu is not null) { if (!_pauseMenu.Back()) ClosePauseMenu(); }
+            else if (_openPanel is not null) ClosePanel();
+            else OpenPauseMenu();
+        }
+        else if (_openPanel is LaptopPanel && Controls.Pressed(key, "laptop") && !key.CtrlPressed) ClosePanel();
+        else if (!Walking) return;
+        else if (Controls.Pressed(key, "benutzen")) Use();
+        else if (Controls.Pressed(key, "abstellen")) PutDownOrDrop();
+        else if (Controls.Pressed(key, "laptop")) OpenLaptop();
+    }
+
+    private void WalkingMouse(InputEventMouseButton mouse)
+    {
+        switch (mouse)
+        {
+            case { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } when CarryingSomething:
+                Rotate(mouse.ButtonIndex == MouseButton.WheelUp ? 15 : -15);
+                break;
+            case { Pressed: true, ButtonIndex: MouseButton.Left, DoubleClick: true }:
+                WalkToCrosshair();
+                break;
+            case { Pressed: true, ButtonIndex: MouseButton.Left }:
+                Click();
+                break;
+            case { Pressed: true, ButtonIndex: MouseButton.Right }:
+                RightClick();
+                break;
+        }
+    }
+
+    private void Rotate(float degrees) => _placeYawDegrees = (_placeYawDegrees + degrees + 360) % 360;
+
+    /// <summary>E: benutzen bzw. Kabel einstecken.</summary>
+    private void Use()
+    {
+        var target = _player.FocusedInteractable;
+        if (_hand is not null) PlugHand(target);
+        else if (target is not null) Open(target);
+    }
+
+    /// <summary>Linksklick = machen: wie E am Objekt, beim Tragen ohne Ziel abstellen.</summary>
+    private void Click()
+    {
+        if (_hand is not null || _player.FocusedInteractable is not null) Use();
+        else if (CarryingSomething) PutDownOrDrop();
+    }
+
+    /// <summary>G: abstellen bzw. Kabel fallen lassen.</summary>
+    private void PutDownOrDrop()
+    {
+        if (_hand is not null) DropCable();
+        else if (_game.CarriedDevice is { } device)
+        {
+            if (_ghostSpot is null) _hud.Notify("Da passt sie nicht hin. Freie, ebene Fläche suchen (nicht im Laufweg).");
+            else if (_game.PutDownDevice(device, _ghostSpot).Ok) _player.PlayArms("insert");
+        }
+        else if (_game.CarriedServer is { } carried)
+        {
+            if (_ghostSpot is null) _hud.Notify("Da passt er nicht hin. Freie, ebene Fläche suchen (nicht im Laufweg).");
+            else if (_game.PutDown(carried, _ghostSpot).Ok)
+            {
+                _player.PlayArms("insert");
+                _hud.Notify($"{carried.Name} steht. {Controls.Word("benutzen")}: Kabel stecken und einschalten.");
+            }
+        }
+    }
+
+    private void OpenLaptop()
+    {
+        if (_game.OwnsLaptop) Open("laptop");
+        else _hud.Notify("Du hast keinen Laptop. Die Blechbude hat einen „Klappkiste“.");
+    }
+
+    // ---------- Kreismenü (Regel 3) ----------
+
+    /// <summary>Rechtsklick: mit Kabel in der Hand abbrechen, sonst Kreismenü am Objekt (oder allgemein).</summary>
+    private void RightClick()
+    {
+        if (_hand is not null)
+        {
+            DropCable();
+            _hud.Notify("Kabel fallen gelassen.");
+            return;
+        }
+        var target = _player.FocusedInteractable;
+        var items = target is null ? [] : ActionsFor(target);
+        if (CarryingSomething)
+        {
+            var name = _game.CarriedServer?.Name ?? _game.CarriedDevice!.Name;
+            items.Add(new($"{name} abstellen", "action/place", PutDownOrDrop, _ghostSpot is not null));
+            items.Add(new("Nach links drehen", "action/rotate", () => Rotate(15)));
+            items.Add(new("Nach rechts drehen", "action/rotate", () => Rotate(-15)));
+        }
+        if (items.Count == 0)
+        {
+            if (_game.OwnsLaptop) items.Add(new("Laptop", "device/laptop", OpenLaptop));
+            items.Add(new("Speichern", "hud/save", () => Save(notify: true)));
+            items.Add(new("Einstellungen", "settings/controls", () => Open("einstellungen")));
+            items.Add(new("Pause", "os/pause", OpenPauseMenu));
+        }
+        var title = target is null ? CarryingSomething ? "Tragen" : "Was jetzt?" : TitleOf(target);
+        ShowRadial(title, items);
+    }
+
+    private void ShowRadial(string title, List<RadialMenu.Item> items)
+    {
+        _player.ControlsEnabled = false;
+        _radial = new RadialMenu(title, items, () =>
+        {
+            _radial = null;
+            if (_openPanel is null && _pauseMenu is null && !_seated)
+            {
+                _player.ControlsEnabled = true;
+                Input.MouseMode = Input.MouseModeEnum.Captured;
+            }
+        });
+        _ui.AddChild(_radial);
+    }
+
+    private string TitleOf(string target) => target switch
+    {
+        { } s when s.StartsWith("server:") => s[7..],
+        { } s when s.StartsWith("device:") && FindDevice(s) is { } d => d.Name,
+        _ => PromptLabel(target) ?? target,
+    };
+
+    /// <summary>Text des Benutzen-Hinweises („Tor öffnen (kühlt)“) für ein Objekt.</summary>
+    private string? PromptLabel(string target)
+    {
+        var first = PromptFor(target)?.Split(';')[0];
+        return first is not null && first.StartsWith("@benutzen|") ? first["@benutzen|".Length..] : null;
+    }
+
+    /// <summary>Alle Aktionen am Objekt: Benutzen zuerst, bei Servern und Geräten auch Aufheben, Aufschrauben, Infos.</summary>
+    private List<RadialMenu.Item> ActionsFor(string target)
+    {
+        var items = new List<RadialMenu.Item>();
+        if (PromptLabel(target) is { } use) items.Add(new(use, "action/use", () => Open(target)));
+        if (target.StartsWith("server:") && _game.FindServer(target[7..]) is { } server)
+        {
+            items.Add(new("Aufheben", "action/pick_up", () => PickUpServer(server), !server.IsPoweredOn && !CarryingSomething));
+            items.Add(new("Aufschrauben", "action/open_case", () => OpenSite(server), server.Location != ServerLocation.Workbench));
+            items.Add(new("Infos", "action/info", () => _hud.Notify(ServerInfo(server), 6)));
+        }
+        else if (target.StartsWith("device:") && FindDevice(target) is { } device)
+        {
+            items.Add(new("Aufheben", "action/pick_up", () => PickUpDevice(device), !CarryingSomething));
+            items.Add(new("Infos", "action/info", () => _hud.Notify($"{device.Name}: {(device.Live ? "läuft" : "ohne Strom")}.", 5)));
+        }
+        return items;
+    }
+
+    private void PickUpServer(Server server)
+    {
+        var r = _game.PickUp(server);
+        if (r.Ok) _player.PlayArms("grab");
+        _hud.Notify(r.Ok ? $"{server.Name} in den Armen. {Controls.Word("abstellen")} stellt ihn ab." : r.Reason!);
+    }
+
+    private static string ServerInfo(Server s) =>
+        $"{s.Name}: {(s.IsPoweredOn ? "läuft" : "aus")} · {s.Cores} Kerne · {s.RamGb} GB RAM · {s.StorageGb} GB · {s.LoadWatts} W";
+
+    // ---------- Klick-zum-Laufen (Regel 6) ----------
+
+    /// <summary>Doppelklick auf Boden oder Gerät: hinlaufen (gerade Linie, stoppt an Hindernissen und bei WASD).</summary>
+    private void WalkToCrosshair()
+    {
+        var camera = _player.Camera;
+        var from = camera.GlobalPosition;
+        var query = PhysicsRayQueryParameters3D.Create(from, from - camera.GlobalBasis.Z * WalkClickRange);
+        query.Exclude = [_player.GetRid()];
+        var hit = camera.GetWorld3D().DirectSpaceState.IntersectRay(query);
+        if (hit.Count == 0) return;
+        var point = hit["position"].AsVector3();
+        var normal = hit["normal"].AsVector3();
+        if (hit["collider"].AsGodotObject() is Node n && n.HasMeta("interact"))
+        {
+            var flat = new Vector3(point.X - from.X, 0, point.Z - from.Z);
+            if (flat.Length() < 1.2f) return; // steht schon davor
+            _player.WalkTo(point - flat.Normalized() * 1.0f);
+        }
+        else if (normal.Y > 0.7f) _player.WalkTo(point);
+    }
+
+    // ---------- Umriss am Objekt unter dem Fadenkreuz (Regel 2) ----------
+
+    private void UpdateFocusHighlight()
+    {
+        var body = Walking && _hand is null && _player.FocusedInteractable is { } target && PromptLabel(target) is not null ? _player.FocusedBody : null;
+        if (body == _focusShown) return;
+        _focusShown = body;
+        if (body?.GetChildren().OfType<CollisionShape3D>().FirstOrDefault(c => c.Shape is BoxShape3D) is not { } shape)
+        {
+            if (_focusBox is not null) _focusBox.Visible = false;
+            return;
+        }
+        var size = ((BoxShape3D)shape.Shape).Size + Vector3.One * 0.03f;
+        if (_focusBox is null)
+        {
+            _focusMaterial = new ShaderMaterial { Shader = new Shader { Code = FocusShader } };
+            _focusBox = new MeshInstance3D { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, MaterialOverride = _focusMaterial };
+            AddChild(_focusBox);
+        }
+        _focusBox.Mesh = new BoxMesh { Size = size };
+        _focusMaterial!.SetShaderParameter("half_size", size / 2);
+        _focusBox.GlobalTransform = shape.GlobalTransform;
+        _focusBox.Visible = true;
+    }
+
+    // Kanten kräftig, Flächen ganz zart: ein Comic-Umriss um die Kiste des Objekts
+    private const string FocusShader = """
+        shader_type spatial;
+        render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+        uniform vec3 half_size;
+        uniform vec4 color : source_color = vec4(1.0, 0.85, 0.2, 1.0);
+        varying vec3 p;
+        void vertex() { p = VERTEX; }
+        void fragment() {
+            vec3 d = half_size - abs(p);
+            float w = 0.012;
+            float edges = step(d.x, w) + step(d.y, w) + step(d.z, w);
+            ALBEDO = color.rgb;
+            ALPHA = edges >= 2.0 ? 0.95 : 0.07;
+        }
+        """;
+}

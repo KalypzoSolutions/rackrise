@@ -116,6 +116,15 @@ public partial class WorkbenchView : Control
         _undo = new CheckButton { Text = "Lösen statt festmachen" };
         _undo.Toggled += _ => Rebuild(force: true);
         rightBox.AddChild(_undo);
+        // Maus-Weg für jede Taste (D-024): Drehen, Kippen, Ansicht, nächster Schritt, Prüfen
+        var view = new HFlowContainer();
+        view.AddChild(ViewButton("⟲", "Nach links drehen", () => TurnBy(90)));
+        view.AddChild(ViewButton("⟳", "Nach rechts drehen", () => TurnBy(-90)));
+        view.AddChild(ViewButton("Kippen", "Auf die Seite legen / aufrichten", () => TiltToggle()));
+        view.AddChild(Ui.Button("", () => ResetView(), icon: "bench/reset_view"));
+        view.AddChild(Ui.Button("Weiter", NextStep, icon: "bench/next_step"));
+        view.AddChild(Ui.Button("Prüfen", Inspect, icon: "action/inspect"));
+        rightBox.AddChild(view);
         _steps = new VBoxContainer();
         rightBox.AddChild(Ui.Scroll(_steps));
         _inspection = new VBoxContainer();
@@ -132,11 +141,16 @@ public partial class WorkbenchView : Control
         _keyBar.GrowVertical = GrowDirection.Begin;
         _keyBar.OffsetBottom = -12;
         var keys = new HFlowContainer { CustomMinimumSize = new Vector2(400, 0) }; // passt zwischen Lager und Schritte
-        foreach (var (key, text) in new[]
-        {
-            ("RMT", "schauen"), ("Rad", "zoom"), ("MMT", "schieben"), ("A/D", "drehen"), ("W/S", "kippen"), ("Q/E", "frei"),
-            ("R", "zurück"), ("Tab", "weiter"), ("L", "lösen"), ("F", "prüfen"), ("H", "aus"),
-        })
+        static string K(string id) => Controls.KeyText(id);
+        var hints = GraphicsSettings.MouseHints
+            ? new[] { ("RMT", "schauen"), ("Rad", "zoom"), ("MMT", "schieben"), ("Doppelklick", "heran / zurück"), ("Ziehen", "einbauen"), ("M4", "aufstehen") }
+            : new[]
+            {
+                ("RMT", "schauen"), ("Rad", "zoom"), (K("nah_schieben"), "schieben"), ($"{K("nah_drehen_links")}/{K("nah_drehen_rechts")}", "drehen"),
+                ($"{K("nah_kippen")}/{K("nah_aufrichten")}", "kippen"), ($"{K("nah_frei_links")}/{K("nah_frei_rechts")}", "frei"),
+                (K("nah_ansicht"), "zurück"), (K("nah_weiter"), "weiter"), (K("nah_loesen"), "lösen"), (K("nah_pruefen"), "prüfen"), (K("nah_leiste"), "aus"),
+            };
+        foreach (var (key, text) in hints)
             keys.AddChild(Ui.KeyHint(key, text));
         _keyBar.AddChild(keys);
         AddChild(_keyBar);
@@ -243,7 +257,11 @@ public partial class WorkbenchView : Control
         return plane.IntersectsRay(origin, normal) ?? _target;
     }
 
-    public override void _ExitTree() => ClearHotspots();
+    public override void _ExitTree()
+    {
+        ClearHotspots();
+        ClearXRay();
+    }
 
     // ---------- Aufbau ----------
 
@@ -288,7 +306,7 @@ public partial class WorkbenchView : Control
             var floor = _game.Servers.Where(x => x.Location == ServerLocation.Floor).ToList();
             if (_game.CarriedServer is { } carried)
                 _steps.AddChild(Ui.Button($"{carried.Name} aus den Armen ablegen", () => Do(_game.PutOnWorkbench(carried), $"{carried.Name} liegt auf der Werkbank.")));
-            foreach (var f in floor) _steps.AddChild(Ui.Label($"{f.Name} steht im Raum. Aufheben (E am Server) und herbringen.", Ui.Muted));
+            foreach (var f in floor) _steps.AddChild(Ui.Label($"{f.Name} steht im Raum. Aufheben (am Server) und herbringen.", Ui.Muted));
             return;
         }
 
@@ -333,7 +351,7 @@ public partial class WorkbenchView : Control
             actions.AddChild(Ui.Button("Aufheben", () =>
             {
                 var r = _game.PickUp(s);
-                Do(r, $"{s.Name} ist in deinen Armen. Ab ins Regal (E am Regal).");
+                Do(r, $"{s.Name} ist in deinen Armen. Ab ins Regal.");
                 if (r.Ok) _arms("grab");
             }, s.IsClosed && s.IsComplete, "action/pick_up"));
         _steps.AddChild(actions);
@@ -382,10 +400,10 @@ public partial class WorkbenchView : Control
             }
         }
 
-        // Beim Ziehen: passende Steckplätze leuchten
-        if (_dragging is { } part)
+        // Beim Ziehen: passende Steckplätze leuchten grün (unpassend: keine, Grund steht rot unten, D-024)
+        if (_dragging is { } part && DragCheck(part).Ok)
             foreach (var (name, pos) in SlotsFor(part, models, center))
-                AddHotspot(pos, 0.04f, Ui.Blue, "slot", name);
+                AddHotspot(pos, 0.04f, Ui.Green, "slot", name);
     }
 
     /// <summary>Wo das Teil hin könnte: Modell-Slots (slot_board, slot_psu, bay_N, slot_cpu_N, slot_ram_N, slot_nic) oder die Gehäusemitte.</summary>
@@ -482,13 +500,14 @@ public partial class WorkbenchView : Control
                 _pitch = Mathf.Clamp(_pitch + motion.Relative.Y * OrbitSpeed * GraphicsSettings.MouseSensitivity * GraphicsSettings.YSign, MinPitch, MaxPitch);
                 AcceptEvent();
                 return;
-            case InputEventMouseMotion motion when _panning || Input.IsKeyPressed(Key.Space):
+            case InputEventMouseMotion motion when _panning || Input.IsActionPressed("nah_schieben"):
                 _fly?.Kill();
                 var basis = _camera.GlobalBasis;
                 _target += (-basis.X * motion.Relative.X + basis.Y * motion.Relative.Y) * _distance * 0.0015f;
                 AcceptEvent();
                 return;
         }
+        if (e is InputEventMouseMotion hover) Hover(PartNear(hover.Position));
         if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb && Pick(mb.Position) is { } area && area.GetMeta("kind").AsString() == "step")
         {
             var data = area.GetMeta("data").AsString().Split('|');
@@ -499,6 +518,50 @@ public partial class WorkbenchView : Control
             AcceptEvent();
         }
     }
+
+    // ---------- Teil unter der Maus durchsichtig umreißen, auch wenn es verdeckt ist (Regel 14 „Hilfen“) ----------
+
+    private Part? _hovered;
+    private readonly Dictionary<MeshInstance3D, Material?> _xRayed = [];
+    private static readonly ShaderMaterial XRay = new()
+    {
+        Shader = new Shader
+        {
+            Code = """
+                shader_type spatial;
+                render_mode unshaded, depth_test_disabled, depth_draw_never, cull_back, shadows_disabled;
+                uniform vec4 color : source_color = vec4(0.3, 0.75, 1.0, 1.0);
+                void fragment() {
+                    float rim = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
+                    ALBEDO = color.rgb;
+                    ALPHA = 0.12 + 0.75 * pow(rim, 2.0);
+                }
+                """,
+        },
+    };
+
+    private void Hover(Part? part)
+    {
+        if (part == _hovered) return;
+        ClearXRay();
+        _hovered = part;
+        TooltipText = part is null ? "" : $"{Catalog.KindOf(part)} · {part.Name}";
+        if (part is null || !_models().TryGetValue(part, out var node) || !IsInstanceValid(node)) return;
+        foreach (var mesh in node.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().Append(node as MeshInstance3D))
+        {
+            if (mesh is null) continue;
+            _xRayed[mesh] = mesh.MaterialOverlay;
+            mesh.MaterialOverlay = XRay;
+        }
+    }
+
+    private void ClearXRay()
+    {
+        foreach (var (mesh, old) in _xRayed)
+            if (IsInstanceValid(mesh)) mesh.MaterialOverlay = old;
+        _xRayed.Clear();
+    }
+
 
     public override bool _CanDropData(Vector2 atPosition, Variant data) => _dragging is not null;
 
@@ -511,10 +574,18 @@ public partial class WorkbenchView : Control
         else Say("Daneben. Zieh das Teil auf einen leuchtenden Platz.", false);
     }
 
-    public void BeginDrag(Part part)
+    /// <summary>Passt das gezogene Teil? Ohne Server geht nur ein Gehäuse (an der Werkbank).</summary>
+    private ActionResult DragCheck(Part part) => Server is { } s
+        ? _game.CanInstallPart(s, part, handsOn: true)
+        : AtWorkbench && part is Chassis ? ActionResult.Success : ActionResult.Fail("Erst ein Gehäuse auf die Werkbank legen.");
+
+    public ActionResult BeginDrag(Part part)
     {
         _dragging = part;
+        var check = DragCheck(part);
+        if (!check.Ok) Say($"Passt nicht: {check.Reason}", false);
         Rebuild(force: true);
+        return check;
     }
 
     public void EndDrag()
@@ -617,7 +688,7 @@ public partial class WorkbenchView : Control
         Rebuild();
 
         // Q/E dreht stufenlos, solange gedrückt
-        var spin = _controlIn > 0 || !CanTurn ? 0 : (Input.IsKeyPressed(Key.E) ? 1 : 0) - (Input.IsKeyPressed(Key.Q) ? 1 : 0); // E vom Öffnen nicht als Drehen werten
+        var spin = _controlIn > 0 || !CanTurn ? 0 : (Input.IsActionPressed("nah_frei_rechts") ? 1 : 0) - (Input.IsActionPressed("nah_frei_links") ? 1 : 0); // E vom Öffnen nicht als Drehen werten
         if (spin != 0)
         {
             _turn?.Kill();
@@ -645,27 +716,44 @@ public partial class WorkbenchView : Control
     private bool _spun;
     private Node3D? _shownOpen;
 
-    // Tasten in _Input, damit fokussierte Knöpfe Leertaste und Tab nicht schlucken.
+    // Tasten in _Input, damit fokussierte Knöpfe Leertaste und Tab nicht schlucken. Belegung aus Controls (D-024).
     public override void _Input(InputEvent e)
     {
-        if (e is not InputEventKey { Pressed: true, Echo: false } key) return;
-        switch (key.Keycode)
-        {
-            case Key.F: Inspect(); break;
-            case Key.L: _undo.ButtonPressed = !_undo.ButtonPressed; break;
-            case Key.A when CanTurn: Turn(_serverYaw + 90, _serverTilt); break;
-            case Key.D when CanTurn: Turn(_serverYaw - 90, _serverTilt); break;
-            case Key.W when CanTurn: Turn(_serverYaw, 90); break;
-            case Key.S when CanTurn: Turn(_serverYaw, 0); break;
-            case Key.A or Key.D or Key.W or Key.S: Say("Im Regal ist kein Platz zum Drehen. Zum Drehen frei hinstellen.", false); break;
-            case Key.R: ResetView(); break;
-            case Key.Tab: NextStep(); break;
-            case Key.H: _keyBar.Visible = !_keyBar.Visible; break;
-            case Key.Space or Key.Q or Key.E: break; // gehalten: in _GuiInput/_Process
-            default: return;
-        }
+        if (e is not InputEventKey { Pressed: true, Echo: false }) return;
+        bool Is(string id) => Controls.Pressed(e, id);
+        if (Is("nah_pruefen")) Inspect();
+        else if (Is("nah_loesen")) _undo.ButtonPressed = !_undo.ButtonPressed;
+        else if (Is("nah_drehen_links")) TurnBy(90);
+        else if (Is("nah_drehen_rechts")) TurnBy(-90);
+        else if (Is("nah_kippen")) TiltTo(90);
+        else if (Is("nah_aufrichten")) TiltTo(0);
+        else if (Is("nah_ansicht")) ResetView();
+        else if (Is("nah_weiter")) NextStep();
+        else if (Is("nah_leiste")) _keyBar.Visible = !_keyBar.Visible;
+        else if (!(Is("nah_schieben") || Is("nah_frei_links") || Is("nah_frei_rechts"))) return; // gehalten: in _GuiInput/_Process
         GetViewport().SetInputAsHandled();
     }
+
+    private static Button ViewButton(string text, string tooltip, Action run)
+    {
+        var b = Ui.Button(text, run);
+        b.TooltipText = tooltip;
+        return b;
+    }
+
+    private void TurnBy(float degrees)
+    {
+        if (CanTurn) Turn(_serverYaw + degrees, _serverTilt);
+        else Say("Im Regal ist kein Platz zum Drehen. Zum Drehen frei hinstellen.", false);
+    }
+
+    private void TiltTo(float tilt)
+    {
+        if (CanTurn) Turn(_serverYaw, tilt);
+        else Say("Im Regal ist kein Platz zum Drehen. Zum Drehen frei hinstellen.", false);
+    }
+
+    private void TiltToggle() => TiltTo(_serverTilt > 45 ? 0 : 90);
 
     private void Do(ActionResult result, string success)
     {
@@ -694,9 +782,9 @@ public partial class WorkbenchView : Control
 
         public override Variant _GetDragData(Vector2 atPosition)
         {
-            var preview = Ui.Card(Ui.Yellow, Ui.Label(part.Name, wrap: false));
-            SetDragPreview(preview);
-            view.BeginDrag(part);
+            var check = view.BeginDrag(part);
+            var text = Ui.Label(check.Ok ? part.Name : $"{part.Name}\n{check.Reason}", wrap: false);
+            SetDragPreview(Ui.Card(check.Ok ? Ui.Green : Ui.Red, text));
             return part.Name;
         }
     }

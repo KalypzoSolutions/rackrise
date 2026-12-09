@@ -35,6 +35,20 @@ public partial class Player : CharacterBody3D
     /// <summary>Kennung des Objekts, auf das der Spieler gerade schaut (Meta "interact"), sonst null.</summary>
     public string? FocusedInteractable { get; private set; }
 
+    /// <summary>Körper dieses Objekts (für den Umriss).</summary>
+    public CollisionObject3D? FocusedBody { get; private set; }
+
+    // Klick-zum-Laufen (docs/features/controls/design.md Regel 6): Ziel auf dem Boden, gerade Linie
+    private Vector3? _walkTarget;
+    private double _stuckFor;
+
+    /// <summary>Zu einem Punkt laufen; WASD, ein Hindernis oder Ankommen beendet es.</summary>
+    public void WalkTo(Vector3 point)
+    {
+        _walkTarget = point;
+        _stuckFor = 0;
+    }
+
     public override void _Ready()
     {
         AddChild(new CollisionShape3D
@@ -147,6 +161,7 @@ public partial class Player : CharacterBody3D
         else if (@event is InputEventMouseButton { Pressed: true } && Input.MouseMode != Input.MouseModeEnum.Captured)
         {
             Input.MouseMode = Input.MouseModeEnum.Captured;
+            GetViewport().SetInputAsHandled(); // der Klick fängt nur die Maus wieder ein und benutzt nichts
         }
     }
 
@@ -155,13 +170,20 @@ public partial class Player : CharacterBody3D
         var input = Vector2.Zero;
         if (ControlsEnabled)
         {
-            if (Input.IsKeyPressed(Key.W)) input.Y -= 1;
-            if (Input.IsKeyPressed(Key.S)) input.Y += 1;
-            if (Input.IsKeyPressed(Key.A)) input.X -= 1;
-            if (Input.IsKeyPressed(Key.D)) input.X += 1;
+            if (Input.IsActionPressed("vor")) input.Y -= 1;
+            if (Input.IsActionPressed("zurueck")) input.Y += 1;
+            if (Input.IsActionPressed("links")) input.X -= 1;
+            if (Input.IsActionPressed("rechts")) input.X += 1;
         }
+        if (input != Vector2.Zero || !ControlsEnabled) _walkTarget = null;
 
         var direction = (Transform.Basis * new Vector3(input.X, 0, input.Y)).Normalized();
+        if (_walkTarget is { } goal)
+        {
+            var to = new Vector3(goal.X - GlobalPosition.X, 0, goal.Z - GlobalPosition.Z);
+            if (to.Length() < 0.2f) _walkTarget = null;
+            else direction = to.Normalized();
+        }
         var velocity = Velocity;
         var speed = WalkSpeed * (Carrying ? (float)Sim.Tuning.CarrySpeedFactor : 1f);
         velocity.X = direction.X * speed;
@@ -169,12 +191,17 @@ public partial class Player : CharacterBody3D
         velocity.Y = IsOnFloor() ? 0 : velocity.Y - Gravity * (float)delta;
         Velocity = velocity;
         MoveAndSlide();
+        if (_walkTarget is not null)
+        {
+            // Hängt an einer Wand fest: aufgeben statt endlos zu schieben
+            _stuckFor = GetRealVelocity().Length() < speed * 0.3f ? _stuckFor + delta : 0;
+            if (_stuckFor > 0.4) _walkTarget = null;
+        }
 
         UpdateBody(new Vector2(velocity.X, velocity.Z).Length() > 0.2f);
 
-        FocusedInteractable = _ray.IsColliding() && _ray.GetCollider() is Node node && node.HasMeta("interact")
-            ? node.GetMeta("interact").AsString()
-            : null;
+        FocusedBody = _ray.IsColliding() && _ray.GetCollider() is CollisionObject3D body && body.HasMeta("interact") ? body : null;
+        FocusedInteractable = FocusedBody?.GetMeta("interact").AsString();
     }
 
     private void UpdateBody(bool moving)

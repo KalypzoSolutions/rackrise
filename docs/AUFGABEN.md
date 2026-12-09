@@ -199,20 +199,20 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [x] Server drehen: A/D 90° um senkrechte Achse, W/S kippen, Q/E stufenlos; animiert mit Nachfedern; R zurücksetzen (Lösen/Festmachen jetzt auf L)
 - [x] Tab springt zum nächsten Bauschritt und richtet Kamera und Server aus
 - [x] Tastenleiste unten (H blendet aus)
-- [ ] Verdeckte Teile beim Darüberfahren durchsichtig umreißen
+- [x] Verdeckte Teile beim Darüberfahren durchsichtig umreißen *(WorkbenchView: Röntgen-Umriss ohne Tiefentest, Name als Tooltip)*
 - [x] Sim: Wartung am Aufstellort erlaubt (Seitenteil, Platte, RAM), Board/CPU/Netzteil/NIC nur an der Werkbank *(HandsOnAssemblyTests › Drives_ram_and_side_panel_can_be_serviced_where_the_server_stands)*
 - [x] „Aufschrauben“ an einem abgestellten Server (Regal oder frei) öffnet die Nahansicht vor Ort; Hot-Swap-Platten im Betrieb
 - [x] Maus-Empfindlichkeit und „Y umkehren“ auch in der Nahansicht *(Einstellungen › Steuerung, gilt im Gehen und in der Nahansicht)*
 
 ### Phase 20: Steuerung intuitiv und per Maus ([GDD Direction „Steuerung“](GDD.md#direction), D-024)
-- [ ] Bestandsaufnahme: alle Tasten im Spiel auflisten (E, G, F, Tab, L, T, R, WASD in der Nahansicht …) und je einen Maus-Weg festlegen
-- [ ] Gemeinsame Eingabe-Schicht (Godot Input Map): Aktionen statt fester Tasten, Tasten frei belegbar, Maus und Tastatur lösen dieselbe Aktion aus
-- [ ] Linksklick benutzt, hebt auf, baut ein, stellt ab (ersetzt E/G); Umriss und Hinweis mit Maussymbol beim Darüberfahren
-- [ ] Kurzer Rechtsklick öffnet am Objekt ein Kreismenü mit allen Aktionen; Rechts halten bleibt Umschauen (Nahansicht); Rechtsklick ins Leere oder beim Tragen = abbrechen/zurück
-- [ ] Daumentasten Maus 4/5: zurück/weiter in Nahansicht, Desktop und Browser
-- [ ] Ziehen mit Rückmeldung: passende Ziele grün, unpassende rot mit Grund (Teile, Kabel, Warenkorb)
-- [ ] HUD-Hinweise und Tastenleiste zeigen wahlweise Maus- oder Tastensymbole (Einstellung)
-- [ ] Optional: Doppelklick auf Boden/Gerät = hinlaufen (Klick-zum-Laufen)
+- [x] Bestandsaufnahme: alle Tasten im Spiel auflisten (E, G, F, Tab, L, T, R, WASD in der Nahansicht …) und je einen Maus-Weg festlegen *([Steuerung](features/controls/design.md))*
+- [x] Gemeinsame Eingabe-Schicht (Godot Input Map): Aktionen statt fester Tasten, Tasten frei belegbar, Maus und Tastatur lösen dieselbe Aktion aus *(Controls.cs; Einstellungen › Steuerung)*
+- [x] Linksklick benutzt, hebt auf, baut ein, stellt ab (ersetzt E/G); Umriss und Hinweis mit Maussymbol beim Darüberfahren
+- [x] Kurzer Rechtsklick öffnet am Objekt ein Kreismenü mit allen Aktionen; Rechts halten bleibt Umschauen (Nahansicht); Rechtsklick ins Leere oder beim Tragen = abbrechen/zurück *(Abweichung: ins Leere öffnet ein allgemeines Menü mit Laptop/Pause, beim Tragen eins mit Abstellen/Drehen; abbrechen nur mit Kabel in der Hand)*
+- [x] Daumentasten Maus 4/5: zurück/weiter in Nahansicht, Desktop und Browser
+- [x] Ziehen mit Rückmeldung: passende Ziele grün, unpassende rot mit Grund (Teile, Kabel, Warenkorb) *(Teile: `Server.CanInstall`, Test; Kabel und Warenkorb über Hinweis bzw. „Passt zu“)*
+- [x] HUD-Hinweise und Tastenleiste zeigen wahlweise Maus- oder Tastensymbole (Einstellung)
+- [x] Optional: Doppelklick auf Boden/Gerät = hinlaufen (Klick-zum-Laufen) *(gerade Linie, ohne Wegsuche)*
 - [ ] Prüfen: ein Durchlauf bis zum ersten bezahlten Server nur mit Maus (außer Konsoleneingabe, die einen Klick-Weg hat, D-002)
 
 ### Phase 21: Icons und Menüs ([UI-ICONS.md](UI-ICONS.md), D-017, D-024)
@@ -223,7 +223,7 @@ Ziel: Die Garage fühlt sich frei und lebendig an. Server stehen, wo man will, K
 - [x] Platzhalter-Zeichen in HUD, Garage-Dialogen, Werkbank, Desktop, Apps, Browser und Benachrichtigungen durch Icons ersetzen
 - [x] Desktop: App-Symbole, Startmenü, Fenster-Knöpfe, Tray mit Icons; Seiten-Logos in Tabs und Lesezeichen
 - [x] Eingabe-Symbole (Maustasten, Tastenkappe) in Hinweiszeile und Tastenleiste: `Ui.Key` zeigt für „LMT“, „RMT“, „MMT“, „Rad“, „Doppelklick“, „Ziehen“, „M4/M5“ das Maus-Icon, sonst die Tastenkappe
-- [ ] Umschalter Maus/Tasten in Einstellungen › Steuerung *(mit Phase 20: erst wenn es zu jeder Taste einen Maus-Weg gibt)*
+- [x] Umschalter Maus/Tasten in Einstellungen › Steuerung
 - [x] Neue Menüs aus [UI-ICONS.md](UI-ICONS.md) Abschnitt 3, die noch keine Phase haben: Einstellungen im Spiel (Grafik, Steuerung, Ton) aus dem Pausemenü erreichbar *(Reiter mit Icons, Esc geht zurück zur Pause; Maus-Empfindlichkeit 0,25–3×, „Y umkehren“, Lautstärke 0–100 %; in `user://settings.cfg`)*
 - [x] Prüfen: jedes Icon in 16 px auf hellem und dunklem Grund erkennbar; keine Platzhalter-Zeichen mehr im Code (`grep` nach den Zeichen aus der Liste) *(übrig nur Pfeile in Tooltips wie „Alt+←“, der Link „← alle Artikel“ und der Aufkleber-Witz „Ich ❤ RAID“)*
 

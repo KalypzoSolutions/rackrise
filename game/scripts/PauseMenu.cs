@@ -34,9 +34,10 @@ public partial class PauseMenu : Control
         return true;
     }
 
-    public void ShowPage(bool settings)
+    public void ShowPage(bool settings, int? tab = null)
     {
         _settingsOpen = settings;
+        _settingsTab = tab ?? _settingsTab;
         _confirmNewGame = false; // Rückfrage für „Neues Spiel“ gilt nach dem Neuaufbau wieder
         Ui.Clear(this);
         Build();
@@ -64,7 +65,7 @@ public partial class PauseMenu : Control
 
     private void BuildSettings()
     {
-        var (root, box) = Ui.Dialog("Einstellungen", 460);
+        var (root, box) = Ui.Dialog("Einstellungen", 560);
         AddChild(root);
         var tabs = new TabContainer();
         box.AddChild(tabs);
@@ -106,7 +107,59 @@ public partial class PauseMenu : Control
             v => $"{v:0.00}×", v => GraphicsSettings.MouseSensitivity = (float)v));
         box.AddChild(Toggle("Y umkehren", GraphicsSettings.InvertY, on => GraphicsSettings.InvertY = on));
         box.AddChild(Ui.Label("Gilt beim Umschauen im Gehen und in der Nahansicht an der Werkbank.", Ui.Muted));
+        box.AddChild(Toggle("Hinweise mit Maussymbolen", GraphicsSettings.MouseHints, on => GraphicsSettings.MouseHints = on));
+        box.AddChild(Ui.Label("Zeigt „Linksklick“ statt „E“, wo es einen Maus-Weg gibt (D-024).", Ui.Muted));
+
+        // Tastenbelegung: Klick auf eine Taste, dann die neue drücken (Esc bricht ab)
+        var list = new VBoxContainer();
+        foreach (var area in Controls.All.GroupBy(a => a.Area))
+        {
+            list.AddChild(Ui.Title(area.Key, 18));
+            foreach (var action in area)
+            {
+                var row = new HBoxContainer();
+                var name = Ui.Label(action.Name, wrap: false);
+                name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                row.AddChild(name);
+                row.AddChild(Ui.Label(Ui.IsMouseToken(action.Mouse) ? "" : action.Mouse, Ui.Muted, wrap: false));
+                if (Ui.IsMouseToken(action.Mouse)) row.AddChild(Ui.Key(action.Mouse));
+                var key = new Button { Text = Controls.KeyText(action.Id), CustomMinimumSize = new Vector2(120, 0), ToggleMode = true };
+                key.Pressed += () => Listen(action.Id, key);
+                row.AddChild(key);
+                list.AddChild(row);
+            }
+        }
+        var scroll = Ui.Scroll(list);
+        scroll.CustomMinimumSize = new Vector2(0, 170);
+        box.AddChild(scroll);
+        box.AddChild(Ui.Button("Standardbelegung", () =>
+        {
+            Controls.ResetAll();
+            ShowPage(settings: true);
+        }));
         return box;
+    }
+
+    private string? _listening;
+    private Button? _listenButton;
+
+    private void Listen(string id, Button button)
+    {
+        if (_listenButton is not null && _listenButton != button) _listenButton.ButtonPressed = false;
+        _listening = id;
+        _listenButton = button;
+        button.Text = "Taste drücken …";
+    }
+
+    public override void _Input(InputEvent e)
+    {
+        if (_listening is null || e is not InputEventKey { Pressed: true, Echo: false } key) return;
+        GetViewport().SetInputAsHandled(); // weder Esc-Menü noch Spiel bekommt die Taste
+        if (key.Keycode != Key.Escape) Controls.Bind(_listening, key.Keycode);
+        _listenButton!.ButtonPressed = false;
+        _listenButton.Text = Controls.KeyText(_listening);
+        _listening = null;
+        _listenButton = null;
     }
 
     private VBoxContainer AudioTab()

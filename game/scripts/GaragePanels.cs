@@ -151,7 +151,7 @@ public partial class ServerPanel(Sim.Game game, Server server, Action<string> ar
         Content.AddChild(Ui.Label($"Steckdosenleiste: {game.UsedPowerSockets}/{game.PowerSockets} belegt · Router/Switch: {game.UsedNetworkPorts}/{game.NetworkPorts} Ports belegt", Ui.Muted));
         if (!server.IsPlaced)
         {
-            Content.AddChild(Ui.Label($"{server.Name} ist in deinen Armen. G stellt ihn wieder ab.", Ui.Blue));
+            Content.AddChild(Ui.Label($"{server.Name} ist in deinen Armen. {Controls.Word("abstellen")} stellt ihn wieder ab.", Ui.Blue));
             return;
         }
         Content.AddChild(Ui.Card(Ui.Paper, ServerControls.Build(game, server, arms, Say, service, takeCable)));
