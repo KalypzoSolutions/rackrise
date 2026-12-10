@@ -974,7 +974,7 @@ public partial class Main : Node3D
     /// <summary>Server im Regal (auf shelf_slot_*) oder frei im Raum (D-018) mit Kollision und E für das Anschluss-Fenster.</summary>
     private (Node3D, StandardMaterial3D?) SpawnServer(Server server, int defaultSpot)
     {
-        // Fertiges Servermodell mit LEDs gibt es nur für die Blechkiste; Hot-Swap-Gehäuse zeigen ihr eigenes Modell.
+        // Fertiges Servermodell mit LEDs je Gehäuse (Models.SpawnServer, sonst Blechkiste); Hot-Swap-Gehäuse zeigen ihr eigenes Modell.
         // Offen oder unfertig abgestellt (UX-Update): Gehäuse mit den eingebauten Teilen, wie auf der Werkbank.
         var model = !server.IsClosed || !server.IsComplete ? BuildOpenServer(server, [])
             : server.Chassis is { } closed ? Models.SpawnServer(closed) : null;
