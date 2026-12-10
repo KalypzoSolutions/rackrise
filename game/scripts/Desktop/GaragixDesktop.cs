@@ -813,7 +813,7 @@ public partial class GaragixDesktop : Control
 
     private void PowerOn()
     {
-        var result = _game.PowerOnAdminPc();
+        var result = _game.Execute(new Sim.PowerOnAdminPc());
         if (!result.Ok)
         {
             _bootText.Text = result.Reason!;
@@ -856,7 +856,7 @@ public partial class GaragixDesktop : Control
     {
         SaveState();
         foreach (var w in _windows.ToList()) w.Close();
-        _game.ShutDownAdminPc();
+        _game.Execute(new Sim.ShutDownAdminPc());
         ShowOff();
         _bootText.Text = "Heruntergefahren. Die Server laufen weiter. (Der Kaffee leider auch nicht.)";
     }
@@ -1083,7 +1083,7 @@ public partial class GaragixDesktop : Control
     /// <summary>Neue Konsole mit „ssh &lt;server&gt;“ (Doppelklick in Serverliste, Wachhund, Suche, Alarm).</summary>
     public void OpenConsoleFor(string server)
     {
-        if (Open("konsole", newWindow: true)?.Content is ConsoleApp console) console.Terminal.Execute($"ssh {server}");
+        if (Open("konsole", newWindow: true)?.Content is ConsoleApp console) _game.Execute(new Sim.TerminalInput(console.ConsoleName, $"ssh {server}"));
     }
 
     /// <summary>Einstellungen auf einer Seite öffnen (anzeige, personalisierung, …).</summary>
@@ -1126,7 +1126,7 @@ public partial class GaragixDesktop : Control
 
     private Control CreateApp(string app, string id) => app switch
     {
-        "konsole" => new ConsoleApp(_game, id == "konsole-1" ? _game.Terminal : new Sim.Console.Terminal(_game)),
+        "konsole" => new ConsoleApp(_game, id),
         "surfbrett" => new BrowserApp(_game),
         "briefkasten" => new MailApp(_game),
         "wachhund" => new WatchdogApp(_game, this),

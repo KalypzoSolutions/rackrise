@@ -151,14 +151,14 @@ public partial class Main
 
     private void StoreCarried(Server server)
     {
-        var r = _game.StoreServer(server);
+        var r = _game.Execute(new StoreServer(server.Id));
         if (r.Ok) _player.PlayArms("insert");
         _hud.Notify(r.Ok ? $"{server.Name} steht im Lager. Ausgeschaltet, ohne Kabel." : r.Reason!);
     }
 
     private void TakeOutOfStorage(Server server)
     {
-        var r = _game.PickUp(server);
+        var r = _game.Execute(new PickUp(server.Id));
         if (r.Ok)
         {
             _player.PlayArms("grab");
@@ -200,7 +200,7 @@ public partial class StoragePanel(Game game, Action<Server> takeOut) : GarageDia
                 var p = part;
                 var row = new HBoxContainer();
                 row.AddChild(Ui.Label($"{p.Name} · {Catalog.Describe(p)} · {p.ConditionPercent} %{(p.IsBroken ? " · KAPUTT" : "")} · {Ui.Euro(Game.SellPrice(p))}", p.IsBroken ? Ui.Bad : null, wrap: false));
-                row.AddChild(Ui.Button("Verkaufen", () => Say(game.Sell(p), $"{p.Name} an Schrotti verkauft."), !p.IsBroken));
+                row.AddChild(Ui.Button("Verkaufen", () => Say(game.Execute(new SellPart(p.Id)), $"{p.Name} an Schrotti verkauft."), !p.IsBroken));
                 list.AddChild(row);
             }
         }

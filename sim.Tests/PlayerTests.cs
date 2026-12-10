@@ -92,7 +92,7 @@ public class PlayerTests
         game.Update(Hour * 10);
         var server = ReadyServer(game);
         var passed = false;
-        game.PassedOut += () => passed = true;
+        game.PassedOut += _ => passed = true;
         game.Energy = 0.5;
         var before = game.Clock.TotalDays;
 

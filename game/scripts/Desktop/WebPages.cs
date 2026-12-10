@@ -264,7 +264,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         if (query.Length > 0)
         {
             var saved = game.SavedSearches.Contains(query);
-            searchRow.AddChild(Ui.Button(saved ? "Suche gespeichert" : "Suche speichern", () => { game.SaveSearch(query); browser.Rerender(); }, !saved, "web/bookmark"));
+            searchRow.AddChild(Ui.Button(saved ? "Suche gespeichert" : "Suche speichern", () => { game.Execute(new Sim.SaveSearch(query)); browser.Rerender(); }, !saved, "web/bookmark"));
         }
         body.AddChild(searchRow);
         body.AddChild(FitPicker("Passt zu:", "(alles zeigen)", fit => ListAddress(kind, sort, type, 1, query, fit)));
@@ -326,12 +326,12 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
     }
 
     private Button WatchButton(Listing l, bool withText) =>
-        Ui.Button(withText ? (game.IsWatched(l.Id) ? "gemerkt" : "merken") : "", () => { game.ToggleWatch(l); browser.Rerender(); },
+        Ui.Button(withText ? (game.IsWatched(l.Id) ? "gemerkt" : "merken") : "", () => { game.Execute(new Sim.ToggleWatch(l.Id)); browser.Rerender(); },
             icon: game.IsWatched(l.Id) ? "web/watch_set" : "web/watch");
 
     private Button CartButton(Listing l) => game.BitbasarCart.Contains(l.Id)
         ? Ui.Button("Im Warenkorb ›", () => browser.Navigate("bitbasar.gx/warenkorb"), icon: "state/ok")
-        : Ui.Button("In den Warenkorb", () => { game.AddToCart(l); Sfx.Play("ding", -14); browser.Rerender(); }, icon: "web/cart_add");
+        : Ui.Button("In den Warenkorb", () => { game.Execute(new Sim.AddListingToCart(l.Id)); Sfx.Play("ding", -14); browser.Rerender(); }, icon: "web/cart_add");
 
     /// <summary>
     /// Leiste oben in jedem Shop: Startseite, großer Warenkorb-Knopf mit Anzahl und Summe, „Meine Käufe“ mit Paketen unterwegs.
@@ -463,7 +463,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             {
                 buttons.AddChild(Ui.Button($"Sofort kaufen ({Ui.Euro(l.PriceEuro + Tuning.BitbasarStandardEuro)} mit Standardversand)", () =>
                 {
-                    var r = game.Buy(l);
+                    var r = game.Execute(new Sim.BuyListing(l.Id));
                     Show(feedback, r, $"Gekauft! {l.Title} kommt in {Tuning.StandardDays} Tagen um 08:00. Status unter „Meine Käufe“.");
                     if (r.Ok) browser.Rerender();
                 }, game.Wallet.CanBuy, "web/cart"));
@@ -506,7 +506,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
                 input.PlaceholderText = "Betrag in Euro, z. B. 40";
                 return;
             }
-            var r = game.Bid(l, euro);
+            var r = game.Execute(new Sim.Bid(l.Id, euro));
             Show(feedback, r, $"Gebot steht. Du führst mit {Ui.Euro(game.ShownPrice(l))}.");
             // Erfolg zeigt die Karte selbst („du führst“); bei Fehlern bleibt der Hinweis stehen
             if (r.Ok) browser.Rerender();
@@ -551,10 +551,10 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
                     offer.Clear();
                     return;
                 }
-                var result = game.Haggle(l, euro);
+                var result = game.Execute(new Sim.Haggle(l.Id, euro));
                 if (!HaggleChats.TryGetValue(l.Id, out var list)) HaggleChats[l.Id] = list = [];
                 list.Add((true, $"Hallo, würdest du es für {Ui.Euro(euro)} machen?"));
-                list.Add((false, result.Message));
+                list.Add((false, result.Value?.Message ?? result.Reason!));
                 Sfx.Play("ping", -12);
                 browser.Rerender();
             }
@@ -637,7 +637,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
                 else if (target is not null) info.AddChild(Ui.IconLabel("web/fits", $"Passt zu {target.Name}", Ui.Good));
                 row.AddChild(info);
                 row.AddChild(Ui.Label(Ui.Euro(l.PriceEuro), wrap: false));
-                row.AddChild(Ui.Button("Entfernen", () => { game.RemoveFromCart(listing); browser.Rerender(); }));
+                row.AddChild(Ui.Button("Entfernen", () => { game.Execute(new Sim.RemoveListingFromCart(listing.Id)); browser.Rerender(); }));
                 box.AddChild(row);
             }
             body.AddChild(Ui.Card(Colors.White, box));
@@ -658,7 +658,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         pay.AddChild(Total(game.BitbasarCartItemsEuro, game.BitbasarCartShippingEuro(_bitbasarShipping)));
         pay.AddChild(Ui.Button("Jetzt kaufen", () =>
         {
-            var r = game.CheckoutBitbasar(_bitbasarShipping);
+            var r = game.Execute(new Sim.CheckoutBitbasar(_bitbasarShipping));
             Show(feedback, r, r.Reason ?? "Bezahlt!");
             if (r.Ok) browser.Navigate("bitbasar.gx/kaeufe");
         }, game.Wallet.CanBuy, "web/cart"));
@@ -692,7 +692,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             row.AddChild(live is null
                 ? Ui.Label($"{w.Title} · {Ui.Euro(w.Price)} · nicht mehr verfügbar", Ui.Muted, wrap: false)
                 : Link($"{w.Title} · {Ui.Euro(game.ShownPrice(live))} · noch {TimeLeft(live.EndsAt - game.Clock.TotalDays)}", $"bitbasar.gx/inserat/{w.ListingId}"));
-            row.AddChild(Ui.Button("entfernen", () => { game.RemoveWatch(item.ListingId); browser.Rerender(); }));
+            row.AddChild(Ui.Button("entfernen", () => { game.Execute(new Sim.RemoveWatch(item.ListingId)); browser.Rerender(); }));
             body.AddChild(row);
         }
         if (game.Watchlist.Count == 0) body.AddChild(Ui.Label("Noch nichts gemerkt. Endet eine gemerkte Auktion bald, sagt Bitbasar Bescheid.", Ui.Muted));
@@ -707,7 +707,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             var query = q;
             var row = new HBoxContainer();
             row.AddChild(Link($"„{q}“ · {game.Listings.Count(l => MatchesQuery(l, q.ToLowerInvariant()))} Treffer", ListAddress("alle", "neu", "alle", 1, q)));
-            row.AddChild(Ui.Button("entfernen", () => { game.RemoveSearch(query); browser.Rerender(); }));
+            row.AddChild(Ui.Button("entfernen", () => { game.Execute(new Sim.RemoveSearch(query)); browser.Rerender(); }));
             body.AddChild(row);
         }
         if (game.SavedSearches.Count == 0) body.AddChild(Ui.Label("Noch keine. Such etwas und klick auf „Suche speichern“.", Ui.Muted));
@@ -775,7 +775,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         if (!p.Delivered && !p.FromAuction && now < p.ShipAt)
         {
             var parcel = p;
-            box.AddChild(Ui.Button($"Stornieren (noch {TimeLeft(p.ShipAt - now)} möglich)", () => { Show(feedback, game.Cancel(parcel), "Storniert. Das Geld ist zurück."); browser.Rerender(); }));
+            box.AddChild(Ui.Button($"Stornieren (noch {TimeLeft(p.ShipAt - now)} möglich)", () => { Show(feedback, game.Execute(new Sim.CancelParcel(parcel.Id)), "Storniert. Das Geld ist zurück."); browser.Rerender(); }));
         }
         return Ui.Card(p.Delivered ? new Color("f2fbf4") : Colors.White, box);
     }
@@ -799,9 +799,9 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             var p = part;
             body.AddChild(p.IsBroken
                 ? Ui.Button($"{p.Name} · KAPUTT · Schrotti nimmt es für {Ui.Euro(Tuning.DisposalEuro)}",
-                    () => { Show(feedback, game.Dispose(p), $"{p.Name} ist entsorgt. Schrotti: „Ruhe in Frieden.“"); browser.Rerender(); })
+                    () => { Show(feedback, game.Execute(new Sim.DisposePart(p.Id)), $"{p.Name} ist entsorgt. Schrotti: „Ruhe in Frieden.“"); browser.Rerender(); })
                 : Ui.Button($"{p.Name} · Zustand {p.ConditionPercent} % · verkaufen für {Ui.Euro(Sim.Game.SellPrice(p))}",
-                    () => { Show(feedback, game.Sell(p), $"{p.Name} verkauft."); browser.Rerender(); }));
+                    () => { Show(feedback, game.Execute(new Sim.SellPart(p.Id)), $"{p.Name} verkauft."); browser.Rerender(); }));
         }
         if (game.Inventory.Count == 0) body.AddChild(Ui.Label("Das Lager ist leer.", Ui.Muted));
     }
@@ -818,7 +818,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             box.AddChild(Ui.Label(o.Description));
             var owned = game.Owns(o.Item);
             box.AddChild(Ui.Button(owned ? "hast du" : $"Kaufen · {Ui.Euro(o.PriceEuro)}",
-                () => { Show(feedback, game.BuyEquipment(o.Item), $"{o.Name} gehört jetzt dir."); browser.Rerender(); }, !owned && game.Wallet.CanBuy, owned ? "state/ok" : "web/cart"));
+                () => { Show(feedback, game.Execute(new Sim.BuyEquipment(o.Item)), $"{o.Name} gehört jetzt dir."); browser.Rerender(); }, !owned && game.Wallet.CanBuy, owned ? "state/ok" : "web/cart"));
             body.AddChild(Ui.Card(Colors.White, box));
         }
     }
@@ -858,8 +858,8 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             row.AddChild(info);
             row.AddChild(Ui.Title(Ui.Euro(Catalog.ListPrice(e)), 18));
             var buttons = new VBoxContainer();
-            buttons.AddChild(Ui.Button("Jetzt kaufen mit 1-Klick", () => { Show(feedback, game.BuyPackpferd(e), $"Bestellt: {e.Name}. Kommt übermorgen."); Sfx.Play("ding", -14); }, game.Wallet.CanBuy, "web/cart"));
-            buttons.AddChild(Ui.Button("Galopp: morgen da", () => { Show(feedback, game.BuyPackpferd(e, gallop: true), $"Galopp! {e.Name} kommt morgen."); Sfx.Play("ding", -14); }, game.Wallet.CanBuy, "web/cart_add"));
+            buttons.AddChild(Ui.Button("Jetzt kaufen mit 1-Klick", () => { Show(feedback, game.Execute(new Sim.BuyPackpferd(e.Name)), $"Bestellt: {e.Name}. Kommt übermorgen."); Sfx.Play("ding", -14); }, game.Wallet.CanBuy, "web/cart"));
+            buttons.AddChild(Ui.Button("Galopp: morgen da", () => { Show(feedback, game.Execute(new Sim.BuyPackpferd(e.Name, Gallop: true)), $"Galopp! {e.Name} kommt morgen."); Sfx.Play("ding", -14); }, game.Wallet.CanBuy, "web/cart_add"));
             row.AddChild(buttons);
             body.AddChild(Ui.Card(Colors.White, row));
         }
@@ -899,7 +899,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
                 info.AddChild(Ui.Label(string.Join(" · ", k.Parts.Select(e => e.Name)), Ui.Muted));
                 row.AddChild(info);
                 row.AddChild(Ui.Title(Ui.Euro(Sim.Game.DealerKitPrice(k)), 18));
-                row.AddChild(Ui.Button("Bausatz in den Warenkorb", () => { game.AddToCart(k); Sfx.Play("ding", -14); browser.Rerender(); }, icon: "web/cart_add"));
+                row.AddChild(Ui.Button("Bausatz in den Warenkorb", () => { game.Execute(new Sim.AddDealerKitToCart(k.Name)); Sfx.Play("ding", -14); browser.Rerender(); }, icon: "web/cart_add"));
                 body.AddChild(Ui.Card(new Color("fff8e1"), row));
             }
         }
@@ -914,7 +914,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             row.AddChild(Ui.Title(Ui.Euro(Sim.Game.DealerPrice(e)), 18));
             var inCart = game.BlechbudeCart.Count(n => n == e.Name);
             row.AddChild(Ui.Button(inCart > 0 ? $"Noch eins ({inCart} im Korb)" : "In den Warenkorb",
-                () => { game.AddToCart(e); Sfx.Play("ding", -14); browser.Rerender(); }, icon: inCart > 0 ? "state/ok" : "web/cart_add"));
+                () => { game.Execute(new Sim.AddDealerItemToCart(e.Name)); Sfx.Play("ding", -14); browser.Rerender(); }, icon: inCart > 0 ? "state/ok" : "web/cart_add"));
             body.AddChild(Ui.Card(Colors.White, row));
         }
 
@@ -928,7 +928,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             text.AddChild(Ui.Label(o.Description, Ui.Muted));
             box.AddChild(text);
             var owned = game.Owns(o.Item);
-            box.AddChild(Ui.Button(owned ? "hast du" : "Sofort kaufen", () => { Show(feedback, game.BuyEquipment(o.Item), $"{o.Name} gehört jetzt dir."); browser.Rerender(); },
+            box.AddChild(Ui.Button(owned ? "hast du" : "Sofort kaufen", () => { Show(feedback, game.Execute(new Sim.BuyEquipment(o.Item)), $"{o.Name} gehört jetzt dir."); browser.Rerender(); },
                 !owned && game.Wallet.CanBuy, owned ? "state/ok" : "web/cart"));
             body.AddChild(Ui.Card(Colors.White, box));
         }
@@ -952,7 +952,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
             row.AddChild(Ui.Label(Ui.Euro(PriceOf(group.Key) * group.Count()), wrap: false));
             var n = group.Key;
-            row.AddChild(Ui.Button("Eins weniger", () => { game.RemoveFromCart(n); browser.Rerender(); }));
+            row.AddChild(Ui.Button("Eins weniger", () => { game.Execute(new Sim.RemoveDealerItemFromCart(n)); browser.Rerender(); }));
             list.AddChild(row);
         }
         body.AddChild(Ui.Card(Colors.White, list));
@@ -972,7 +972,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         pay.AddChild(Total(items, game.BlechbudeShippingEuro(_blechbudeShipping, items)));
         pay.AddChild(Ui.Button("Jetzt kaufen", () =>
         {
-            var r = game.CheckoutBlechbude(_blechbudeShipping);
+            var r = game.Execute(new Sim.CheckoutBlechbude(_blechbudeShipping));
             Show(feedback, r, "Bezahlt!");
             if (r.Ok) browser.Navigate("blechbude.gx/kaeufe");
         }, game.Wallet.CanBuy, "web/cart"));
@@ -1016,7 +1016,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
                     + (l.Overdue > 0 ? $" · ÜBERFÄLLIG {Ui.Euro(l.Overdue)}" : ""), l.Overdue > 0 ? Ui.Red : null));
                 box.AddChild(Ui.Button($"Zurückzahlen: {Ui.Euro(l.PayoffEuro)} (Restzinsen entfallen)", () =>
                 {
-                    var r = game.RepayLoan(l);
+                    var r = game.Execute(new Sim.RepayLoan(l.Id));
                     browser.Navigate("sparschwein.gx");
                     if (!r.Ok) Sfx.Play("beep", -14);
                 }, game.Wallet.Balance - l.PayoffEuro >= Tuning.OverdraftLimitEuro));
@@ -1112,7 +1112,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
                     if (!GodotObject.IsInstanceValid(status)) return;
                     status.Text = text;
                     if (!last) return;
-                    var r = game.TakeLoan(amount, weeks);
+                    var r = game.Execute(new Sim.TakeLoan(amount, weeks));
                     status.Text = r.Ok ? r.Reason ?? text : r.Reason!;
                     browser.Navigate("sparschwein.gx");
                 };
@@ -1146,7 +1146,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
                 var index = i;
                 body.AddChild(Ui.Button(job.Answers[i].Text, () =>
                 {
-                    var r = game.DoSideJob(job, index);
+                    var r = game.Execute(new Sim.DoSideJob(job.Id, index));
                     result.Text = r.Ok ? $"{r.Value!.Text}\n+{Ui.Euro(r.Value.Pay)} · Es ist jetzt {(int)game.HourOfDay:00}:{(int)(game.HourOfDay % 1 * 60):00}." : r.Reason!;
                     result.Modulate = r.Ok ? Ui.Good : Ui.Bad;
                     Sfx.Play(r.Ok ? "ding" : "beep", -12);

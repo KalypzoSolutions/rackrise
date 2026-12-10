@@ -275,13 +275,13 @@ public sealed partial class Game
             || l.Parts.Any(p => Catalog.KindOf(p).ToLowerInvariant().Contains(q) || Catalog.Describe(p).ToLowerInvariant().Contains(q)));
     }
 
-    public void SaveSearch(string query)
+    internal void SaveSearch(string query)
     {
         if (query.Trim().Length > 0 && !_savedSearches.Contains(query.Trim())) _savedSearches.Add(query.Trim());
         MarketVersion++;
     }
 
-    public void RemoveSearch(string query)
+    internal void RemoveSearch(string query)
     {
         _savedSearches.Remove(query);
         MarketVersion++;
@@ -310,7 +310,7 @@ public sealed partial class Game
     public bool PlayerLeads(Listing l) => l.Kind == ListingKind.Auction && l.PlayerMaxBid > NpcBid(l, Clock.TotalDays);
 
     /// <summary>Höchstgebot abgeben; ein Bietagent erhöht bis dahin. Nur mit Guthaben (Dispo zählt nicht).</summary>
-    public ActionResult Bid(Listing listing, decimal maxBid)
+    internal ActionResult Bid(Listing listing, decimal maxBid)
     {
         var now = Clock.TotalDays;
         if (!_listings.Contains(listing) || now >= listing.EndsAt) return ActionResult.Fail("Die Auktion ist schon vorbei.");
@@ -375,7 +375,7 @@ public sealed partial class Game
 
     // ---------- Warenkörbe und Kasse ----------
 
-    public ActionResult AddToCart(Listing listing)
+    internal ActionResult AddToCart(Listing listing)
     {
         if (!_listings.Contains(listing)) return ActionResult.Fail("Schon verkauft. An einen Typen namens Kevin.");
         if (listing.Kind == ListingKind.Auction) return ActionResult.Fail("Auktionen kann man nicht in den Warenkorb legen. Bieten!");
@@ -385,13 +385,13 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
-    public void RemoveFromCart(Listing listing)
+    internal void RemoveFromCart(Listing listing)
     {
         _bitbasarCart.Remove(listing.Id);
         MarketVersion++;
     }
 
-    public ActionResult AddToCart(CatalogEntry entry)
+    internal ActionResult AddToCart(CatalogEntry entry)
     {
         if (!DealerOpen) return ActionResult.Fail($"Die Blechbude verkauft erst ab Ruf {Tuning.ReputationDealer} an dich.");
         if (!DealerOffers.Contains(entry)) return ActionResult.Fail("Das hat die Blechbude (noch) nicht.");
@@ -400,7 +400,7 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
-    public void RemoveFromCart(string entryName)
+    internal void RemoveFromCart(string entryName)
     {
         _blechbudeCart.Remove(entryName);
         MarketVersion++;
@@ -482,14 +482,14 @@ public sealed partial class Game
     }
 
     /// <summary>Bausatz in den Blechbude-Warenkorb: alle Teile einzeln (Summenpreis, Regel 10).</summary>
-    public ActionResult AddToCart(DealerKit kit)
+    internal ActionResult AddToCart(DealerKit kit)
     {
         if (!DealerKits.Any(k => k.Name == kit.Name)) return ActionResult.Fail("Den Bausatz hat die Blechbude (noch) nicht.");
         foreach (var e in kit.Parts) AddToCart(e);
         return ActionResult.Success;
     }
 
-    public ActionResult CheckoutBitbasar(Shipping wanted)
+    internal ActionResult CheckoutBitbasar(Shipping wanted)
     {
         var listings = BitbasarCartListings.ToList();
         if (listings.Count == 0) return ActionResult.Fail("Der Warenkorb ist leer.");
@@ -508,7 +508,7 @@ public sealed partial class Game
     }
 
     /// <summary>Sofort kaufen: ein Inserat allein mit Versandart (Klick-Weg, Bot).</summary>
-    public ActionResult Buy(Listing listing, Shipping shipping = Shipping.Standard) => BuyAt(listing, listing.PriceEuro, shipping);
+    internal ActionResult Buy(Listing listing, Shipping shipping = Shipping.Standard) => BuyAt(listing, listing.PriceEuro, shipping);
 
     private ActionResult BuyAt(Listing listing, decimal price, Shipping wanted = Shipping.Standard)
     {
@@ -568,7 +568,7 @@ public sealed partial class Game
         });
     }
 
-    public ActionResult CheckoutBlechbude(Shipping shipping)
+    internal ActionResult CheckoutBlechbude(Shipping shipping)
     {
         var entries = _blechbudeCart.Select(Catalog.Find).OfType<CatalogEntry>().ToList();
         if (entries.Count == 0) return ActionResult.Fail("Der Warenkorb ist leer.");
@@ -606,7 +606,7 @@ public sealed partial class Game
     public static double MorningOf(int day) => day - 1 + Tuning.InquiryHour / 24;
 
     /// <summary>Stornieren bis zum Verschicken: Geld komplett zurück (nicht bei Auktionen).</summary>
-    public ActionResult Cancel(Parcel parcel)
+    internal ActionResult Cancel(Parcel parcel)
     {
         if (parcel.FromAuction) return ActionResult.Fail("Gewonnene Auktionen kann man nicht stornieren. Gekauft ist gekauft.");
         if (parcel.Delivered || parcel.Cancelled || Clock.TotalDays >= parcel.ShipAt) return ActionResult.Fail("Schon verschickt. Zu spät.");
@@ -645,7 +645,7 @@ public sealed partial class Game
     // ---------- Feilschen, Verkaufen ----------
 
     /// <summary>Feilschen (Regel 4): ≥ 90 % angenommen, 70–90 % halbe Chance sonst Gegenangebot, darunter beleidigt.</summary>
-    public HaggleResult Haggle(Listing listing, decimal offer)
+    internal HaggleResult Haggle(Listing listing, decimal offer)
     {
         if (!_listings.Contains(listing)) return new(HaggleOutcome.NotAllowed, "Schon verkauft. An einen Typen namens Kevin.");
         if (listing.Kind == ListingKind.Auction) return new(HaggleOutcome.NotAllowed, "Bei Auktionen wird geboten, nicht gefeilscht.");
@@ -682,7 +682,7 @@ public sealed partial class Game
     }
 
     /// <summary>Teil aus dem Lager verkaufen (Regel 7).</summary>
-    public ActionResult Sell(Part part)
+    internal ActionResult Sell(Part part)
     {
         if (part.IsBroken) return ActionResult.Fail("Kaputtes kauft keiner. Ab zum Wertstoffhof (2 €).");
         if (!Inventory.Remove(part)) return ActionResult.Fail("Das Teil liegt nicht im Lager.");

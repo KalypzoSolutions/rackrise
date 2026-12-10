@@ -70,7 +70,7 @@ public partial class Main
         }
         var device = _game.DeviceById(port.DeviceId);
         if (device is null) return null;
-        if (device.Carried) return (HandPosition, Vector3.Down);
+        if (device.Carried) return CarrierHand(device) is { } held ? (held, Vector3.Down) : null;
         if (!_devices.TryGetValue(device, out var shown)) return null;
         var name = device.Kind == DeviceKind.PowerStrip ? $"socket_{port.Port}" : $"port_{port.Port}";
         var pos = Models.Find(shown.Node, name) is Node3D n ? n.GlobalPosition : shown.Node.GlobalPosition + new Vector3(0, 0.03f, 0);
@@ -89,7 +89,7 @@ public partial class Main
 
     private (Vector3 Pos, Vector3 Out)? DeviceJack(GarageDevice device)
     {
-        if (device.Carried) return (HandPosition, Vector3.Down);
+        if (device.Carried) return CarrierHand(device) is { } held ? (held, Vector3.Down) : null;
         if (!_devices.TryGetValue(device, out var shown)) return null;
         var size = DeviceSize(device);
         var b = shown.Node.GlobalBasis;
@@ -197,7 +197,7 @@ public partial class Main
         {
             var before = HandPort;
             var wasOn = _hand.Server?.IsPoweredOn == true;
-            var moved = _hand.Server is { } rs ? _game.RerouteCable(rs, _hand.Power, route, port) : _game.RerouteDevice(_hand.Device!, route, port);
+            var moved = _hand.Server is { } rs ? _game.Execute(new RerouteCable(rs.Id, _hand.Power, route, port)) : _game.Execute(new RerouteDevice(_hand.Device!.Id, route, port));
             if (!moved.Ok)
             {
                 _hud.Notify(moved.Reason!);
@@ -213,9 +213,9 @@ public partial class Main
         }
         var result = _hand switch
         {
-            { Server: { } s, Power: true } => _game.ConnectPower(s, port, route),
-            { Server: { } s } => _game.ConnectNetwork(s, port, route),
-            { Device: { } d } => _game.PlugDevice(d, port, route),
+            { Server: { } s, Power: true } => _game.Execute(new ConnectCable(s.Id, Power: true, port, route)),
+            { Server: { } s } => _game.Execute(new ConnectCable(s.Id, Power: false, port, route)),
+            { Device: { } d } => _game.Execute(new PlugDevice(d.Id, port!, route)),
             _ => ActionResult.Fail("?"),
         };
         if (!result.Ok)

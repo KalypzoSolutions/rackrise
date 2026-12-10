@@ -17,12 +17,12 @@ public sealed class DevicePages(Sim.Game game, BrowserApp browser)
     public static void DemoLogin(Sim.Game game)
     {
         if (game.Router is not { } router) return;
-        game.RestartDevice(router);
+        game.Execute(new Sim.RestartDevice(router.Id));
         LoggedIn[router.Id] = Sim.Game.DefaultLogin(router).Password;
         if (game.Servers.FirstOrDefault() is { } s)
         {
-            game.Allow(22, s.Name);
-            game.Allow(3306, s.Name);
+            game.Execute(new Sim.AllowPort(22, s.Name));
+            game.Execute(new Sim.AllowPort(3306, s.Name));
         }
     }
 
@@ -191,14 +191,14 @@ public sealed class DevicePages(Sim.Game game, BrowserApp browser)
         {
             var row = new HBoxContainer();
             row.AddChild(Inline($"Port {f.Port} → {f.Server}{(open.Contains(f) ? "  (kein Dienst dahinter!)" : "")}", look, open.Contains(f) ? Ui.Red : null));
-            row.AddChild(Ui.Button("Sperren", () => { game.Deny(f.Port, f.Server); browser.Rerender(); }));
+            row.AddChild(Ui.Button("Sperren", () => { game.Execute(new Sim.DenyPort(f.Port, f.Server)); browser.Rerender(); }));
             c.AddChild(row);
         }
         foreach (var f in d.Denied.ToList())
         {
             var row = new HBoxContainer();
             row.AddChild(Inline($"GESPERRT: Port {f.Port} → {f.Server}", look, Ui.Muted));
-            row.AddChild(Ui.Button("Freigeben", () => { game.Allow(f.Port, f.Server); browser.Rerender(); }));
+            row.AddChild(Ui.Button("Freigeben", () => { game.Execute(new Sim.AllowPort(f.Port, f.Server)); browser.Rerender(); }));
             c.AddChild(row);
         }
         if (d.Forwards.Count + d.Denied.Count == 0) c.AddChild(Text("Keine Regeln.", look, Ui.Muted));
@@ -215,7 +215,7 @@ public sealed class DevicePages(Sim.Game game, BrowserApp browser)
         add.AddChild(Ui.Button("Freigeben", () =>
         {
             if (server.Selected < 0) return;
-            var r = game.Allow((int)port.Value, server.GetItemText(server.Selected));
+            var r = game.Execute(new Sim.AllowPort((int)port.Value, server.GetItemText(server.Selected)));
             if (r.Ok) browser.Rerender();
             else feedback.Text = r.Reason;
         }, game.Servers.Count > 0));
@@ -236,9 +236,9 @@ public sealed class DevicePages(Sim.Game game, BrowserApp browser)
             foreach (var (id, name) in d.Vlans) vlan.AddItem($"VLAN {id} {name}", id);
             vlan.Select(vlan.GetItemIndex(d.VlanOf(p.Port)));
             var port = p.Port;
-            vlan.ItemSelected += i => { game.AssignVlan(d, port, vlan.GetItemId((int)i)); browser.Rerender(); };
+            vlan.ItemSelected += i => { game.Execute(new Sim.AssignVlan(d.Id, port, vlan.GetItemId((int)i))); browser.Rerender(); };
             row.AddChild(vlan);
-            row.AddChild(Ui.Button(off ? "Einschalten" : "Ausschalten", () => { game.SetPort(d, port, off); browser.Rerender(); }));
+            row.AddChild(Ui.Button(off ? "Einschalten" : "Ausschalten", () => { game.Execute(new Sim.SetPort(d.Id, port, off)); browser.Rerender(); }));
             c.AddChild(row);
         }
     }
@@ -250,7 +250,7 @@ public sealed class DevicePages(Sim.Game game, BrowserApp browser)
             var row = new HBoxContainer();
             var ports = string.Join(", ", Enumerable.Range(0, d.Ports).Where(p => d.VlanOf(p) == id).Select(p => p + 1));
             row.AddChild(Inline($"VLAN {id} „{name}“ · Ports: {(ports.Length == 0 ? "keine" : ports)}", look));
-            if (id != 1) row.AddChild(Ui.Button("Löschen", () => { game.RemoveVlan(d, id); browser.Rerender(); }));
+            if (id != 1) row.AddChild(Ui.Button("Löschen", () => { game.Execute(new Sim.RemoveVlan(d.Id, id)); browser.Rerender(); }));
             c.AddChild(row);
         }
         var add = new HBoxContainer();
@@ -262,7 +262,7 @@ public sealed class DevicePages(Sim.Game game, BrowserApp browser)
         add.AddChild(name2);
         add.AddChild(Ui.Button("Anlegen", () =>
         {
-            var r = game.AddVlan(d, (int)number.Value, name2.Text);
+            var r = game.Execute(new Sim.AddVlan(d.Id, (int)number.Value, name2.Text));
             if (r.Ok) browser.Rerender();
             else feedback.Text = r.Reason;
         }));
@@ -281,7 +281,7 @@ public sealed class DevicePages(Sim.Game game, BrowserApp browser)
         row.AddChild(pw);
         row.AddChild(Ui.Button("Passwort ändern", () =>
         {
-            var r = game.ChangePassword(d, pw.Text);
+            var r = game.Execute(new Sim.ChangePassword(d.Id, pw.Text));
             if (r.Ok) LoggedIn[d.Id] = pw.Text;
             feedback.Text = r.Reason ?? "";
             if (r.Ok) browser.Rerender();
@@ -289,7 +289,7 @@ public sealed class DevicePages(Sim.Game game, BrowserApp browser)
         c.AddChild(row);
         c.AddChild(Ui.Button("Neu starten", () =>
         {
-            game.RestartDevice(d);
+            game.Execute(new Sim.RestartDevice(d.Id));
             browser.Rerender();
         }));
         c.AddChild(feedback);

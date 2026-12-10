@@ -51,13 +51,14 @@ public sealed partial class Game
             "Lena (Informatikstudentin)",
             Product.MiniVps,
             "Hi! Ich brauch nen kleinen Server für mein Uni-Projekt. Muss nicht schnell sein, nur nicht ständig weg. Kaffee geht auf mich!"));
+        game.AssignIds();
         return game;
     }
 
     // ---------- Server und Teile ----------
 
     /// <summary>Neuer Server, der schon im Regal steht und angeschlossen ist (Klick-Weg, Tests, alte Spielstände).</summary>
-    public Server AddServer(string name) => AddServer(name, plug: true);
+    internal Server AddServer(string name) => AddServer(name, plug: true);
 
     private Server AddServer(string name, bool plug)
     {
@@ -74,7 +75,7 @@ public sealed partial class Game
     public Server? WorkbenchServer => _servers.FirstOrDefault(s => s.Location == ServerLocation.Workbench);
 
     /// <summary>Neuen Server auf der Werkbank anfangen: noch nicht im Regal, keine Kabel (Zusammenbau Regeln 6, 12, 13).</summary>
-    public ActionResult<Server> StartServerOnWorkbench(string? name = null)
+    internal ActionResult<Server> StartServerOnWorkbench(string? name = null)
     {
         if (WorkbenchServer is { } busy) return ActionResult<Server>.Fail($"Auf der Werkbank liegt schon {busy.Name}.");
         name ??= NextServerName();
@@ -106,7 +107,7 @@ public sealed partial class Game
     /// Teil aus dem Inventar in den Server einbauen. <paramref name="handsOn"/>: wie an der Werkbank, Schrauben und Kabel
     /// fehlen danach noch (Zusammenbau Regel 9); sonst fertig verschraubt.
     /// </summary>
-    public ActionResult InstallPart(Server server, Part part, bool handsOn = false)
+    internal ActionResult InstallPart(Server server, Part part, bool handsOn = false)
     {
         if (!Inventory.Contains(part)) return ActionResult.Fail("Das Teil liegt nicht im Inventar.");
         if (handsOn && CanWorkOn(server, part) is { Ok: false } where) return where;
@@ -124,7 +125,7 @@ public sealed partial class Game
     }
 
     /// <summary>Teil aus dem Server ausbauen und ins Inventar legen.</summary>
-    public ActionResult RemovePart(Server server, Part part, bool handsOn = false)
+    internal ActionResult RemovePart(Server server, Part part, bool handsOn = false)
     {
         if (handsOn && CanWorkOn(server, part) is { Ok: false } where) return where;
         var result = server.TryRemove(part, handsOn);
@@ -181,7 +182,7 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
-    public Contract AcceptInquiry(Inquiry inquiry)
+    internal Contract AcceptInquiry(Inquiry inquiry)
     {
         var check = CanAccept(inquiry);
         if (!check.Ok) throw new InvalidOperationException(check.Reason);
@@ -201,7 +202,7 @@ public sealed partial class Game
     public double AllocatedCores(Server server) => ContractsOn(server).Sum(c => CoresOn(c, server));
 
     /// <summary>Firmen-Cluster auf mehreren Servern bereitstellen: jeder dediziert, alle verschieden (Kunden Regel 10).</summary>
-    public ActionResult Provision(Contract contract, IReadOnlyList<Server> servers)
+    internal ActionResult Provision(Contract contract, IReadOnlyList<Server> servers)
     {
         if (contract.Product.ServerCount <= 1) return servers.Count == 1 ? Provision(contract, servers[0]) : ActionResult.Fail("Dieser Kunde braucht genau einen Server.");
         if (contract.Status != ContractStatus.WaitingForProvisioning)
@@ -230,7 +231,7 @@ public sealed partial class Game
     }
 
     /// <summary>Kunden auf einem Server bereitstellen. Kerne dürfen überbucht werden, RAM und Speicher nicht.</summary>
-    public ActionResult Provision(Contract contract, Server server)
+    internal ActionResult Provision(Contract contract, Server server)
     {
         if (contract.Product.ServerCount > 1)
             return ActionResult.Fail($"Ein Cluster braucht {contract.Product.ServerCount} Server auf einmal.");
@@ -257,6 +258,13 @@ public sealed partial class Game
     public void Update(double realSeconds)
     {
         if (Clock.IsPaused) return;
+        var outer = Unattended();
+        try { Run(realSeconds); }
+        finally { _acting = outer; }
+    }
+
+    private void Run(double realSeconds)
+    {
         var remaining = realSeconds;
         while (remaining > 0)
         {
@@ -277,6 +285,7 @@ public sealed partial class Game
             if (before < InquirySecondsIntoDay && Clock.SecondsIntoDay >= InquirySecondsIntoDay) OnMorning();
             CheckAlerts();
         }
+        AssignIds();
     }
 
     private void Simulate(double seconds)

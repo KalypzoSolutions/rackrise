@@ -38,7 +38,7 @@ public sealed partial class Game
     public static bool CheckLogin(GarageDevice device, string user, string password) =>
         user == DefaultLogin(device).User && password == (device.Password ?? DefaultLogin(device).Password);
 
-    public ActionResult ChangePassword(GarageDevice device, string password)
+    internal ActionResult ChangePassword(GarageDevice device, string password)
     {
         if (password.Length < Tuning.MinPasswordLength) return ActionResult.Fail($"Mindestens {Tuning.MinPasswordLength} Zeichen. „1234“ zählt nicht als Passwort.");
         if (password == DefaultLogin(device).Password) return ActionResult.Fail("Das ist das alte Standard-Passwort. Netter Versuch.");
@@ -76,7 +76,7 @@ public sealed partial class Game
     }
 
     /// <summary>Reset-Knopf hinten (Regel 5): Werkszustand. Der Router vergisst dabei alle Freigaben.</summary>
-    public ActionResult ResetDevice(GarageDevice device)
+    internal ActionResult ResetDevice(GarageDevice device)
     {
         if (!device.Manageable) return ActionResult.Fail("Hat keinen Reset-Knopf. Nur Stecker.");
         device.ResetConfig();
@@ -86,7 +86,7 @@ public sealed partial class Game
 
     // ---------- Ports und VLANs (gemanagte Switches) ----------
 
-    public ActionResult SetPort(GarageDevice device, int port, bool up)
+    internal ActionResult SetPort(GarageDevice device, int port, bool up)
     {
         if (port < 0 || port >= device.Ports) return ActionResult.Fail($"Port {port + 1} gibt es nicht ({device.Ports} Ports).");
         if (up) device.DisabledPorts.Remove(port);
@@ -95,7 +95,7 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
-    public ActionResult AddVlan(GarageDevice device, int id, string name)
+    internal ActionResult AddVlan(GarageDevice device, int id, string name)
     {
         if (device.Model?.Managed != true) return ActionResult.Fail("VLANs gibt es nur auf gemanagten Switches.");
         if (id is < 2 or > 4094) return ActionResult.Fail("VLAN-Nummer 2–4094 (1 ist das Standard-Netz).");
@@ -104,7 +104,7 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
-    public ActionResult RemoveVlan(GarageDevice device, int id)
+    internal ActionResult RemoveVlan(GarageDevice device, int id)
     {
         if (id == 1) return ActionResult.Fail("VLAN 1 bleibt. Darüber redest du mit dem Gerät.");
         if (!device.Vlans.Remove(id)) return ActionResult.Fail($"VLAN {id} gibt es nicht.");
@@ -112,7 +112,7 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
-    public ActionResult AssignVlan(GarageDevice device, int port, int id)
+    internal ActionResult AssignVlan(GarageDevice device, int port, int id)
     {
         if (device.Model?.Managed != true) return ActionResult.Fail("VLANs gibt es nur auf gemanagten Switches.");
         if (port < 0 || port >= device.Ports) return ActionResult.Fail($"Port {port + 1} gibt es nicht ({device.Ports} Ports).");
@@ -124,7 +124,7 @@ public sealed partial class Game
 
     // ---------- Firewall und Portfreigaben (Router, Regel 4) ----------
 
-    public ActionResult Allow(int port, string serverName)
+    internal ActionResult Allow(int port, string serverName)
     {
         if (Router is not { } router) return ActionResult.Fail("Kein Router an der Internet-Dose.");
         if (port is < 1 or > 65535) return ActionResult.Fail("Ports gehen von 1 bis 65535.");
@@ -135,7 +135,7 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
-    public ActionResult Deny(int port, string serverName)
+    internal ActionResult Deny(int port, string serverName)
     {
         if (Router is not { } router) return ActionResult.Fail("Kein Router an der Internet-Dose.");
         var name = FindServer(serverName)?.Name ?? serverName;
@@ -159,7 +159,7 @@ public sealed partial class Game
     }
 
     /// <summary>„Erreichbarkeit prüfen“ (Regel 8): fehlende Freigaben mit einem Klick setzen.</summary>
-    public ActionResult FixReachability(Contract contract)
+    internal ActionResult FixReachability(Contract contract)
     {
         if (Router is null) return ActionResult.Fail("Kein Router an der Internet-Dose.");
         var missing = MissingForwards(contract);

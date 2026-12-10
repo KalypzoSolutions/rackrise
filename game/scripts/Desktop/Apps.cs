@@ -5,7 +5,7 @@ using RackRise.Sim.Servers;
 namespace RackRise.Client.Desktop;
 
 /// <summary>Konsole: Verlauf, Eingabe, Tab-Vervollständigung, Pfeil hoch (docs/features/terminal/design.md). Mehrere Fenster = mehrere Shells.</summary>
-public partial class ConsoleApp(Sim.Game game, Sim.Console.Terminal terminal) : VBoxContainer, IFocusable
+public partial class ConsoleApp(Sim.Game game, string console) : VBoxContainer, IFocusable
 {
     private readonly List<string> _history = [];
     private int _historyIndex;
@@ -14,7 +14,8 @@ public partial class ConsoleApp(Sim.Game game, Sim.Console.Terminal terminal) : 
     private LineEdit _input = null!;
     private int _shownLines = -1;
 
-    public Sim.Console.Terminal Terminal => terminal;
+    public string ConsoleName => console;
+    public Sim.Console.Terminal Terminal => game.ConsoleOf(game.ActingPlayer, console);
 
     public override void _Ready()
     {
@@ -42,28 +43,28 @@ public partial class ConsoleApp(Sim.Game game, Sim.Console.Terminal terminal) : 
         _input.GuiInput += OnKey;
         row.AddChild(_input);
         column.AddChild(row);
-        if (terminal.Log.Count == 0)
-            terminal.Log.Add("Garagix Admin-Konsole. Tipp: help\nTab ergänzt Befehle und Servernamen, Pfeil hoch holt alte Befehle.");
+        if (Terminal.Log.Count == 0)
+            Terminal.Log.Add("Garagix Admin-Konsole. Tipp: help\nTab ergänzt Befehle und Servernamen, Pfeil hoch holt alte Befehle.");
     }
 
     public void FocusInput() => _input.CallDeferred(Control.MethodName.GrabFocus);
 
     public override void _Process(double delta)
     {
-        if (terminal.Log.Count != _shownLines)
+        if (Terminal.Log.Count != _shownLines)
         {
-            _shownLines = terminal.Log.Count;
-            _log.Text = string.Join("\n", terminal.Log.TakeLast(400));
+            _shownLines = Terminal.Log.Count;
+            _log.Text = string.Join("\n", Terminal.Log.TakeLast(400));
         }
-        _prompt.Text = terminal.Prompt;
-        _input.Secret = terminal.AwaitingPassword;
+        _prompt.Text = Terminal.Prompt;
+        _input.Secret = Terminal.AwaitingPassword;
     }
 
     private void Submit(string text)
     {
-        if (!string.IsNullOrWhiteSpace(text) && !terminal.AwaitingPassword) _history.Add(text); // Passwörter nicht in den Verlauf
+        if (!string.IsNullOrWhiteSpace(text) && !Terminal.AwaitingPassword) _history.Add(text); // Passwörter nicht in den Verlauf
         _historyIndex = _history.Count;
-        terminal.Execute(text);
+        game.Execute(new Sim.TerminalInput(console, text));
         _input.Clear();
     }
 
@@ -83,10 +84,10 @@ public partial class ConsoleApp(Sim.Game game, Sim.Console.Terminal terminal) : 
             case Key.Tab when !key.AltPressed:
                 var (completed, options) = Complete(game, _input.Text);
                 Set(completed);
-                if (options.Count > 1) terminal.Log.Add(string.Join("  ", options)); // wie Bash: Kandidaten zeigen
+                if (options.Count > 1) Terminal.Log.Add(string.Join("  ", options)); // wie Bash: Kandidaten zeigen
                 break;
             case Key.L when key.CtrlPressed:
-                terminal.Log.Clear();
+                Terminal.Log.Clear();
                 break;
             default:
                 return;
@@ -137,6 +138,10 @@ public abstract partial class ListApp : VBoxContainer
     private Label _message = null!;
     private double _timer;
     protected virtual double RefreshSeconds => 0.5;
+
+    /// <summary>Konsolen-Befehl per Knopf; gibt die Ausgabe (oder den Grund, warum es nicht ging) zurück.</summary>
+    protected static string Click(Sim.Game game, Server server, string command) =>
+        game.Execute(new Sim.TerminalClick(server.Id, command)) is var r && r.Ok ? r.Value! : r.Reason!;
     protected virtual string Signature => "";
     private string? _shownSignature;
 
@@ -216,11 +221,11 @@ public partial class MailApp(Sim.Game game) : ListApp
             var can = game.CanAccept(i);
             buttons.AddChild(Ui.Button("Annehmen", () =>
             {
-                game.AcceptInquiry(i);
+                if (game.Execute(new Sim.AcceptInquiry(i.Id)) is { Ok: false } r) { Say(r.Reason!, false); return; }
                 Say("Angenommen. Jetzt innerhalb eines Spieltags bereitstellen!", true);
                 Refresh();
             }, can.Ok));
-            buttons.AddChild(Ui.Button("Ablehnen", () => { game.DeclineInquiry(i); Say($"{i.CustomerName} abgelehnt. Kostet nichts.", true); Refresh(); }));
+            buttons.AddChild(Ui.Button("Ablehnen", () => { game.Execute(new Sim.DeclineInquiry(i.Id)); Say($"{i.CustomerName} abgelehnt. Kostet nichts.", true); Refresh(); }));
             if (!can.Ok) buttons.AddChild(Ui.Label(can.Reason!, Ui.Bad, wrap: false));
             box.AddChild(buttons);
             // Vorab sehen, ob ein Server Platz hat (UX-Update)
@@ -248,7 +253,7 @@ public partial class MailApp(Sim.Game game) : ListApp
                 foreach (var p in problems) box.AddChild(Ui.Label("⚠ " + p, Ui.Bad));
                 box.AddChild(Ui.Button("Erreichbarkeit prüfen", () =>
                 {
-                    var r = game.FixReachability(c);
+                    var r = game.Execute(new Sim.FixReachability(c.Id));
                     Say(r.Reason ?? "", r.Ok);
                     Refresh();
                 }));
@@ -261,7 +266,7 @@ public partial class MailApp(Sim.Game game) : ListApp
                     var free = game.Servers.Where(s => s.IsUp && !game.ContractsOn(s).Any()).Take(c.Product.ServerCount).ToList();
                     row.AddChild(Ui.Button($"Bereitstellen auf {string.Join(", ", free.Select(s => s.Name))}", () =>
                     {
-                        var r = game.Provision(c, free);
+                        var r = game.Execute(new Sim.Provision(c.Id, free.Select(s => s.Id).ToList()));
                         Report(r, $"{c.CustomerName} läuft jetzt im Cluster.");
                         Refresh();
                     }, free.Count == c.Product.ServerCount));
@@ -272,7 +277,7 @@ public partial class MailApp(Sim.Game game) : ListApp
                     if (game.BestServerFor(c) is { } best)
                         row.AddChild(Ui.Button($"Bereitstellen auf {best.Name} (am meisten frei)", () =>
                         {
-                            Report(game.Provision(c, best), $"{c.CustomerName} läuft jetzt auf {best.Name}.");
+                            Report(game.Execute(new Sim.Provision(c.Id, [best.Id])), $"{c.CustomerName} läuft jetzt auf {best.Name}.");
                             Refresh();
                         }, icon: "state/ok"));
                     foreach (var server in game.Servers)
@@ -282,15 +287,15 @@ public partial class MailApp(Sim.Game game) : ListApp
                         if (game.CanProvision(c, s).Ok)
                             row.AddChild(Ui.Button($"auf {s.Name}", () =>
                             {
-                                Report(game.Provision(c, s), $"{c.CustomerName} läuft jetzt auf {s.Name}.");
+                                Report(game.Execute(new Sim.Provision(c.Id, [s.Id])), $"{c.CustomerName} läuft jetzt auf {s.Name}.");
                                 Refresh();
                             }));
                         else if (game.FitsExceptServices(c, s) && game.MissingServices(c.Product, s) is { Count: > 0 } missing)
                             row.AddChild(Ui.Button($"{s.Name}: {string.Join(", ", missing)} installieren", () =>
                             {
                                 var install = missing.Where(m => !s.IsServiceInstalled(m)).ToList();
-                                var output = install.Count > 0 ? game.Terminal.ExecuteViaClick(s, "apt install " + string.Join(' ', install))
-                                    : string.Join("\n", missing.Select(m => game.Terminal.ExecuteViaClick(s, "systemctl start " + m)));
+                                var output = install.Count > 0 ? Click(game, s, "apt install " + string.Join(' ', install))
+                                    : string.Join("\n", missing.Select(m => Click(game, s, "systemctl start " + m)));
                                 Say(output, true);
                                 Refresh();
                             }, s.Job is null));
@@ -399,7 +404,7 @@ public partial class ServerListApp(Sim.Game game, GaragixDesktop desktop) : List
             // Umziehen (Kunden Regel 16): je Kunde auf den passenden Server mit dem meisten freien RAM
             foreach (var c in game.ContractsOn(s).Where(c => c.Product.ServerCount == 1))
                 if (game.Servers.Where(t => game.CanMigrate(c, t).Ok).MaxBy(game.FreeRamGb) is { } target)
-                    row.AddChild(Ui.Button($"{c.CustomerName} → {target.Name}", () => Report(game.Migrate(c, target), $"{c.CustomerName} zieht auf {target.Name} um.")));
+                    row.AddChild(Ui.Button($"{c.CustomerName} → {target.Name}", () => Report(game.Execute(new Sim.Migrate(c.Id, target.Id)), $"{c.CustomerName} zieht auf {target.Name} um.")));
             foreach (var pkg in new[] { "nginx", "mariadb", "minecraft-server" })
                 if (s.IsUp && !s.IsServiceInstalled(pkg))
                 {
@@ -416,7 +421,7 @@ public partial class ServerListApp(Sim.Game game, GaragixDesktop desktop) : List
         List.AddChild(Ui.Label("Knöpfe tippen den Befehl für dich, brauchen aber doppelt so lange. Selbst tippen ist schneller! Doppelklick auf einen Server öffnet eine Konsole mit ssh.", Ui.Muted));
     }
 
-    private void Click(Server server, string command) => Say(game.Terminal.ExecuteViaClick(server, command), true);
+    private void Click(Server server, string command) => Say(Click(game, server, command), true);
 
     private HBoxContainer RenameRow(Server s)
     {
@@ -424,7 +429,7 @@ public partial class ServerListApp(Sim.Game game, GaragixDesktop desktop) : List
         var input = new LineEdit { Text = s.Name, CustomMinimumSize = new Vector2(180, 0), MaxLength = 15 };
         void Done(bool save)
         {
-            if (save && game.RenameServer(s, input.Text) is { Ok: false } r) { Say(r.Reason!, false); return; }
+            if (save && game.Execute(new Sim.RenameServer(s.Id, input.Text)) is { Ok: false } r) { Say(r.Reason!, false); return; }
             _renaming = null;
             Refresh();
         }
@@ -460,7 +465,7 @@ public partial class WatchdogApp(Sim.Game game, GaragixDesktop desktop) : ListAp
         List.AddChild(Ui.Card(Ui.Paper, room));
 
         var wake = new CheckBox { Text = "Bei kritischem Alarm aus dem Schlaf wecken", ButtonPressed = game.WakeOnCriticalAlert };
-        wake.Toggled += on => game.WakeOnCriticalAlert = on;
+        wake.Toggled += on => game.Execute(new Sim.SetWakeOnCriticalAlert(on));
         List.AddChild(wake);
 
         List.AddChild(Ui.Label($"{monitored.Count} von {game.Servers.Count} Servern überwacht", Ui.Muted));
@@ -475,14 +480,14 @@ public partial class WatchdogApp(Sim.Game game, GaragixDesktop desktop) : ListAp
         var open = game.Alerts.Count(a => !a.Acknowledged);
         var header = new HBoxContainer();
         header.AddChild(Ui.Title($"Alarme · {open} offen", 20));
-        header.AddChild(Ui.Button("Alle quittieren", () => { game.AcknowledgeAll(); Refresh(); }, open > 0));
+        header.AddChild(Ui.Button("Alle quittieren", () => { game.Execute(new Sim.AcknowledgeAll()); Refresh(); }, open > 0));
         List.AddChild(header);
         foreach (var alert in game.Alerts.Reverse().Take(20))
         {
             var a = alert;
             var row = new HBoxContainer();
             row.AddChild(Ui.Label($"{(a.Critical ? "‼" : "•")} Tag {a.Day} · {a.Text}", a.Acknowledged ? Ui.Muted : Ui.Bad, wrap: false));
-            if (!a.Acknowledged) row.AddChild(Ui.Button("Quittieren", () => { game.Acknowledge(a); Refresh(); }));
+            if (!a.Acknowledged) row.AddChild(Ui.Button("Quittieren", () => { game.Execute(new Sim.Acknowledge(a.Id)); Refresh(); }));
             List.AddChild(row);
         }
         if (game.Alerts.Count == 0) List.AddChild(Ui.Label("Alles ruhig. Verdächtig ruhig.", Ui.Muted));
@@ -579,7 +584,7 @@ public partial class ChatApp(Sim.Game game) : VBoxContainer, IFocusable
     private void Send(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
-        game.ChatToBuddy(text);
+        game.Execute(new Sim.ChatToBuddy(text));
         _input.Clear();
     }
 
@@ -714,14 +719,14 @@ public partial class SettingsApp(Sim.Game game, GaragixDesktop desktop) : HBoxCo
             case "garage":
                 _page.AddChild(Ui.Label("Firmenname (für deine Homepage im Surfbrett)", Ui.Muted));
                 var company = new LineEdit { Text = game.CompanyName };
-                company.TextSubmitted += t => { if (t.Trim().Length > 0) game.CompanyName = t.Trim(); };
-                company.FocusExited += () => { if (company.Text.Trim().Length > 0) game.CompanyName = company.Text.Trim(); };
+                company.TextSubmitted += t => { if (t.Trim().Length > 0) game.Execute(new Sim.SetCompanyName(t)); };
+                company.FocusExited += () => { if (company.Text.Trim().Length > 0) game.Execute(new Sim.SetCompanyName(company.Text)); };
                 _page.AddChild(company);
                 var mute = new CheckBox { Text = $"{Sim.Game.BuddyName} stummschalten (er ist nicht beleidigt. Doch.)", ButtonPressed = game.BuddyMuted };
-                mute.Toggled += on => game.BuddyMuted = on;
+                mute.Toggled += on => game.Execute(new Sim.MuteBuddy(on));
                 _page.AddChild(mute);
                 var wake = new CheckBox { Text = "Bei kritischem Alarm aus dem Schlaf wecken", ButtonPressed = game.WakeOnCriticalAlert };
-                wake.Toggled += on => game.WakeOnCriticalAlert = on;
+                wake.Toggled += on => game.Execute(new Sim.SetWakeOnCriticalAlert(on));
                 _page.AddChild(wake);
                 break;
             case "info":

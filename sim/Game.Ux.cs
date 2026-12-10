@@ -10,7 +10,7 @@ public sealed partial class Game
     private static readonly Regex HostNamePattern = new("^[a-z0-9][a-z0-9-]{1,14}$");
 
     /// <summary>Server umbenennen (hostnamectl set-hostname). Freigaben, Alarme und Tipps ziehen mit.</summary>
-    public ActionResult RenameServer(Server server, string name)
+    internal ActionResult RenameServer(Server server, string name)
     {
         name = name.Trim().ToLowerInvariant();
         if (!HostNamePattern.IsMatch(name)) return ActionResult.Fail("Name: 2–15 Zeichen, nur a–z, 0–9 und Bindestrich, nicht mit Bindestrich anfangen.");
@@ -46,7 +46,7 @@ public sealed partial class Game
     }
 
     /// <summary>„Anschließen“ (Kreismenü): fehlendes Strom- und Netzkabel an den ersten freien Platz, ohne verlegte Route.</summary>
-    public ActionResult PlugIn(Server server)
+    internal ActionResult PlugIn(Server server)
     {
         if (server.PowerPlugged && server.NetworkPlugged) return ActionResult.Fail("Strom und Netz stecken schon.");
         if (!server.PowerPlugged && ConnectPower(server) is { Ok: false } power) return power;
