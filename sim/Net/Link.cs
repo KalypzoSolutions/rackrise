@@ -29,15 +29,28 @@ internal sealed record Msg(
     string? Password = null);
 
 /// <summary>TCP-Verbindung mit JSON-Zeilen. Liest nie blockierend; Fehler oder Unsinn schließen die Verbindung.</summary>
-internal sealed class Link(TcpClient tcp) : IDisposable
+internal sealed class Link : IDisposable
 {
-    private const int MaxBytes = 64 << 20; // ein Spielstand passt locker rein, Müll nicht ewig
     private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault };
-    private readonly NetworkStream _stream = tcp.GetStream();
+    private readonly TcpClient tcp;
+    private readonly NetworkStream _stream;
     private readonly byte[] _chunk = new byte[64 << 10];
     private readonly List<byte> _buffer = [];
+    private int _scanned; // bis hier gibt es im Puffer keinen Zeilenumbruch
+
+    public Link(TcpClient tcp)
+    {
+        this.tcp = tcp;
+        // Großer Sendepuffer: Hängt ein Mitspieler ein paar Sekunden (Fenster verschoben), puffert das System statt den Host anzuhalten.
+        tcp.SendBufferSize = 8 << 20;
+        _stream = tcp.GetStream();
+        _stream.WriteTimeout = 3000; // hängt er länger, fliegt er raus
+    }
 
     public bool Closed { get; private set; }
+
+    /// <summary>Höchstens so viele Bytes ohne Zeilenende. Vor dem Hallo klein (Fremde), danach passt ein Spielstand rein.</summary>
+    public int MaxBytes { get; set; } = 64 << 20;
 
     public void Send(Msg msg)
     {
@@ -67,7 +80,7 @@ internal sealed class Link(TcpClient tcp) : IDisposable
         catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException) { Closed = true; }
 
         int start = 0, end;
-        while ((end = _buffer.IndexOf((byte)'\n', start)) >= 0)
+        while ((end = _buffer.IndexOf((byte)'\n', Math.Max(start, _scanned))) >= 0)
         {
             try
             {
@@ -77,6 +90,7 @@ internal sealed class Link(TcpClient tcp) : IDisposable
             start = end + 1;
         }
         _buffer.RemoveRange(0, start);
+        _scanned = _buffer.Count;
         return messages;
     }
 

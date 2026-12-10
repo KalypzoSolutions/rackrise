@@ -90,7 +90,7 @@ public sealed class HostSession : IDisposable
                 continue;
             }
             tcp.NoDelay = true;
-            _peers.Add(new Peer(new Link(tcp)));
+            _peers.Add(new Peer(new Link(tcp) { MaxBytes = 16 << 10 }));
         }
         foreach (var peer in _peers.ToList())
         {
@@ -131,6 +131,7 @@ public sealed class HostSession : IDisposable
                 // Erst alle anderen bekommen den Beitritt, dann der Neue die Welt danach.
                 var joined = (ActionResult<int>)Log(new Join(name!), cseq: 0);
                 (peer.Player, peer.Name) = (joined.Value, name!);
+                peer.Link.MaxBytes = 1 << 20; // Befehle (auch Dokumente) und Orte
                 SendWelcome(peer);
                 Notices.Enqueue($"{name} ist dabei.");
                 return;

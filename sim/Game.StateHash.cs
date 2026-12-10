@@ -28,7 +28,7 @@ public sealed partial class Game
             {
                 Position = null,
                 // Eine frische Konsole verhält sich wie keine; die Anzeige legt sie beim Öffnen an.
-                Consoles = p.Consoles?.Where(c => c.Value.Session is not null || c.Value.Cwd != Console.Terminal.AdminHome)
+                Consoles = p.Consoles?.Where(c => !Console.Terminal.IsFresh(c.Value))
                     .ToDictionary(c => c.Key, c => c.Value with { Log = [] }) is { Count: > 0 } used ? used : null,
             }).ToList(),
         };

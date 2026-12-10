@@ -201,4 +201,32 @@ public class SessionTests
         Assert.False(strip.Carried);
         Assert.True(game.Execute(new PickUpDevice(strip.Id)).Ok);
     }
+    [Fact]
+    public void A_router_login_survives_joining()
+    {
+        var game = Game.NewGame(1);
+        var router = game.Devices.First(d => d.Kind == DeviceKind.Router);
+        var (user, password) = Game.DefaultLogin(router);
+        game.Execute(new TerminalInput("laptop", $"ssh {user}@{game.AddressOf(router)}"));
+        game.Execute(new TerminalInput("laptop", password));
+        Assert.Same(router, game.ConsoleOf(game.Players[0], "laptop").DeviceSession);
+        game.Execute(new TerminalInput("konsole-2", $"ssh {user}@{game.AddressOf(router)}")); // wartet aufs Passwort
+
+        var copy = Game.FromSaveJson(game.ToSaveJson(), session: true);
+        Assert.Equal(game.StateHash(), copy.StateHash());
+        Assert.Equal(router.Id, copy.ConsoleOf(copy.Players[0], "laptop").DeviceSession?.Id);
+        Assert.True(copy.ConsoleOf(copy.Players[0], "konsole-2").AwaitingPassword);
+    }
+
+    [Fact]
+    public void A_side_job_does_not_fast_forward_the_others()
+    {
+        var game = Game.NewGame(1);
+        game.Execute(new Join("Lars"));
+        game.Update(Tuning.RealSecondsPerDay); // morgens kommen Jobs
+        var job = game.SideJobOffers.First();
+        var before = game.Clock.TotalDays;
+        Assert.True(game.Execute(new DoSideJob(job.Id, 0)).Ok);
+        Assert.Equal(before, game.Clock.TotalDays, 9);
+    }
 }

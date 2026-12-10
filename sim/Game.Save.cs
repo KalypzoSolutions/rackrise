@@ -86,7 +86,7 @@ public sealed partial class Game
             c.Servers.Skip(1).Select(x => x.Name).ToList(), c.OwnNetwork, c.UnreachableSeconds,
             c.ActiveSecondsToday, c.NoRenewal, c.MigrationEndsAt, c.Id)).ToList(),
         _inquiries.Select(i => new InquiryData(i.CustomerName, i.Product.Name, i.Message, i.DurationWeeks, i.ExpiresAtDay, i.OwnNetwork, i.Id)).ToList(),
-        new TerminalData(Terminal.Session?.Name, Terminal.Cwd, Terminal.Log.TakeLast(SavedLogLines).ToList()),
+        Terminal.ToData(SavedLogLines),
         LastStatement is { } st
             ? new StatementData(st.Week, st.Income, st.SlaCredits, st.Electricity, st.ReputationChange, st.CancelledCustomers.ToList())
             : null,
@@ -206,8 +206,6 @@ public sealed partial class Game
         game._alerts.AddRange((data.Alerts ?? []).Select(a => new Alert(a.Id, a.Day, a.Server, a.Text, a.Critical) { Acknowledged = a.Acknowledged }));
         game._activeAlertKeys.UnionWith(data.ActiveAlertKeys ?? []);
         game._nextAlertId = Math.Max(1, data.NextAlertId);
-        game.Terminal.Log.AddRange(data.Terminal.Log);
-        game.Terminal.Restore(data.Terminal.Session is null ? null : game.FindServer(data.Terminal.Session), data.Terminal.Cwd);
 
         if (data.Power is { } pw)
         {
@@ -310,6 +308,8 @@ public sealed partial class Game
 
         if (data.LastStatement is { } st)
             game.LastStatement = new WeeklyStatement(st.Week, st.Income, st.SlaCredits, st.Electricity, st.ReputationChange, st.CancelledCustomers);
+        game.Terminal.Restore(data.Terminal);
+        game.RestoreConsoles(data.Players);
         game._nextId = Math.Max(1, data.NextId); // vor Version 15 sind alle Ids 0 und werden hier vergeben
         game.AssignIds();
         return game;

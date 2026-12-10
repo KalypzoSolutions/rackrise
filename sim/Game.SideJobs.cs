@@ -98,7 +98,8 @@ public sealed partial class Game
 
         LastSideJobDay = Clock.Day;
         _sideJobOffers.Remove(job.Id);
-        Update(Tuning.SideJobDays * Tuning.RealSecondsPerDay); // Server laufen weiter (Edge case)
+        // Server laufen weiter (Edge case). Zusammen läuft die Zeit für die anderen normal weiter: kein Vorspulen.
+        if (_players.Count(p => p.Online) == 1) Update(Tuning.SideJobDays * Tuning.RealSecondsPerDay);
 
         var chosen = job.Answers[answer];
         var pay = job.Pay;

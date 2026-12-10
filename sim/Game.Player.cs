@@ -380,8 +380,15 @@ public sealed partial class Game
 
     private List<Save.PlayerStateData> PlayersToData() => _players.Select(p => new Save.PlayerStateData(
         p.Id, p.Name, p.Color, p.Position, p.Energy, p.CupsToday, p.CupDay, p.JitterUntilDay, p.IsSleeping ? p.SleepUntilDay : null, p.OwnsLaptop,
-        p.Consoles.Count == 0 ? null : p.Consoles.OrderBy(c => c.Key, StringComparer.Ordinal).ToDictionary(c => c.Key,
-            c => new Save.TerminalData(c.Value.Session?.Name, c.Value.Cwd, c.Value.Log.TakeLast(SavedLogLines).ToList())))).ToList();
+        p.Consoles.Count == 0 ? null : p.Consoles.OrderBy(c => c.Key, StringComparer.Ordinal).ToDictionary(c => c.Key, c => c.Value.ToData(SavedLogLines)))).ToList();
+
+    /// <summary>Konsolen der Spieler, nach Servern und Geräten.</summary>
+    private void RestoreConsoles(List<Save.PlayerStateData>? players)
+    {
+        foreach (var d in players ?? [])
+            foreach (var (name, t) in d.Consoles ?? [])
+                ConsoleOf(PlayerById(d.Id)!, name).Restore(t);
+    }
 
     /// <summary>Ab Version 15: alle Spieler. Spieler 1 kam schon über <see cref="RestorePlayer"/>; hier Name, Farbe, Laptop und die Mitspieler.</summary>
     private void RestorePlayers(List<Save.PlayerStateData>? players)
@@ -398,12 +405,6 @@ public sealed partial class Game
             p.CupDay = d.CupDay;
             p.JitterUntilDay = d.JitterUntilDay;
             p.OwnsLaptop = d.OwnsLaptop;
-            foreach (var (name, t) in d.Consoles ?? [])
-            {
-                var terminal = ConsoleOf(p, name);
-                terminal.Log.AddRange(t.Log);
-                terminal.Restore(t.Session is null ? null : FindServer(t.Session), t.Cwd);
-            }
             if (d.SleepUntilDay is { } until && !p.IsSleeping)
             {
                 _acting = p;

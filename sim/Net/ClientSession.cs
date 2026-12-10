@@ -19,7 +19,7 @@ public sealed class ClientSession : IDisposable
     private long _n, _cseq, _waitingFor, _lastPosition;
     private GameCommand? _pending;
     private object? _result;
-    private bool _resyncing;
+    private bool _resyncing, _inSend;
 
     /// <summary>Die gemeinsame Welt. Nach einem Neuabgleich ein neues Objekt (die Anzeige baut sich dann neu auf).</summary>
     public Game Game { get; private set; } = null!;
@@ -99,7 +99,7 @@ public sealed class ClientSession : IDisposable
                 _n = msg.N;
                 var command = GameCommand.FromJson(msg.Cmd ?? "");
                 var result = command.BoxedSafely(Game);
-                if (command.Player == Game.LocalPlayer && msg.CSeq == _waitingFor && _waitingFor != 0) _result = result;
+                if (command.Player == Game.LocalPlayer && msg.CSeq == _waitingFor && _waitingFor != 0) Answered(result);
                 return;
             case "tick" when msg.N > _n:
                 _n = msg.N;
@@ -111,7 +111,7 @@ public sealed class ClientSession : IDisposable
                 _link.Send(new Msg("resync"));
                 return;
             case "reject" when msg.CSeq == _waitingFor && _pending is not null:
-                _result = _pending.Failed(msg.Reason ?? "Abgelehnt.");
+                Answered(_pending.Failed(msg.Reason ?? "Abgelehnt."));
                 return;
             case "pos":
                 _positions[msg.From] = new Placement(msg.X, msg.Y, msg.Z, msg.Yaw);
@@ -129,14 +129,14 @@ public sealed class ClientSession : IDisposable
         Game = game;
         _n = welcome.N;
         _resyncing = false;
-        if (_waitingFor != 0 && _pending is not null) _result = _pending.Failed("Kurz neu abgeglichen. Bitte nochmal.");
+        if (_waitingFor != 0 && _pending is not null) Answered(_pending.Failed("Kurz neu abgeglichen. Bitte nochmal."));
     }
 
     private object Send(GameCommand command)
     {
         if (Lost is not null || _link.Closed) return command.Failed("Keine Verbindung zum Host.");
-        if (_waitingFor != 0) return command.Failed("Moment, der Host ist noch dran.");
-        (_waitingFor, _pending, _result) = (++_cseq, command, null);
+        if (_waitingFor != 0) return command.Failed("Moment, der Host ist noch mit deinem letzten Befehl dran.");
+        (_waitingFor, _pending, _result, _inSend) = (++_cseq, command, null, true);
         _link.Send(new Msg("cmd", Cmd: command.ToJson(), CSeq: _waitingFor));
         var deadline = Environment.TickCount64 + CommandTimeoutMs;
         while (_result is null && !_link.Closed && Environment.TickCount64 < deadline)
@@ -144,9 +144,19 @@ public sealed class ClientSession : IDisposable
             _link.Wait(20);
             Poll();
         }
-        var result = _result ?? command.Failed("Der Host antwortet nicht.");
+        _inSend = false;
+        if (_result is not { } result)
+            // Bleibt offen: Kommt der Befehl doch noch an, gilt er; bis dahin geht kein neuer raus (sonst doppelt gekauft).
+            return command.Failed("Der Host antwortet gerade nicht. Kommt der Befehl noch an, passiert er trotzdem.");
         (_waitingFor, _pending, _result) = (0, null, null);
         return result;
+    }
+
+    /// <summary>Antwort auf den offenen Befehl; kommt sie nach dem Warten, ist er damit erledigt.</summary>
+    private void Answered(object result)
+    {
+        if (_inSend) _result = result;
+        else (_waitingFor, _pending, _result) = (0, null, null);
     }
 
     public void Dispose()

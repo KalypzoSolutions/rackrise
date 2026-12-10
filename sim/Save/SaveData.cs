@@ -228,6 +228,8 @@ public sealed record BankData(decimal ElectricityToday, decimal IncomeThisWeek, 
 
 public sealed record InquiryData(string CustomerName, string Product, string Message, int DurationWeeks = 0, double? ExpiresAtDay = null, bool OwnNetwork = false, int Id = 0);
 
-public sealed record TerminalData(string? Session, string Cwd, List<string> Log);
+public sealed record TerminalData(string? Session, string Cwd, List<string> Log,
+    // ab Version 15: per ssh angemeldetes Gerät bzw. Gerät, das gerade nach dem Passwort fragt (0 = keins)
+    int Device = 0, int PendingDevice = 0, string? PendingUser = null);
 
 public sealed record StatementData(int Week, decimal Income, decimal SlaCredits, decimal Electricity, int ReputationChange, List<string> CancelledCustomers);

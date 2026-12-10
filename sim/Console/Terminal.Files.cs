@@ -16,11 +16,21 @@ public sealed partial class Terminal
 
     private string CwdFor(Server? target) => ReferenceEquals(target, Session) ? Cwd : HomeOf(target);
 
-    internal void Restore(Server? session, string cwd)
+    internal Save.TerminalData ToData(int logLines) => new(Session?.Name, Cwd, Log.TakeLast(logLines).ToList(),
+        DeviceSession?.Id ?? 0, _pendingLogin?.Device.Id ?? 0, _pendingLogin?.User);
+
+    /// <summary>Nach dem Laden (Server und Geräte sind schon da).</summary>
+    internal void Restore(Save.TerminalData data)
     {
-        Session = session;
-        Cwd = cwd;
+        Log.AddRange(data.Log);
+        Session = data.Session is null ? null : game.FindServer(data.Session);
+        Cwd = data.Cwd;
+        DeviceSession = game.DeviceById(data.Device);
+        _pendingLogin = game.DeviceById(data.PendingDevice) is { } d ? (d, data.PendingUser ?? "root") : null;
     }
+
+    /// <summary>Unbenutzt: verhält sich wie eine gerade geöffnete Konsole.</summary>
+    internal static bool IsFresh(Save.TerminalData d) => d.Session is null && d.Cwd == AdminHome && d.Device == 0 && d.PendingDevice == 0;
 
     private void CloseSession()
     {
