@@ -1,4 +1,5 @@
 import sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).resolve().parents[1])); import common as c
+import teile  # noqa: E402
 """Nr. 4 – RAM „Gedächtnisstütze 4 GB DDR3“ (MODELLE.md 3.4, 4.1). Budget nur 600."""
 import bpy
 
@@ -83,6 +84,7 @@ def build():
          ((-0.0003, -0.0005), (0.0014, 0.0030)), ((-0.0003, -0.0042), (0.0017, 0.0017))]
     flat([rect(sx + dx, sy + dy, w, h) for (dx, dy), (w, h) in q], bk, sz + 0.0007, "question_mark")
 
+    teile.defekt(body, scorch=[((0.03, 0.018, F + 0.0032), "z", 0.006)], smoke=(0.03, 0.05, 0), smoke_size=0.012)
     bpy.context.view_layer.update()
     part_anims(body, tilt=(0, 0, 8))
 

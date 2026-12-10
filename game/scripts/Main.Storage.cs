@@ -113,7 +113,13 @@ public partial class Main
         foreach (var mesh in root.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
             var t = Transform3D.Identity;
-            for (Node? n = mesh; n is Node3D n3 && n != root; n = n.GetParent()) t = n3.Transform * t;
+            var visible = true; // ausgeblendeter Zustand (state_defekt) zählt nicht mit; Knoten hängen hier noch nicht im Baum
+            for (Node? n = mesh; n is Node3D n3 && n != root; n = n.GetParent())
+            {
+                t = n3.Transform * t;
+                visible &= n3.Visible;
+            }
+            if (!visible) continue;
             var box = t * mesh.GetAabb();
             total = total is { } a ? a.Merge(box) : box;
         }
@@ -138,11 +144,11 @@ public partial class Main
         }
         foreach (var server in _game.StoredServers)
         {
-            var signature = $"{server.RackSlot}:{server.IsClosed && server.IsComplete}:{server.Parts.Count()}";
+            var signature = $"{server.RackSlot}:{server.IsClosed && server.IsComplete}:{server.Parts.Count()}:{server.Parts.Count(p => p.IsBroken)}";
             if (_storedServers.TryGetValue(server, out var shown) && shown.Signature == signature) continue;
             shown.Node?.QueueFree();
             var slot = server.RackSlot ?? 0;
-            var model = (!server.IsClosed || !server.IsComplete ? BuildOpenServer(server, []) : Models.Spawn("servers/server_blechkiste_2000.glb"))
+            var model = (!server.IsClosed || !server.IsComplete ? BuildOpenServer(server, []) : server.Chassis is { } closed ? Models.SpawnServer(closed) : null)
                         ?? new MeshInstance3D { Mesh = new BoxMesh { Size = ServerSize }, Position = new Vector3(0, ServerSize.Y / 2, 0) };
             StorageSlot($"server_slot_{slot}", new Vector3(-0.38f + 0.38f * (slot % 3), slot < 3 ? 0.05f : 0.62f, 0)).AddChild(model);
             _storedServers[server] = (model, signature);
@@ -182,6 +188,7 @@ public partial class StoragePanel(Game game, Action<Server> takeOut) : GarageDia
         {
             var s = server;
             var row = new HBoxContainer();
+            row.AddChild(Ui.PhotoRect(Models.Photo(s.Parts.ToList(), s.IsClosed && s.IsComplete), 64));
             var state = !s.IsComplete ? "unfertig" : !s.IsClosed ? "offen" : "fertig";
             row.AddChild(Ui.Label($"{s.Name} · {state} · {s.Parts.Count()} Teile · Teilewert {Ui.Euro(Game.StripValue(s))}", null, wrap: false));
             row.AddChild(Ui.Button("Herausnehmen", () => takeOut(s), game.CarriedServer is null && game.CarriedDevice is null, "action/pick_up"));
@@ -199,6 +206,7 @@ public partial class StoragePanel(Game game, Action<Server> takeOut) : GarageDia
             {
                 var p = part;
                 var row = new HBoxContainer();
+                row.AddChild(Ui.PhotoRect(Models.Photo(p), 64));
                 row.AddChild(Ui.Label($"{p.Name} · {Catalog.Describe(p)} · {p.ConditionPercent} %{(p.IsBroken ? " · KAPUTT" : "")} · {Ui.Euro(Game.SellPrice(p))}", p.IsBroken ? Ui.Bad : null, wrap: false));
                 row.AddChild(Ui.Button("Verkaufen", () => Say(game.Execute(new SellPart(p.Id)), $"{p.Name} an Schrotti verkauft."), !p.IsBroken));
                 list.AddChild(row);

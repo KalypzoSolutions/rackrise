@@ -277,6 +277,43 @@ public static class Ui
         MouseFilter = Control.MouseFilterEnum.Ignore,
     };
 
+    private static readonly Dictionary<string, Texture2D?> PhotoCache = new();
+
+    /// <summary>
+    /// Teile-Foto (tools/blender/thumbs.py): Katalogfoto, oder mit <paramref name="used"/> das Kleinanzeigen-Foto
+    /// aus Keller, Dachboden oder vom Teppich. Fertige Server ohne eigenes Foto zeigen die Blechkiste. Fehlt das Foto, null.
+    /// </summary>
+    // WebPs werden wie die Icons zur Laufzeit gelesen (importer="keep"), damit sie ohne Godot-Import ins Spiel kommen.
+    public static Texture2D? Photo(string name, string? used = null)
+    {
+        var path = used is null ? $"res://assets/ui/parts/{name}.webp" : $"res://assets/ui/parts/used/{name}_{used}.webp";
+        if (PhotoCache.TryGetValue(path, out var cached)) return cached;
+        Texture2D? texture = null;
+        var image = new Image();
+        if (Godot.FileAccess.FileExists(path) && image.LoadWebpFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) == Error.Ok)
+            texture = ImageTexture.CreateFromImage(image);
+        else if (name.StartsWith("server_") && name != "server_blechkiste_2000")
+            texture = Photo("server_blechkiste_2000", used);
+        return PhotoCache[path] = texture;
+    }
+
+    /// <summary>Teile-Foto in fester Größe (4:3), mit dünnem Rahmen; Platzhalter-Fläche, falls das Foto fehlt.</summary>
+    public static Control PhotoRect(string name, float width, string? used = null)
+    {
+        var size = new Vector2(width, width * 0.75f);
+        var frame = new PanelContainer { CustomMinimumSize = size, MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        frame.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = new Color("dfe4ea"), BorderColor = new Color("9aa3ad"), BorderWidthLeft = 1, BorderWidthTop = 1, BorderWidthRight = 1, BorderWidthBottom = 1 });
+        frame.AddChild(new TextureRect
+        {
+            Texture = Photo(name, used),
+            CustomMinimumSize = size,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        });
+        return frame;
+    }
+
     /// <summary>Icon plus Text nebeneinander.</summary>
     public static HBoxContainer IconLabel(string icon, string text, Color? color = null, int size = IconSize)
     {

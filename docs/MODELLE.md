@@ -201,7 +201,7 @@ Board-Koordinaten: Platine liegt flach in der XZ-Ebene, Bauteile zeigen nach +Y.
 | 5 | `parts/drehscheibe_500.glb` | M1 | 0,102 × 0,026 × 0,147 | 800 | `state_ok`, `state_defekt` | `fx_smoke` |
 | 6 | `parts/volt_o_mat_300.glb` | M1 | 0,150 × 0,086 × 0,140 | 1 200 | – | `fx_smoke` |
 | 7 | `servers/server_blechkiste_2000.glb` | M1 | 0,22 × 0,50 × 0,48 | 1 500 | an/aus/Fehler über LEDs | `anchor_altar`, `fx_top`, `port_power`, `port_network` |
-| 8 | `garage/garage_room.glb` | M1 | 6,0 × 2,6 × 6,0 innen | 6 000 | Tor zu/offen (Animation) | `anchor_workbench`, `anchor_shelf`, `anchor_chair`, `anchor_spawn`, `anchor_coffee_corner` |
+| 8 | `garage/garage_room.glb` | M1 | 6,0 × 2,6 × 6,0 innen | 40 000 (D-026) | Tor zu/offen (Animation) | `anchor_workbench`, `anchor_shelf`, `anchor_chair`, `anchor_spawn`, `anchor_coffee_corner` |
 | 9 | `furniture/workbench.glb` | M1 | 1,8 × 0,9 × 0,7 | 3 000 | – | `anchor_server`, `anchor_monitor`, `anchor_keyboard`, `anchor_duck`, `anchor_mug`, `anchor_coffee`, `anchor_pc_tower`, `anchor_power_strip`, `cam_closeup` |
 | 10 | `furniture/heavy_shelf.glb` | M1 | 1,0 × 1,8 × 0,5 | 2 500 | – | `shelf_slot_0_0` … `shelf_slot_3_2` (12) |
 | 11 | `furniture/admin_monitor.glb` | M1 | 0,50 × 0,45 × 0,22 `[ANNAHME]` | 1 500 | – | Mesh `screen` |
@@ -501,6 +501,72 @@ Details und Zahlen: [Grafik & Umgebung](features/graphics/design.md).
 
 #### 37 · `bed` – Einzelbett
 - Holzrahmen, Matratze, zerknüllte Decke, Kissen, 0,95 × 0,75 × 2,05 m, Kopfende −Z. Steht in der Ecke links vorn (Schlafen Regel 1). *Stand: gebaut (ca. 2 700 Dreiecke).*
+
+### 4.9 Teile-Varianten und Klima (Modell-Update 1)
+Bisher bekamen alle Katalogteile ohne eigenes Modell das Startteil ihres Typs. Jetzt gibt es je Bauart ein Modell; die Zuordnung Katalogname → Datei steht in `game/scripts/Models.cs` (`PartModels`). Pivot, Achsen und Einsteckrichtung wie in 3.4, damit alle Varianten in dieselben Slots passen. Geprüft mit `slot_test.py -- <gehäuse> <startteil>=<variante> …` (Blechkiste 2000 und Schnellwechsler HS4: keine Überschneidungen). Gemeinsame Bausteine: `tools/blender/teile.py`, `ram.py`, `cpu.py`. Dreiecke unten sind echte Werte (Budget × 3 nach D-022).
+
+| # | Datei | gilt für | B × H × T (m) | Dreiecke | Gag | Anschlusspunkte / Animationen |
+|---|---|---|---|---|---|---|
+| 38 | `parts/flitzplatte.glb` | Flitzplatte 120/480/1000/2000 | 0,102 × 0,026 × 0,147 | 724 | 2,5″-SSD mit Gaffa-Kreuz schief in einen 3,5″-Rahmen geklebt, Blitz auf dem Etikett | `fx_smoke`; `install`, `remove` (von −Z) |
+| 39 | `parts/blitzplatte_nv.glb` | Blitzplatte NV 1000 | 0,102 × 0,020 × 0,147 | 864 | M.2-Riegel auf schwarzem Schlitten, Kühlkörper mit Rennstreifen, Flammen-Aufkleber | `fx_smoke`; `install`, `remove` (von −Z) |
+| 40 | `parts/merkhilfe_ddr4.glb` | Merkhilfe 8/16 GB DDR4 | 0,133 × 0,035 × 0,008 | 888 | blaues Kühlblech mit Sägezahn-Kante, drei rote Rennstreifen | `install`, `remove` |
+| 41 | `parts/elefantengedaechtnis_ddr5.glb` | Elefantengedächtnis 16/32 GB DDR5 | 0,133 × 0,043 × 0,008 | 944 | graues Kühlblech läuft in einen Elefantenkopf mit rosa Ohr und Rüssel aus | `install`, `remove` |
+| 42 | `parts/rechenknecht_x.glb` | Rechenknecht X8/X12 (K2) | 0,09 × 0,127 × 0,073 | 1 288 | Tower-Kühler, Lüfter hinten mit Gaffa-Streifen | `install`, `remove`, `fan_spin_loop` |
+| 43 | `parts/denkmaschine.glb` | Denkmaschine 16/32 (K3) | 0,11 × 0,171 × 0,082 | 2 836 | Doppelturm mit Lüfter dazwischen, nach −Z versetzt (RAM frei, Gehäuselüfter frei); Glühbirne obendrauf | `bulb_glow` (Scale 0, leuchtet im offenen Gehäuse, solange der Server läuft; 4.11); `install`, `remove`, `fan_spin_loop` |
+| 44 | `parts/ampere_monster.glb` | Ampère-Monster 800/1200 | 0,152 × 0,090 × 0,237 (mit Kabel) | 2 436 | anthrazit, rote Blitze, roter Lüfterring, modulare Buchsen mit nur einem gesteckten Strang | `fx_smoke`; `install`, `remove`, `fan_spin_loop` |
+| 45 | `parts/netzflitzer_10g.glb` | Netzflitzer 10G/25G | 0,027 × 0,100 × 0,125 | 892 | zwei SFP-Käfige, riesiger Kühlkörper mit winzigem, hysterisch schnellem Lüfter | `led_link`, `led_act` (+ `_glow`); `install`, `remove`, `fan_spin_loop` (0,2 s) |
+| 46 | `props/ventilator.glb` | Ventilator (Blechbude) | 0,42 × 1,24 × 0,57 | 5 172 | Standventilator, Kopf 6° schief, Gaffa an der Klemmstelle | Nodes `head`, `rotor`, `fx_wind`; `fan_spin_loop`, `oscillate_loop` (4 s, ±30°), `wobble` |
+| 47 | `props/klimageraet.glb` | Klimagerät (Blechbude) | 0,53 × 1,29 × 0,76 | 2 376 | Abluftschlauch endet an einem mit Gaffa angeklebten Stück Karton; Eimer unter dem Ablauf | `flap`, `fx_cold`, `fx_drip`, `led_power` (+ `_glow`); `flap_swing_loop`, `power_on` |
+
+- **Im Spiel:** Ventilator und Klimagerät stehen erst nach dem Kauf in der Garage (`Main.cs`, `SpawnClimate`): Ventilator hinten zwischen Werkbank und Regal, bläst zum Regal; Klimagerät vorn links neben dem Tor, Schlauch zur Vorderwand. Anklicken schaltet ein/aus. Läuft das Gerät (und die Sicherung ist drin), spielt `fan_spin_loop` bzw. `flap_swing_loop`; Kopfschwenken und Anlauf-Rütteln siehe 4.11.
+- **Modell-Update 2** (Gehäuse, Mainboards, fertige Server): siehe 4.10.
+
+### 4.10 Gehäuse, Mainboards und fertige Server (Modell-Update 2)
+Jedes Katalog-Gehäuse und -Board hat jetzt ein eigenes Modell (Zuordnung in `Models.cs`, `PartModels`). Die Varianten entstehen aus den parametrisierten Bau-Funktionen der Vorlagen; die Vorlagen selbst bauen unverändert. Gags gemeinsam für Gehäuse und Server in `tools/blender/gags.py`, Mainboards in `tools/blender/board.py`.
+
+**Gehäuse** (alle 0,22 × 0,50 × 0,48 wie die Blechkiste, weil Regal, Kabelstecker und Kollision im Spiel damit rechnen; Slots `slot_board`/`slot_psu` wie 3.2). Höhe mit Gag höchstens 0,512 (Regalboden 2 hängt durch, lichte Höhe dort 0,512).
+
+| # | Datei | Vorlage | Schächte | Gag |
+|---|---|---|---|---|
+| 48 | `parts/kellerkasten_mini.glb` | Blechkiste (`build(outer, bay_ys, side_tape, extra)`) | `bay_0` (stehend) | beige, Spinnweben oben vorn, Staubschicht |
+| 49 | `parts/blechkiste_3000.glb` | Blechkiste | `bay_0`–`2` (stehend, y 0,08/0,21/0,34) | dunkelblau, flacher Heckspoiler, Rennstreifen |
+| 50 | `parts/turmbau_t6.glb` | HS4 (`build(n_bays, outer, hot_swap=False, extra)`) | `bay_0`–`5` (liegend, Abstand 0,035) | große Fronttür statt Klappen, Burgzinnen auf dem Dach |
+| 51 | `parts/schnellwechsler_hs8.glb` | HS4 | `bay_0`–`7` (liegend) + `bay_door_<n>_open/close` | schiefer Klebezettel („nicht ziehen“, ohne Schrift) |
+
+**Mainboards** (Pivot, Achsen, Montagelöcher wie 3.3/3.4). [GEÄNDERT gegenüber 3.3] Der zweite Sockel liegt **neben** dem ersten (entlang X), nicht bei +Z: dort sind die RAM-Slots. Bei zwei Sockeln rückt `slot_nic` an den Rand (x = −0,126), genau vor die unterste Slotblende. Die Gehäuse haben dafür zwei eigene Blenden-Knoten: `slot_cover_mid` (Standard-NIC, Board-x −0,06) und `slot_cover_low` (Doppelsockel); das Spiel blendet die aus, hinter der das NIC-Blech sitzt (`Main.BuildOpenServer`). RAM-Abstand 0,0095 bei 8 Slots je Bank (ab z = 0,036), Slots über alle Bänke durchnummeriert. Platz für Kühler: Board-z bis CPU-z +0,036.
+
+| # | Datei | Sockel (`slot_cpu_*`) | RAM (`slot_ram_*`) | Gag |
+|---|---|---|---|---|
+| 52 | `parts/sparbrett_mu2.glb` | K1 (0,06/−0,04) | 2 | µATX 0,244 breit, roter Rabatt-Aufkleber, Knopfzelle mit Klebeband |
+| 53 | `parts/werkelbrett_w8.glb` | K2 (0,06/−0,04) | 8 | Wäscheklammer hält einen RAM-Clip |
+| 54 | `parts/doppelherz_dh2.glb` | 2 × K2 (0,077 und −0,045 / −0,04) | 4 + 4 | Herz auf dem Chipsatz-Kühler |
+| 55 | `parts/profibrett_p16.glb` | K3 | 8 | schwarze Platine, I/O-Abdeckung trägt Krawatte |
+| 56 | `parts/zwillingswerk_z2.glb` | 2 × K3 | 8 + 8 | zwei Chipsatz-Kühler mit Gesichtern, 2 SFP-Käfige (10G onboard) |
+
+**Fertige Server** (`servers/server_<gehäuse>.glb`, Ableitung von `server_blechkiste_2000` mit Farbe und Gag, gleiche Nodes und Animationen): `server_kellerkasten_mini`, `server_blechkiste_3000` (`anchor_stack_top` 0,512), `server_turmbau_t6` (`anchor_stack_top` 0,516, über den Zinnen). Hot-Swap-Gehäuse (HS4, HS8) zeigen sich geschlossen weiter als Gehäusemodell. Das Spiel wählt über `Models.SpawnServer`; Gehäuse ohne eigenes Servermodell bekommen den Blechkiste-Server.
+
+**Geprüft:** `slot_test.py` belegt jetzt jeden `bay_<n>`, `slot_cpu_<n>` und `slot_ram_<n>` des (getauschten) Gehäuses/Boards, z. B. `-- schnellwechsler_hs8 bastelbrett_b4=zwillingswerk_z2 rechenknecht_q4=denkmaschine …` (29 Teile). Keine Überschneidungen in: Blechkiste 2000/HS4 (Standard), Kellerkasten + Sparbrett, Blechkiste 3000 + Werkelbrett + X + DDR4 + SSD, Turmbau + Doppelherz/Zwillingswerk + Denkmaschine, HS8 + Zwillingswerk + Denkmaschine + DDR5 + NVMe + Ampère-Monster + 10G, Blechkiste 2000 + Profibrett + Denkmaschine + DDR5.
+
+### 4.11 Kaputte Teile (Defekt-Zustände)
+Jedes Teilmodell (`parts/`) hat wie die Drehscheibe die Knoten `state_ok` (leer) und `state_defekt` (Brandfleck aus zwei zackigen Scheiben, Comic-Rauchwölkchen `smoke_*` aus drei grauen Kugeln, bei Netzteilen und Mainboards ein geplatzter Elko `cap_burst_*`). Gebaut von `teile.defekt(body, scorch, smoke, caps)` in `tools/blender/teile.py`. Gehäuse: Brandfleck auf dem Deckel, Rauch aus dem hinteren Lüfter. Rauch ragt über die Maße hinaus und zählt bei `check`/`validate` nicht mit. Das Spiel schaltet beim Erzeugen nach `Part.IsBroken` um (`Models.SpawnPart` → `Models.SetBroken`); Werkbank, Nahansicht und Lagerkisten bauen neu, sobald ein Teil kaputtgeht.
+
+Außerdem im Spiel angeschlossen: Ventilator schwenkt den Kopf (`head`, ±30°, 4 s) per Code, weil der AnimationPlayer schon `fan_spin_loop` spielt; das Klimagerät rüttelt beim Einschalten (`power_on`, dann `flap_swing_loop`); die Glühbirne der Denkmaschine (`bulb_glow`) leuchtet im offenen Gehäuse, solange der Server läuft.
+
+### 4.12 Teile-Fotos und großer Karton
+**Fotos** (`tools/blender/thumbs.py`, Ausgabe `game/assets/ui/parts/`, WebP 384 × 288, `.import` mit `importer="keep"`, zur Laufzeit gelesen wie die SVG-Icons): Je Modell aus `parts/`, `servers/`, `rack/`, den Netzgeräten in `props/` (`router_*`, `switch_*`; Foto über `NetworkDeviceModel.ModelFile`) und dem Werkzeug-/Garagen-Kram mit Modell (Ventilator, Klimagerät, Steckdosenleiste, Laptop, Kaffeemaschine, Matratze = `bed`; `Models.Photo(Equipment)`) ein Katalogfoto `<modell>.webp` (heller Studio-Hintergrund, zwei weiche Flächenlichter, Comic-Umriss als aufgeblähte Rückseiten-Hülle ohne Schatten) und drei Kleinanzeigen-Fotos `used/<modell>_<szene>.webp`:
+- `keller`: Bruchsteinwand, Kupferrohr, nackte Glühbirne (warm, harte Schatten), Spinnweben an Rohr und Teil.
+- `dachboden`: Dielen, Dachsparren, Karton, schmaler Lichtstreifen aus der Luke, sonst duster, Spinnweben am Sparren und am Teil.
+- `teppich`: Siebziger-Karoteppich, Holzvertäfelung, Handy-Blitz von vorn, ein Kabel liegt quer.
+Kamera beim Gebrauchtfoto schief und mit festem Zufall je Modell und Szene. Gezeigt in: Bitbasar (Karte und Inserat, Szene = Inserat-Nr. mod 3; Komplettserver zeigen den fertigen Server, Bausätze das Gehäuse), Blechbude und Packpferd (Katalogfoto, Bausätze als fertiger Server), Werkbank-Lager (Knopf-Icon, 64 px) und Lagerregal-Fenster (Teile und eingelagerte Server). Werkzeug-Angebote der Blechbude mit Katalogfoto, Bitbasar-„Ausrüstung von Privat“ mit Gebrauchtfoto. Helfer: `Models.Photo(part)`, `Models.Photo(parts, assembled)`, `Ui.Photo`, `Ui.PhotoRect`. Neu rendern nach Modelländerungen: `blender --background --factory-startup --python tools/blender/thumbs.py [-- modell …]` (ca. 30 s je Modell).
+
+**Großer Karton** `props/parcel_box_large.glb` (0,36 × 0,60 × 0,56, Budget 900, ersetzt den doppelt skalierten `parcel_box` bei Komplettservern): hochkant, Grifflöcher, Zerbrechlich-Glas mit Sprung und zwei Pfeile (ohne Schrift), drei Generationen Klebeband (eins abgerissen), alter Aufkleber halb abgezogen, Staubflecken und Spinnwebe oben: stand lange im Keller.
+
+### 4.13 Später: 19″-Rack, Rack-Server, Kalle
+Für „Standorte & Ausbau“ (GDD, later) und Nebenjobs; im Spiel noch nicht verwendet.
+- `props/rack_19.glb`: offenes Rack, 24 HE, 0,60 × 1,32 × 0,80. Slots `rack_u_0…23` an der vorderen Schiene (Unterkante der HE); ein Rack-Server sitzt mit Identität. Gags: eine Rolle fehlt, zwei Bücher stützen die Ecke; Kabelbündel mit Klettband; Kaffeetasse oben.
+- `servers/rack_server_1he.glb`, `servers/rack_server_2he.glb` (Bau: `tools/blender/rack.py`): 0,483 breit mit Ohren, 0,60 tief; Lüftungsschlitze, 4 Einschübe je HE, `led_power`/`led_disk`/`led_error` mit `_glow`, `anchor_stack_top`, Animationen `power_on`, `led_disk_blink_loop`. Gag: Gepäckanhänger am Griff, Aufkleber-Rest auf dem Deckel.
+- `player/figure_kalle.glb`: Kalle („K. Kabel“), 1,83 m mit Antenne, Gelenke aus Empties wie `player_body`, Animationen `idle_loop`, `wave` (LED-Anstecker blinkt dabei). Kappe mit Mini-Antenne, Brille, Vollbart, Haarkranz, Bauch, Netzwerkkabel über der Schulter, Cargo-Shorts, Tennissocken in Sandalen.
+- Pingel bekommt bewusst keine Figur: er ist nie zu sehen, nur zu hören und zu lesen ([Grafik](features/graphics/design.md) Regel 7).
 
 ## 5. Abnahmekriterien (je Modell abhaken)
 

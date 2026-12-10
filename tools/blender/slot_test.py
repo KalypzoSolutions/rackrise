@@ -3,6 +3,7 @@ Prüfung auf Überschneidungen, Render nach docs/model-previews/assembly_<gehaeu
 
 blender --background --factory-startup --python tools/blender/slot_test.py [-- schnellwechsler_hs4]
 """
+import re
 import sys
 from pathlib import Path
 
@@ -13,16 +14,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as c  # noqa: E402
 from validate import import_rest  # noqa: E402
 
-CASE = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "blechkiste_2000"
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+CASE = next((a for a in ARGS if "=" not in a), "blechkiste_2000")
+# Varianten statt Startteile: -- blechkiste_2000 rechenknecht_q4=denkmaschine drehscheibe_500=flitzplatte
+SWAP = dict(a.split("=", 1) for a in ARGS if "=" in a)
 PARTS = [  # (teil, kategorie, elternteil, slot)
     ("bastelbrett_b4", "parts", CASE, "slot_board"),
     ("volt_o_mat_300", "parts", CASE, "slot_psu"),
-    ("drehscheibe_500", "parts", CASE, "bay_0"),
-    ("drehscheibe_500", "parts", CASE, "bay_1"),
-    ("rechenknecht_q4", "parts", "bastelbrett_b4", "slot_cpu_0"),
-    *[("gedaechtnisstuetze_4gb_ddr3", "parts", "bastelbrett_b4", f"slot_ram_{i}") for i in range(4)],
     ("netzflitzer_1g", "parts", "bastelbrett_b4", "slot_nic"),
 ]
+# CPUs und RAM kommen auf jeden slot_cpu_* / slot_ram_* des (ggf. getauschten) Boards
+CPU, RAM, DRIVE = "rechenknecht_q4", "gedaechtnisstuetze_4gb_ddr3", "drehscheibe_500"  # Platten: jeder bay_* des Gehäuses
 # Bauteil-Paare, die sich berühren dürfen (Teil sitzt auf/in seinem Gegenstück)
 ALLOWED_TOUCH = {("bastelbrett_b4", "rechenknecht_q4"), ("bastelbrett_b4", "gedaechtnisstuetze_4gb_ddr3"),
                  ("bastelbrett_b4", "netzflitzer_1g"), (CASE, "bastelbrett_b4"),
@@ -30,6 +32,10 @@ ALLOWED_TOUCH = {("bastelbrett_b4", "rechenknecht_q4"), ("bastelbrett_b4", "geda
                  # liegen plan an der Trägerwand, NIC-Blech/Netzteil gehen durch die Rückwand (erlaubt).
                  # Wird es ernst (neue Gehäuse), auf Volumen-Schnitt umstellen.
                  (CASE, "volt_o_mat_300"), (CASE, "drehscheibe_500"), (CASE, "netzflitzer_1g")}
+BOARD = SWAP.get("bastelbrett_b4", "bastelbrett_b4")
+PARTS = [(SWAP.get(n, n), cat, SWAP.get(par, par), slot) for n, cat, par, slot in PARTS]
+CPU, RAM, DRIVE = SWAP.get(CPU, CPU), SWAP.get(RAM, RAM), SWAP.get(DRIVE, DRIVE)
+ALLOWED_TOUCH = {(SWAP.get(a, a), SWAP.get(b, b)) for a, b in ALLOWED_TOUCH}
 
 
 def import_into_scene(name, cat):
@@ -61,18 +67,27 @@ def main():
     groups[CASE] = case_objs
     board_objs = None
     owners = {o: (CASE, 0) for o in case_objs}  # Objekt -> (Teil, Instanz-Nr.)
-    for k, (name, cat, par, slot) in enumerate(PARTS, 1):
+
+    def attach(k, name, cat, par_objs, slot):
         root, objs = import_into_scene(name, cat)
-        par_objs = groups[par] if par == CASE else board_objs
-        s = find(par_objs, slot)
-        root.parent = s
+        root.parent = find(par_objs, slot)
         root.matrix_parent_inverse.identity()
         root.location, root.rotation_mode = (0, 0, 0), "QUATERNION"
         root.rotation_quaternion, root.scale = (1, 0, 0, 0), (1, 1, 1)
         for o in objs:
             owners[o] = (name, k)
-        if name == "bastelbrett_b4":
+        return objs
+
+    for k, (name, cat, par, slot) in enumerate(PARTS, 1):
+        objs = attach(k, name, cat, groups[par] if par == CASE else board_objs, slot)
+        if name == BOARD:
             board_objs = objs
+    k = len(PARTS)
+    for kind, part, par_objs in (("bay_", DRIVE, case_objs), ("slot_cpu_", CPU, board_objs), ("slot_ram_", RAM, board_objs)):
+        for slot in sorted({o.name.split(".")[0] for o in par_objs if re.fullmatch(kind + r"\d+", o.name.split(".")[0])}):
+            k += 1
+            attach(k, part, "parts", par_objs, slot)
+    print(f"[slot_test] {k} Teile, Board {BOARD}")
     # alle Animationen weg, Ruhelage
     for o in bpy.context.scene.objects:
         if o.animation_data:
@@ -112,7 +127,7 @@ def main():
     s.world.color = (0.3, 0.3, 0.32)
     s.display.shading.background_type = "WORLD"
     s.render.resolution_x = s.render.resolution_y = 900
-    s.render.filepath = str(c.PREVIEW_DIR / f"assembly_{CASE}.png")
+    s.render.filepath = str(c.PREVIEW_DIR / f"assembly_{CASE}{'_varianten' if SWAP else ''}.png")
     bpy.ops.render.render(write_still=True)
     sys.exit(1 if hits else 0)
 

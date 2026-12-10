@@ -397,6 +397,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
     private Control ListingCard(Listing l, double now)
     {
         var box = new VBoxContainer { CustomMinimumSize = new Vector2(230, 0) };
+        box.AddChild(ListingPhoto(l, 230));
         box.AddChild(Ui.Label($"{(l.CompleteServer ? "Komplettserver" : l.IsBundle ? "Bausatz" : Catalog.KindOf(l.Part))} · {Stars(l.Stars)}", Ui.Muted, wrap: false));
         box.AddChild(Link(l.Title, $"bitbasar.gx/inserat/{l.Id}"));
         box.AddChild(Ui.Label(l.CompleteServer && !l.ShowsPartList ? l.Rough : l.IsBundle ? $"{l.ListedParts.Count} Teile" : Catalog.Describe(l.Part), wrap: false));
@@ -426,6 +427,12 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         return Ui.Card(Colors.White, box);
     }
 
+    /// <summary>Kleinanzeigen-Foto: je Inserat fest Keller, Dachboden oder Teppich, schlecht ausgeleuchtet und schief.</summary>
+    private static Control ListingPhoto(Listing l, float width) =>
+        Ui.PhotoRect(l.IsBundle ? Models.Photo(l.Parts, l.CompleteServer) : Models.Photo(l.Part), width, UsedScenes[l.Id % UsedScenes.Length]);
+
+    private static readonly string[] UsedScenes = ["keller", "dachboden", "teppich"];
+
     private void ListingPage(VBoxContainer body, int id)
     {
         var l = game.FindListing(id);
@@ -437,6 +444,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         }
         var now = game.Clock.TotalDays;
         var box = new VBoxContainer();
+        box.AddChild(ListingPhoto(l, 384));
         box.AddChild(Ui.Title(l.Title, 26));
         // Komplettserver (Regel 13): ab 4 Sternen alle Teile mit Zustand, sonst nur die grobe Angabe.
         if (l.CompleteServer && !l.ShowsPartList)
@@ -814,6 +822,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         {
             var o = offer;
             var box = new VBoxContainer();
+            if (Models.Photo(o.Item) is { } photo) box.AddChild(Ui.PhotoRect(photo, 160, UsedScenes[(int)o.Item % UsedScenes.Length]));
             box.AddChild(Ui.Title(o.Name, 18));
             box.AddChild(Ui.Label(o.Description));
             var owned = game.Owns(o.Item);
@@ -852,6 +861,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         {
             var e = entry;
             var row = new HBoxContainer();
+            row.AddChild(Ui.PhotoRect(Models.Photo(e.Create(100)), 96));
             var info = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             info.AddChild(Ui.Label(e.Name, wrap: false));
             info.AddChild(Ui.Label($"{Catalog.Describe(e.Create(100))} · ★★★★☆ ({(e.Name.Length * 137) % 900 + 12} Bewertungen)", Ui.Muted, wrap: false));
@@ -894,6 +904,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
             {
                 var k = kit;
                 var row = new HBoxContainer();
+                row.AddChild(Ui.PhotoRect(Models.Photo(k.Parts.Select(e => e.Create(100)).ToList(), assembled: true), 96));
                 var info = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
                 info.AddChild(Ui.Label(k.Name, wrap: false));
                 info.AddChild(Ui.Label(string.Join(" · ", k.Parts.Select(e => e.Name)), Ui.Muted));
@@ -907,6 +918,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         {
             var e = entry;
             var row = new HBoxContainer();
+            row.AddChild(Ui.PhotoRect(Models.Photo(e.Create(100)), 96));
             var info = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             info.AddChild(Ui.Label($"{e.Name}", wrap: false));
             info.AddChild(Ui.Label($"{e.Kind} · {Catalog.Describe(e.Create(100))}", Ui.Muted, wrap: false));
@@ -923,6 +935,7 @@ public sealed class WebPages(Sim.Game game, BrowserApp browser)
         {
             var o = offer;
             var box = new HBoxContainer();
+            if (Models.Photo(o.Item) is { } photo) box.AddChild(Ui.PhotoRect(photo, 72));
             var text = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             text.AddChild(Ui.Label($"{o.Name} · {Ui.Euro(o.PriceEuro)}"));
             text.AddChild(Ui.Label(o.Description, Ui.Muted));

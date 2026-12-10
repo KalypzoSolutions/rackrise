@@ -32,15 +32,11 @@ public partial class Main
         var body = new StaticBody3D { Name = $"Paket {parcel.Id}", Position = SlotPosition(slot), RotationDegrees = new Vector3(0, (parcel.Id * 37) % 20 - 10, 0) };
         body.SetMeta("interact", $"paket:{parcel.Id}");
         body.SetMeta("slot", slot);
-        // Komplettserver: großer Karton (Modell 30 in doppelter Größe, Gebrauchtmarkt Regel 13)
-        var scale = parcel.CompleteServer ? 2f : 1f;
-        body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(0.4f, 0.3f, 0.3f) * scale }, Position = new Vector3(0, 0.15f * scale, 0) });
+        // Komplettserver: großer Karton, hochkant (Modell parcel_box_large, Gebrauchtmarkt Regel 13)
+        var size = parcel.CompleteServer ? new Vector3(0.36f, 0.6f, 0.56f) : new Vector3(0.4f, 0.3f, 0.3f);
+        body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = new Vector3(0, size.Y / 2, 0) });
         // shortcut: der große Karton nutzt denselben Platz wie kleine und kann Nachbarn berühren; eigener Platz, falls es stört.
-        if (Models.Spawn("props/parcel_box.glb") is { } box)
-        {
-            box.Scale = Vector3.One * scale;
-            body.AddChild(box);
-        }
+        if (Models.Spawn(parcel.CompleteServer ? "props/parcel_box_large.glb" : "props/parcel_box.glb") is { } box) body.AddChild(box);
         AddChild(body);
         _parcelBoxes.Add((parcel.Id, body));
     }

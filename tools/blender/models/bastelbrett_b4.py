@@ -1,4 +1,5 @@
 import sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).resolve().parents[1])); import common as c
+import teile  # noqa: E402
 """Nr. 2 – Mainboard „Bastelbrett B4“ (MODELLE.md 3.3, 4.1).
 
 ATX-Layout in Board-Koordinaten: I/O-Kante −Z, +X = oben im Gehäuse. Sockel mit VRM-Kühlkörper
@@ -241,6 +242,8 @@ def build():
     misc.append(c.cylinder("p", 0.0022, 0.010, (-0.124, TOP + 0.0022, -0.022), cr, body, axis="z", segments=6))  # Quarz
     J("chips", misc)
 
+    teile.defekt(body, scorch=[((0.10, TOP + 0.0005, -0.055), "y", 0.01)], smoke=(0.08, 0.045, -0.07), smoke_size=0.016,
+                 caps=[((0.140, TOP, -0.068), 0.0056)])
     bpy.context.view_layer.update()
     part_anims(body)
 

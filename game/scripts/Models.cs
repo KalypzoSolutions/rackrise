@@ -26,6 +26,34 @@ public static class Models
         ["Drehscheibe 500"] = "parts/drehscheibe_500.glb",
         ["Volt-O-Mat 300"] = "parts/volt_o_mat_300.glb",
         ["Netzflitzer 1G"] = "parts/netzflitzer_1g.glb",
+        // Varianten (MODELLE.md 4.9): ein Modell je Bauart, Größe/Leistung sieht man nicht
+        ["Rechenknecht X8"] = "parts/rechenknecht_x.glb",
+        ["Rechenknecht X12"] = "parts/rechenknecht_x.glb",
+        ["Denkmaschine 16"] = "parts/denkmaschine.glb",
+        ["Denkmaschine 32"] = "parts/denkmaschine.glb",
+        ["Merkhilfe 8 GB DDR4"] = "parts/merkhilfe_ddr4.glb",
+        ["Merkhilfe 16 GB DDR4"] = "parts/merkhilfe_ddr4.glb",
+        ["Elefantengedächtnis 16 GB DDR5"] = "parts/elefantengedaechtnis_ddr5.glb",
+        ["Elefantengedächtnis 32 GB DDR5"] = "parts/elefantengedaechtnis_ddr5.glb",
+        ["Flitzplatte 120"] = "parts/flitzplatte.glb",
+        ["Flitzplatte 480"] = "parts/flitzplatte.glb",
+        ["Flitzplatte 1000"] = "parts/flitzplatte.glb",
+        ["Flitzplatte 2000"] = "parts/flitzplatte.glb",
+        ["Blitzplatte NV 1000"] = "parts/blitzplatte_nv.glb",
+        ["Ampère-Monster 800"] = "parts/ampere_monster.glb",
+        ["Ampère-Monster 1200"] = "parts/ampere_monster.glb",
+        ["Netzflitzer 10G"] = "parts/netzflitzer_10g.glb",
+        ["Netzflitzer 25G"] = "parts/netzflitzer_10g.glb",
+        // Gehäuse und Mainboards (MODELLE.md 4.10)
+        ["Kellerkasten Mini"] = "parts/kellerkasten_mini.glb",
+        ["Blechkiste 3000"] = "parts/blechkiste_3000.glb",
+        ["Turmbau T6"] = "parts/turmbau_t6.glb",
+        ["Schnellwechsler HS8"] = "parts/schnellwechsler_hs8.glb",
+        ["Sparbrett µ2"] = "parts/sparbrett_mu2.glb",
+        ["Werkelbrett W8"] = "parts/werkelbrett_w8.glb",
+        ["Doppelherz DH2"] = "parts/doppelherz_dh2.glb",
+        ["Profibrett P16"] = "parts/profibrett_p16.glb",
+        ["Zwillingswerk Z2"] = "parts/zwillingswerk_z2.glb",
     };
 
     private static ShaderMaterial Outline => _outline ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/outline.gdshader") };
@@ -44,9 +72,10 @@ public static class Models
         return node;
     }
 
-    /// <summary>Modell für ein Teil. Hat das Teil kein eigenes Modell, kommt das Modell seiner Art (z. B. jede Platte als Drehscheibe).</summary>
-    public static Node3D? SpawnPart(Part part) => Spawn(PartModels.TryGetValue(part.Name, out var path) ? path : part switch
+    /// <summary>Modelldatei eines Teils. Hat das Teil kein eigenes Modell, kommt das Modell seiner Art (z. B. jede Platte als Drehscheibe).</summary>
+    public static string PartFile(Part part) => PartModels.TryGetValue(part.Name, out var path) ? path : part switch
     {
+        NetworkDevice device => device.Model.ModelFile,
         Chassis { HotSwap: true } => "parts/schnellwechsler_hs4.glb",
         Chassis => "parts/blechkiste_2000.glb",
         Motherboard => "parts/bastelbrett_b4.glb",
@@ -55,7 +84,57 @@ public static class Models
         Drive => "parts/drehscheibe_500.glb",
         PowerSupply => "parts/volt_o_mat_300.glb",
         _ => "parts/netzflitzer_1g.glb",
-    });
+    };
+
+    /// <summary>Name des Teile-Fotos (game/assets/ui/parts, tools/blender/thumbs.py): gleich der Modelldatei.</summary>
+    public static string Photo(Part part) => System.IO.Path.GetFileNameWithoutExtension(PartFile(part));
+
+    /// <summary>Foto für Werkzeug und Garagen-Kram mit eigenem Modell; sonst null (Angebot ohne Bild).</summary>
+    public static string? Photo(Sim.Equipment item) => item switch
+    {
+        Sim.Equipment.Fan => "ventilator",
+        Sim.Equipment.AirConditioner => "klimageraet",
+        Sim.Equipment.PowerStrip => "power_strip",
+        Sim.Equipment.NetworkSwitch => "switch_weiche8",
+        Sim.Equipment.Laptop => "laptop",
+        Sim.Equipment.CoffeeMachine => "coffee_machine",
+        Sim.Equipment.Cot => "bed",
+        _ => null,
+    };
+
+    /// <summary>Foto für mehrere Teile: zusammengebaut der fertige Server (Hot-Swap zeigt sein Gehäuse), lose das Gehäuse.</summary>
+    public static string Photo(IReadOnlyList<Part> parts, bool assembled)
+    {
+        if (parts.Count == 0) return ""; // leerer Server: kein Foto
+        var chassis = parts.OfType<Chassis>().FirstOrDefault();
+        if (chassis is null) return Photo(parts[0]);
+        return assembled && !chassis.HotSwap ? "server_" + Photo(chassis) : Photo(chassis);
+    }
+
+    /// <summary>Modell für ein Teil; kaputte Teile zeigen state_defekt (Brandfleck, Rauch), heile state_ok (MODELLE.md 4.11).</summary>
+    public static Node3D? SpawnPart(Part part)
+    {
+        var model = Spawn(PartFile(part));
+        if (model is null) return null;
+        SetBroken(model, part.IsBroken);
+        SetGlow(model, "bulb", false);
+        return model;
+    }
+
+    public static void SetBroken(Node root, bool broken)
+    {
+        if (Find(root, "state_ok") is { } ok) ok.Visible = !broken;
+        if (Find(root, "state_defekt") is { } bad) bad.Visible = broken;
+    }
+
+    /// <summary>Fertiger, geschlossener Server: Hot-Swap-Gehäuse zeigen sich selbst, sonst servers/server_&lt;gehäuse&gt;.glb,
+    /// ohne eigenes Modell der Blechkiste-Server.</summary>
+    public static Node3D? SpawnServer(Chassis chassis)
+    {
+        if (chassis.HotSwap) return SpawnPart(chassis);
+        var own = PartModels.TryGetValue(chassis.Name, out var path) ? "servers/server_" + path["parts/".Length..] : null;
+        return (own is not null ? Spawn(own) : null) ?? Spawn("servers/server_blechkiste_2000.glb");
+    }
 
     /// <summary>Kind-Node mit diesem Namen irgendwo unterhalb.</summary>
     public static Node3D? Find(Node root, string name) => root.FindChild(name, true, false) as Node3D;

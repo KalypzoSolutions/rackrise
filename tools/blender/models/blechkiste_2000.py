@@ -1,4 +1,5 @@
 import sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).resolve().parents[1])); import common as c
+import teile  # noqa: E402
 """Nr. 1 · parts/blechkiste_2000 – offenes Gehäuse (MODELLE.md 3.2, 4.1).
 
 Die Helfer hier (Schale, Rückwand, Front, Füße, Lüfter, Passprüfung) nutzen auch
@@ -268,11 +269,14 @@ def back_details(body, material, z=-0.24, closed=False):
                                                  m, body, back=(0, 0, 1))
     parts = []
     for k in range(-3, 4):
-        if k or closed:
-            y = 0.110 + 0.022 * k
-            parts.append(sb("slot_cover", 0.104, 0.015, 0.002, 0.041, y, material))
-            if not closed:
-                parts.append(sb("slot_vent", 0.06, 0.004, 0.0025, 0.03, y, schw))
+        y = 0.110 + 0.022 * k
+        if not closed and k in (0, -3):
+            # Eigene Knoten: das Spiel blendet die Blende aus, hinter der das NIC-Blech sitzt (Standard-Boards k=0, Doppelsockel k=-3)
+            sb("slot_cover_mid" if k == 0 else "slot_cover_low", 0.104, 0.015, 0.002, 0.041, y, material)
+            continue
+        parts.append(sb("slot_cover", 0.104, 0.015, 0.002, 0.041, y, material))
+        if not closed:
+            parts.append(sb("slot_vent", 0.06, 0.004, 0.0025, 0.03, y, schw))
     if closed:
         return parts + [sb("io_shield", 0.044, 0.125, 0.001, 0.074, 0.2525, grau),
                         sb("io_port", 0.022, 0.05, 0.002, 0.074, 0.285, schw)]
@@ -348,9 +352,23 @@ def rest_frame():
     bpy.context.view_layer.update()
 
 
-def build():
-    blau, grau, schw = c.mat("blech_blau"), c.mat("blech_grau"), c.mat("plastik_schwarz")
-    root = c.root("blechkiste_2000")
+def cage_parts(body, grau, bay_ys):
+    """Laufwerkskäfig vorne: Böden zwischen/um die stehenden Platten, Führungsschienen, 2 Stege."""
+    ys = sorted(bay_ys)
+    shelves = [ys[0] - 0.0555] + [(a + b) / 2 for a, b in zip(ys, ys[1:])] + [ys[-1] + 0.0555]
+    cage = [c.box("cage_shelf", (0.034, 0.004, 0.153), (0.083, y, 0.1385), grau, body) for y in shelves]
+    cage += [c.box("cage_rail", (0.003, 0.012, 0.153), (0.0675, y + s * 0.0545, 0.1385), grau, body)
+             for y in ys for s in (-1, 1)]
+    h = shelves[-1] - shelves[0]
+    cage += [c.box("cage_post", (0.003, h, 0.012), (0.0645, (shelves[0] + shelves[-1]) / 2, z), grau, body) for z in (0.075, 0.2)]
+    return cage
+
+
+def build(name="blechkiste_2000", outer="blech_blau", bay_ys=(0.080, 0.210), side_tape=True, extra=None):
+    """Blechkiste 2000; mit anderen Werten auch Kellerkasten Mini und Blechkiste 3000 (MODELLE.md 4.10).
+    extra(body) baut den Gag der Variante."""
+    blau, grau, schw = c.mat(outer), c.mat("blech_grau"), c.mat("plastik_schwarz")
+    root = c.root(name)
     body, lift, R = make_body(root)
 
     # Blechkorpus: außen blau, Innenflächen grau, offene Seite -X mit umlaufendem Falz. Davor die Kunststoffblende.
@@ -370,11 +388,7 @@ def build():
     ])
 
     # Innenleben: Träger, Netzteil-Auflage, Laufwerkskäfig vorne unten: Böden mit Führungsschienen, 2 Stege
-    cage = [c.box("cage_shelf", (0.034, 0.004, 0.153), (0.083, y, 0.1385), grau, body) for y in (0.0245, 0.145, 0.2655)]
-    cage += [c.box("cage_rail", (0.003, 0.012, 0.153), (0.0675, y, 0.1385), grau, body)
-             for y in (0.0285, 0.139, 0.151, 0.2615)]
-    cage += [c.box("cage_post", (0.003, 0.245, 0.012), (0.0645, 0.145, z), grau, body) for z in (0.075, 0.2)]
-    J("interior", tray_interior(body, grau) + cage)
+    J("interior", tray_interior(body, grau) + cage_parts(body, grau, bay_ys))
 
     # Seitenteil -X, mit Lüftungsschlitzen und Gaffa-Tape über die Oberkante
     tape, phi = c.mat("klebeband"), 10
@@ -383,8 +397,8 @@ def build():
         paint(c.box("side_panel", (0.01, h, d), (-0.105, FLOOR + h / 2, zc), blau, body), (1, 0, 0), grau),
         *[slab("slit", (0.002, 0.008, 0.11), (-0.1103, 0.11 + 0.02 * i, -0.04), schw, body, back=(1, 0, 0)) for i in range(4)],
         *side_details(body, -1),
-        c.box("tape_side", (0.0015, 0.09, 0.05), (-0.1108, 0.5 - 0.045 * co, ez - 0.045 * s), tape, body, rot=(phi, 0, 0)),
-        c.box("tape_top", (0.075, 0.0015, 0.05), (-0.105 + 0.0375 * co, 0.5008, ez + 0.0375 * s), tape, body, rot=(0, -phi, 0)),
+        *([] if not side_tape else [c.box("tape_side", (0.0015, 0.09, 0.05), (-0.1108, 0.5 - 0.045 * co, ez - 0.045 * s), tape, body, rot=(phi, 0, 0)),
+        c.box("tape_top", (0.075, 0.0015, 0.05), (-0.105 + 0.0375 * co, 0.5008, ez + 0.0375 * s), tape, body, rot=(0, -phi, 0))]),
     ])
 
     feet(body, lift, R, seg=8)
@@ -392,7 +406,7 @@ def build():
     fan_0 = fan(body, plate=blau)
 
     sl = slots(body) + [(c.empty(f"bay_{i}", (0.100, y, 0.140), body, up=(-1, 0, 0), fwd=(0, 0, -1)), "disk")
-                        for i, y in enumerate((0.080, 0.210))]
+                        for i, y in enumerate(bay_ys)]
     c.empty("fx_top", (0, 0.50, 0), body)
     check_fit(sl, (-0.10, 0.016, -0.23), (0.10, 0.49, ZI))
 
@@ -401,6 +415,9 @@ def build():
     with c.Anim("wobble", 0.6) as a:
         for t, rz in [(0, 0), (0.1, 3), (0.25, -3), (0.4, 1.5), (0.5, -0.7), (0.6, 0)]:
             body_key(a, body, lift, t, drz=rz)
+    teile.defekt(body, scorch=[((0.05, 0.5015, 0.17), "y", 0.025)], smoke=(-0.045, 0.27, -0.29), smoke_size=0.035)
+    if extra:
+        extra(body)
     rest_frame()
 
 

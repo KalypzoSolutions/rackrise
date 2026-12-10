@@ -1,4 +1,5 @@
 import sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).resolve().parents[1])); import common as c
+import teile  # noqa: E402
 """Nr. 14 – Netzwerkkarte „Netzflitzer 1G“ (MODELLE.md 3.4, 4.1). Budget 800."""
 import bpy
 
@@ -126,6 +127,7 @@ def build():
         tr += line([(-0.0395, 0.0460 + i * 0.002), (-0.0470, 0.0460 + i * 0.002), (-0.0520, 0.0400 + i * 0.002 - 0.0045)])
     J("traces", [flat(tr, dk, "x", F + 0.0002)])
 
+    teile.defekt(body, scorch=[((F + 0.0125, 0.04, 0.018), "x", 0.008)], smoke=(0.02, 0.09, 0.018), smoke_size=0.012)
     bpy.context.view_layer.update()
     part_anims(body)
 
