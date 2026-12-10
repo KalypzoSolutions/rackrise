@@ -73,7 +73,9 @@ public sealed partial class Game
     public Server? CarriedServer => _servers.FirstOrDefault(IsCarriedByMe);
 
     private bool IsCarriedByMe(Server s) => s.Location == ServerLocation.Carried && s.CarriedBy == ActingPlayer.Id;
-    private bool IsCarriedByMe(GarageDevice d) => d.Carried && d.CarriedBy == ActingPlayer.Id;
+
+    /// <summary>Trägt es der handelnde (beim Anzeigen: der lokale) Spieler?</summary>
+    public bool IsCarriedByMe(GarageDevice d) => d.Carried && d.CarriedBy == ActingPlayer.Id;
 
     /// <summary>Wer trägt es gerade? Für „Ludo trägt kiste2.“ (Regel 5).</summary>
     private string Carrier(int playerId) => PlayerById(playerId)?.Name ?? "Jemand";
@@ -243,6 +245,7 @@ public sealed partial class Game
         _acting = player;
         try
         {
+            if (CarriedDevice is { } device) (device.Carried, device.Position) = (false, null); // auf seinen Standardplatz
             if (CarriedServer is not { } server) return;
             if (FirstFreeShelfSlot() is { } slot) PlaceInRack(server, slot);
             else PutDown(server);

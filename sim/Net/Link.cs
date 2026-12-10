@@ -25,7 +25,8 @@ internal sealed record Msg(
     double X = 0,
     double Y = 0,
     double Z = 0,
-    double Yaw = 0);
+    double Yaw = 0,
+    string? Password = null);
 
 /// <summary>TCP-Verbindung mit JSON-Zeilen. Liest nie blockierend; Fehler oder Unsinn schließen die Verbindung.</summary>
 internal sealed class Link(TcpClient tcp) : IDisposable

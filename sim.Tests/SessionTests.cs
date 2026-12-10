@@ -36,7 +36,7 @@ public class SessionTests
     public void Host_and_guest_play_together_and_stay_in_sync()
     {
         var hostGame = Game.NewGame(3);
-        using var host = new HostSession(hostGame, "Pia", port: 0);
+        using var host = new HostSession(hostGame, "Pia", "geheim", port: 0);
         using var stop = new CancellationTokenSource();
         var hostLoop = Task.Run(() =>
         {
@@ -48,7 +48,7 @@ public class SessionTests
             }
         });
 
-        var guest = ClientSession.Join("127.0.0.1", host.Port, "Lars");
+        var guest = ClientSession.Join("127.0.0.1", host.Port, "Lars", "geheim");
         var game = guest.Game;
         Assert.Equal(2, game.LocalPlayer);
         Assert.Equal(["Pia", "Lars"], game.Players.Select(p => p.Name));
@@ -93,10 +93,10 @@ public class SessionTests
     public void A_second_guest_with_the_same_name_is_refused_and_a_returning_one_is_the_same_player()
     {
         var hostGame = Game.NewGame(3);
-        using var host = new HostSession(hostGame, "Pia", port: 0);
+        using var host = new HostSession(hostGame, "Pia", "geheim", port: 0);
         ClientSession Join(string name)
         {
-            var t = Task.Run(() => ClientSession.Join("127.0.0.1", host.Port, name));
+            var t = Task.Run(() => ClientSession.Join("127.0.0.1", host.Port, name, "geheim"));
             while (!t.IsCompleted) { host.Poll(); Thread.Sleep(5); }
             return t.GetAwaiter().GetResult();
         }
@@ -144,5 +144,61 @@ public class SessionTests
         var hash = game.StateHash();
         game.LocalPlayer = 1;
         Assert.Equal(hash, game.StateHash());
+        game.ConsoleOf(game.Players[1], "konsole-1").Log.Add("Willkommen!"); // Konsolenfenster öffnet sich nur bei Lars
+        Assert.Equal(hash, game.StateHash());
+    }
+    [Fact]
+    public void Wrong_password_is_refused()
+    {
+        var hostGame = Game.NewGame(3);
+        using var host = new HostSession(hostGame, "Pia", "geheim", port: 0);
+        var t = Task.Run(() => ClientSession.Join("127.0.0.1", host.Port, "Lars", "falsch"));
+        while (!t.IsCompleted) { host.Poll(); Thread.Sleep(5); }
+        Assert.Equal("Falsches Passwort.", Assert.Throws<IOException>(() => t.GetAwaiter().GetResult()).Message);
+        Assert.Single(hostGame.Players);
+    }
+
+    [Fact]
+    public void The_joining_copy_has_carried_devices_and_every_console()
+    {
+        var game = Game.NewGame(1);
+        var lars = game.Execute(new Join("Lars")).Value;
+        var strip = game.Devices.First(d => d.Kind == DeviceKind.PowerStrip);
+        Assert.True(game.Execute(new PickUpDevice(strip.Id) { Player = lars }).Ok);
+        game.Execute(new TerminalInput("laptop", "help") { Player = lars });
+        game.Execute(new TerminalInput("konsole-2", "help"));
+        foreach (var (b, on) in new[] { (Breaker.Light, false), (Breaker.Door, false), (Breaker.Light, true), (Breaker.Light, false) })
+            game.Execute(new SetBreaker(b, on));
+
+        var copy = Game.FromSaveJson(game.ToSaveJson(), session: true);
+        Assert.Equal(game.StateHash(), copy.StateHash());
+        Assert.Equal(lars, copy.DeviceById(strip.Id)!.CarriedBy);
+        Assert.True(copy.DeviceById(strip.Id)!.Carried);
+        Assert.Contains("laptop", copy.Players[1].Consoles.Keys);
+        Assert.Contains("konsole-2", copy.Players[0].Consoles.Keys);
+    }
+
+    [Fact]
+    public void After_loading_alone_nothing_hangs_in_a_partners_arms()
+    {
+        var game = Game.NewGame(1);
+        var lars = game.Execute(new Join("Lars")).Value;
+        var server = game.Execute(new AddServer("kiste9")).Value!;
+        Assert.True(game.Execute(new PickUp(server.Id) { Player = lars }).Ok);
+        var loaded = Game.FromSaveJson(game.ToSaveJson());
+        Assert.NotEqual(ServerLocation.Carried, loaded.FindServer("kiste9")!.Location);
+        Assert.True(loaded.Execute(new PickUp(loaded.FindServer("kiste9")!.Id)).Ok);
+    }
+
+    [Fact]
+    public void Leaving_sets_down_a_carried_device_too()
+    {
+        var game = Game.NewGame(1);
+        var lars = game.Execute(new Join("Lars")).Value;
+        var strip = game.Devices.First(d => d.Kind == DeviceKind.PowerStrip);
+        Assert.True(game.Execute(new PickUpDevice(strip.Id) { Player = lars }).Ok);
+        Assert.True(game.Execute(new Leave(lars)).Ok);
+        Assert.False(strip.Carried);
+        Assert.True(game.Execute(new PickUpDevice(strip.Id)).Ok);
     }
 }

@@ -11,6 +11,7 @@ public static class Coop
     public static ClientSession? Client;
     public static string Name = System.Environment.UserName is { Length: > 0 and <= 16 } user ? user : "Kollege";
     public static string LastHost = "";
+    public static string Password = "";
 }
 
 /// <summary>Zusammen spielen (docs/features/multiplayer/design.md): Sitzung hosten oder beitreten, Mitspieler als Figur.</summary>
@@ -36,12 +37,12 @@ public partial class Main
         return null;
     }
 
-    private string? StartHosting(string name)
+    private string? StartHosting(string name, string password)
     {
         try
         {
-            Coop.Name = name.Trim();
-            Coop.Host = new HostSession(_game, Coop.Name);
+            (Coop.Name, Coop.Password) = (name.Trim(), password);
+            Coop.Host = new HostSession(_game, Coop.Name, password);
             GD.Print($"Coop: hosting on port {Coop.Host.Port}.");
             _hud.Notify($"Sitzung offen auf Port {Coop.Host.Port}. Deine Mitspieler brauchen deine IP-Adresse.", 6);
             return null;
@@ -52,7 +53,7 @@ public partial class Main
         }
     }
 
-    private string? JoinHost(string address, string name)
+    private string? JoinHost(string address, string name, string password)
     {
         if (address.Length == 0) return "Bitte die IP-Adresse des Hosts eintragen.";
         var (host, port) = (address, Sim.Net.HostSession.DefaultPort);
@@ -60,8 +61,8 @@ public partial class Main
         try
         {
             Save(notify: false); // der eigene Stand bleibt, wie er war
-            Coop.Client = ClientSession.Join(host, port, name.Trim());
-            (Coop.Name, Coop.LastHost) = (name.Trim(), address);
+            Coop.Client = ClientSession.Join(host, port, name.Trim(), password);
+            (Coop.Name, Coop.LastHost, Coop.Password) = (name.Trim(), address, password);
             Reload();
             return null;
         }
@@ -186,6 +187,13 @@ public partial class Main
         root.AddChild(label);
         AddChild(root);
         return root;
+    }
+
+    /// <summary>Wo die Kabel eines getragenen Geräts hängen: eigene Hand, Hand der Mitspieler-Figur oder (unsichtbar) nirgends.</summary>
+    private Vector3? CarrierHand(Sim.Servers.GarageDevice device)
+    {
+        if (_game.IsCarriedByMe(device)) return HandPosition;
+        return _avatars.TryGetValue(device.CarriedBy, out var avatar) ? avatar.GlobalPosition + new Vector3(0, 1.1f, 0) - avatar.GlobalBasis.Z * 0.35f : null;
     }
 
     private void ClearAvatars()

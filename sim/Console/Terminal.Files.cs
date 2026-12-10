@@ -5,7 +5,7 @@ namespace RackRise.Sim.Console;
 /// <summary>Kleines simuliertes Dateisystem: wird bei jedem Befehl aus dem Spielstand erzeugt.</summary>
 public sealed partial class Terminal
 {
-    private const string AdminHome = "/home/admin";
+    internal const string AdminHome = "/home/admin";
 
     /// <summary>Aktueller Ordner der Sitzung (oder des Admin-PCs).</summary>
     public string Cwd { get; private set; } = AdminHome;

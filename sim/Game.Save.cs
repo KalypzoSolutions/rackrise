@@ -25,6 +25,15 @@ public sealed partial class Game
     /// <summary>Lädt einen Spielstand. Wirft <see cref="InvalidDataException"/> bei kaputten oder fremden Ständen.</summary>
     public static Game FromSaveJson(string json)
     {
+        var game = FromSaveJson(json, session: false);
+        // Nach dem Laden ist nur Spieler 1 da: Was Mitspieler trugen, wird abgestellt.
+        foreach (var player in game._players.Where(p => p.Id != 1)) game.SetDownCarried(player);
+        return game;
+    }
+
+    /// <summary><paramref name="session"/>: Beitritt (Welt des Hosts), getragene Geräte bleiben in den Armen.</summary>
+    internal static Game FromSaveJson(string json, bool session)
+    {
         SaveData? data;
         try
         {
@@ -38,7 +47,7 @@ public sealed partial class Game
         if (data is null) throw new InvalidDataException("Spielstand ist leer.");
         if (data.Version < SaveData.OldestSupportedVersion || data.Version > SaveData.CurrentVersion)
             throw new InvalidDataException($"Spielstand-Version {data.Version} wird nicht unterstützt (erwartet {SaveData.OldestSupportedVersion}–{SaveData.CurrentVersion}).");
-        return FromSaveData(data);
+        return FromSaveData(data, session);
     }
 
     private SaveData ToSaveData()
@@ -91,14 +100,16 @@ public sealed partial class Game
         _activeAlertKeys.Order().ToList(),
         _nextAlertId,
         new PowerData(RoomCelsius, DoorOpen, OwnsFan, FanOn, OwnsAirConditioner, AirConditionerOn, AdminPcOn, FuseTripped, FuseTrips, _historyTimer, LastDoorOpenDay,
-            BreakersOff.ToList(), MeterKwh),
+            BreakersOff.Order().ToList(), MeterKwh),
         PlayerToData(),
         BuddyToData(),
         WebToData(),
         new GarageData(OwnsCordlessScrewdriver, OwnsMagneticBit, OwnsLaptop, PowerStrips, NetworkSwitches, LeftoverScrews, _duckIndex,
             _devices.Select(d => new DeviceData(d.Id, d.Kind, d.Position, d.Uplink, d.UplinkRoute.ToList(),
                 d.Model?.Name, d.Hardware?.Condition ?? 100, d.IsBroken, d.Hung, d.DeadPorts.Order().ToList(), d.StackedOn?.StackKey,
-                d.Password, d.Forwards.ToList(), d.Denied.ToList(), new Dictionary<int, string>(d.Vlans), new Dictionary<int, int>(d.PortVlans), d.DisabledPorts.Order().ToList(), d.Hardware?.Id ?? 0)).ToList()),
+                d.Password, d.Forwards.ToList(), d.Denied.OrderBy(f => f.Port).ThenBy(f => f.Server, StringComparer.Ordinal).ToList(),
+                new Dictionary<int, string>(d.Vlans.OrderBy(v => v.Key)), new Dictionary<int, int>(d.PortVlans.OrderBy(v => v.Key)), d.DisabledPorts.Order().ToList(),
+                d.Hardware?.Id ?? 0, d.Carried ? d.CarriedBy : 0)).ToList()),
         new SideJobData(_sideJobOffers.ToList(), LastSideJobDay, FlyerJobsDone, _extraInquiriesTomorrow),
         Wallet.Transactions.Select(t => new TransactionData(t.Day, t.Text, t.Amount)).ToList(),
         _history.Select(h => new HistoryData(h.Day, h.RoomCelsius, h.Watts)).ToList(),
@@ -112,7 +123,7 @@ public sealed partial class Game
         _nextId,
         PlayersToData());
 
-    private static Game FromSaveData(SaveData data)
+    private static Game FromSaveData(SaveData data, bool session)
     {
         // Version 1 hatte noch keinen Zufall: neu starten.
         var game = new Game(data.Balance, data.RandomState == 0 ? null : new GameRandom(data.RandomState));
@@ -246,6 +257,7 @@ public sealed partial class Game
                     foreach (var (id, vlan) in d.Vlans ?? []) device.Vlans[id] = vlan;
                     foreach (var (port, id) in d.PortVlans ?? []) device.PortVlans[port] = id;
                     device.DisabledPorts.UnionWith(d.DisabledPorts ?? []);
+                    if (session && d.CarriedBy != 0) (device.Carried, device.CarriedBy, device.Position) = (true, d.CarriedBy, null);
                     game._devices.Add(device);
                 }
             }

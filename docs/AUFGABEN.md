@@ -361,7 +361,7 @@ Reihenfolge ist Pflicht: Phase 29 zuerst, und zwar möglichst früh, weil jedes 
 - [ ] Client: ENet-Anbindung (Host auf Port, Beitritt per Adresse), Befehle mit „…“-Zustand bis zur Bestätigung, Meldungen für falsche Version, volles Spiel, falsches Passwort, Abbruch
 - [x] Prüfen: zwei Spiele auf einem Rechner (localhost): `--name=Pia --host` und `--name=Lars --join=127.0.0.1`, 40 s ohne Abgleich
 - [ ] Prüfen: zwei Rechner im LAN
-- [ ] Rest: Passwort, max. Spieler, Chat, Test-Leitung mit Verzögerung, vier Spieler
+- [ ] Rest: Chat, Test-Leitung mit Verzögerung, Test mit vier Spielern (Passwort und höchstens 4 Spieler sind drin)
 
 ### Phase 31: Mitspieler sehen
 - [ ] Modell Spielfigur mit Farbe (Latzhose, Kappe) und Namensschild, Lauf-, Trage-, Sitz-, Schlaf- und Winke-Animation ([MODELLE](MODELLE.md))

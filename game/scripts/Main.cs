@@ -9,7 +9,7 @@ namespace RackRise.Client;
 /// <summary>
 /// Die Garage mit den 3D-Modellen aus docs/MODELLE.md (Greybox, falls Modelle fehlen). Die Szene wird komplett per Code aufgebaut (siehe CLAUDE.md).
 /// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|regal|sicherung|kaffee|schlafen|laptop|pause|einstellungen|steuerung|kreismenue] [--app=surfbrett|wachhund|dateien|startmenue|…]
-/// [--url=bitbasar.gx] [--look=werkbank|regal|tor|nah] [--licht=aus] [--tor=auf] [--name=Pia] [--host] [--join=192.168.1.20[:port]] [--uhr=21] [--demo] [--demo-bau] [--demo-wachhund] [--demo-hitze] [--demo-schlaf] [--demo-einkauf] [--demo-netz].
+/// [--url=bitbasar.gx] [--look=werkbank|regal|tor|nah] [--licht=aus] [--tor=auf] [--name=Pia] [--passwort=…] [--host] [--join=192.168.1.20[:port]] [--uhr=21] [--demo] [--demo-bau] [--demo-wachhund] [--demo-hitze] [--demo-schlaf] [--demo-einkauf] [--demo-netz].
 /// Mit --screenshot wird kein Spielstand gelesen oder geschrieben.
 /// </summary>
 public partial class Main : Node3D
@@ -241,9 +241,10 @@ public partial class Main : Node3D
 
     private void SaveAndQuit()
     {
-        Save(notify: false);
+        // Erst die Sitzung beenden: Was Mitspieler tragen, wird abgestellt, bevor gespeichert wird.
         Coop.Host?.Dispose();
         Coop.Client?.Dispose();
+        Save(notify: false);
         GetTree().Quit();
     }
 
@@ -1254,8 +1255,13 @@ public partial class Main : Node3D
 
     // ---------- Kommandozeile (Screenshots für Tests) ----------
 
+    private static bool _commandLineDone;
+
     private void HandleCommandLine()
     {
+        // Nach dem Neuladen (Beitritt, Abgleich, neues Spiel) nicht noch mal: Demos und --uhr würden sonst die gemeinsame Welt verstellen.
+        if (_commandLineDone) return;
+        _commandLineDone = true;
         var args = OS.GetCmdlineUserArgs();
         foreach (var arg in args)
         {
@@ -1273,8 +1279,13 @@ public partial class Main : Node3D
             else if (arg == "--demo-einkauf") DemoShopping();
             else if (arg == "--tor=auf") _game.Execute(new SetDoor(true));
             else if (arg.StartsWith("--name=")) Coop.Name = arg["--name=".Length..];
-            else if (arg == "--host" && Coop.Host is null && Coop.Client is null && StartHosting(Coop.Name) is { } hostError) _hud.Notify(hostError, 8);
-            else if (arg.StartsWith("--join=") && Coop.Client is null && Coop.Host is null && JoinHost(arg["--join=".Length..], Coop.Name) is { } joinError) _hud.Notify(joinError, 8);
+            else if (arg.StartsWith("--passwort=")) Coop.Password = arg["--passwort=".Length..];
+            else if (arg == "--host" && Coop.Host is null && Coop.Client is null && StartHosting(Coop.Name, Coop.Password) is { } hostError) _hud.Notify(hostError, 8);
+            else if (arg.StartsWith("--join=") && Coop.Client is null && Coop.Host is null)
+            {
+                if (JoinHost(arg["--join=".Length..], Coop.Name, Coop.Password) is { } joinError) _hud.Notify(joinError, 8);
+                else break; // der Rest würde die eigene, gleich verlassene Welt treffen
+            }
             else if (arg.StartsWith("--uhr=")) _game.Tick((double.Parse(arg["--uhr=".Length..], System.Globalization.CultureInfo.InvariantCulture) - _game.HourOfDay + 24) % 24 / 24 * Sim.Tuning.RealSecondsPerDay);
             else if (arg == "--demo-hitze") DemoHeat();
             else if (arg == "--demo-schlaf") { _game.Tick(600); Sleep(SleepPlan.UntilMorning); }

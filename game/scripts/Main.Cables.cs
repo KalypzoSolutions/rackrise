@@ -70,7 +70,7 @@ public partial class Main
         }
         var device = _game.DeviceById(port.DeviceId);
         if (device is null) return null;
-        if (device.Carried) return (HandPosition, Vector3.Down);
+        if (device.Carried) return CarrierHand(device) is { } held ? (held, Vector3.Down) : null;
         if (!_devices.TryGetValue(device, out var shown)) return null;
         var name = device.Kind == DeviceKind.PowerStrip ? $"socket_{port.Port}" : $"port_{port.Port}";
         var pos = Models.Find(shown.Node, name) is Node3D n ? n.GlobalPosition : shown.Node.GlobalPosition + new Vector3(0, 0.03f, 0);
@@ -89,7 +89,7 @@ public partial class Main
 
     private (Vector3 Pos, Vector3 Out)? DeviceJack(GarageDevice device)
     {
-        if (device.Carried) return (HandPosition, Vector3.Down);
+        if (device.Carried) return CarrierHand(device) is { } held ? (held, Vector3.Down) : null;
         if (!_devices.TryGetValue(device, out var shown)) return null;
         var size = DeviceSize(device);
         var b = shown.Node.GlobalBasis;

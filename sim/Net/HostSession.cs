@@ -16,12 +16,18 @@ public sealed class HostSession : IDisposable
     /// <summary>Gleiche Zahl auf beiden Seiten, sonst passt die Welt nicht.</summary>
     internal const int Protocol = 1;
 
+    /// <summary>Mehr passen nicht an Werkbank und Kaffeemaschine (Regel 1).</summary>
+    public const int MaxPlayers = 4;
+
+    private const int MaxConnections = 8;
+    private const long HelloTimeoutMs = 5000;
     private const double HashEverySeconds = 2;
     private const double PositionEverySeconds = 0.1;
 
     private sealed class Peer(Link link)
     {
         public Link Link { get; } = link;
+        public long ConnectedAt = Environment.TickCount64;
         public int Player;
         public string Name = "";
     }
@@ -30,6 +36,7 @@ public sealed class HostSession : IDisposable
     private readonly TcpListener _listener;
     private readonly List<Peer> _peers = [];
     private readonly Dictionary<int, Placement> _positions = [];
+    private readonly string _password;
     private long _n;
     private double _sinceHash, _sincePositions;
 
@@ -41,9 +48,11 @@ public sealed class HostSession : IDisposable
 
     public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
 
-    public HostSession(Game game, string hostName, int port = DefaultPort)
+    /// <param name="password">Leer = jeder, der die Adresse kennt, darf rein.</param>
+    public HostSession(Game game, string hostName, string password = "", int port = DefaultPort)
     {
         _game = game;
+        _password = password;
         _listener = new TcpListener(IPAddress.Any, port);
         _listener.Start();
         // Noch ist niemand da: Name und „wer ist online“ direkt setzen ist hier für alle gleich.
@@ -75,11 +84,21 @@ public sealed class HostSession : IDisposable
         while (_listener.Pending())
         {
             var tcp = _listener.AcceptTcpClient();
+            if (_peers.Count >= MaxConnections)
+            {
+                tcp.Dispose();
+                continue;
+            }
             tcp.NoDelay = true;
             _peers.Add(new Peer(new Link(tcp)));
         }
         foreach (var peer in _peers.ToList())
         {
+            if (peer.Player == 0 && Environment.TickCount64 - peer.ConnectedAt > HelloTimeoutMs)
+            {
+                Drop(peer); // sagt nicht Hallo: kein Mitspieler
+                continue;
+            }
             foreach (var msg in peer.Link.Receive()) Handle(peer, msg);
             if (peer.Link.Closed) Drop(peer);
         }
@@ -98,6 +117,8 @@ public sealed class HostSession : IDisposable
             case "hello" when peer.Player == 0:
                 var name = CleanName(msg.Name);
                 var refuse = msg.Version != Protocol ? "Andere Spielversion. Beide bitte auf denselben Stand bringen."
+                    : (msg.Password ?? "") != _password ? "Falsches Passwort."
+                    : _game.Players.Count(p => p.Online) >= MaxPlayers ? $"Die Garage ist voll ({MaxPlayers} Leute). Mehr passen nicht an die Kaffeemaschine."
                     : name is null ? "Bitte einen Namen mit 1–16 Zeichen."
                     : _game.Players.Any(p => p.Online && p.Name == name) ? $"„{name}“ ist schon da. Anderer Name?"
                     : null;

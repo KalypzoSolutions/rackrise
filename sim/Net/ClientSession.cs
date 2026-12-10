@@ -35,7 +35,7 @@ public sealed class ClientSession : IDisposable
     private ClientSession(Link link) => _link = link;
 
     /// <summary>Beitreten. Wirft <see cref="IOException"/> mit einer deutschen Meldung, wenn es nicht klappt.</summary>
-    public static ClientSession Join(string host, int port, string name)
+    public static ClientSession Join(string host, int port, string name, string password = "")
     {
         var tcp = new TcpClient { NoDelay = true };
         try
@@ -48,7 +48,7 @@ public sealed class ClientSession : IDisposable
             throw new IOException($"Keine Verbindung zu {host}: {e.InnerException?.Message}");
         }
         var session = new ClientSession(new Link(tcp));
-        session._link.Send(new Msg("hello", Name: name, Version: HostSession.Protocol));
+        session._link.Send(new Msg("hello", Name: name, Version: HostSession.Protocol, Password: password));
         var deadline = Environment.TickCount64 + JoinTimeoutMs;
         while (Environment.TickCount64 < deadline && !session._link.Closed)
         {
@@ -122,7 +122,7 @@ public sealed class ClientSession : IDisposable
     private void Load(Msg welcome)
     {
         if (Game is not null) Game.Forward = null;
-        var game = Game.FromSaveJson(welcome.Save ?? throw new InvalidDataException("Welt fehlt."));
+        var game = Game.FromSaveJson(welcome.Save ?? throw new InvalidDataException("Welt fehlt."), session: true);
         foreach (var p in game.Players) p.Online = welcome.Online?.Contains(p.Id) == true;
         game.LocalPlayer = welcome.You;
         game.Forward = Send;

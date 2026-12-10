@@ -20,7 +20,18 @@ public sealed partial class Game
     public ulong StateHash()
     {
         var data = ToSaveData();
-        data = data with { Players = data.Players?.Select(p => p with { Position = null }).ToList() };
+        // Ort und Konsolen-Text sind nur Anzeige (Tab-Vorschläge, Strg+L schreiben direkt ins Log).
+        data = data with
+        {
+            Terminal = data.Terminal with { Log = [] },
+            Players = data.Players?.Select(p => p with
+            {
+                Position = null,
+                // Eine frische Konsole verhält sich wie keine; die Anzeige legt sie beim Öffnen an.
+                Consoles = p.Consoles?.Where(c => c.Value.Session is not null || c.Value.Cwd != Console.Terminal.AdminHome)
+                    .ToDictionary(c => c.Key, c => c.Value with { Log = [] }) is { Count: > 0 } used ? used : null,
+            }).ToList(),
+        };
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(data, HashOptions)));
         return BitConverter.ToUInt64(bytes, 0);
     }

@@ -74,7 +74,9 @@ public sealed record PlayerData(double Energy, bool CoffeeMachineBroken, double 
 
 /// <summary>Ab Version 15: Zustand je Spieler (Mehrspieler Regel 2).</summary>
 public sealed record PlayerStateData(int Id, string Name, string Color, Placement? Position, double Energy, int CupsToday, int CupDay,
-    double JitterUntilDay, double? SleepUntilDay, bool OwnsLaptop);
+    double JitterUntilDay, double? SleepUntilDay, bool OwnsLaptop,
+    // eigene Konsolen nach Name (Spieler 1 ohne „konsole-1“, die steht in Terminal)
+    Dictionary<string, TerminalData>? Consoles = null);
 
 public sealed record ChatData(string From, string Text, int Day, string? Command);
 
@@ -95,7 +97,9 @@ public sealed record DeviceData(int Id, DeviceKind Kind, Placement? Position,
     string? Password = null, List<RackRise.Sim.Servers.PortForward>? Forwards = null, List<RackRise.Sim.Servers.PortForward>? Denied = null,
     Dictionary<int, string>? Vlans = null, Dictionary<int, int>? PortVlans = null, List<int>? DisabledPorts = null,
     // ab Version 15: Id des Geräts als Teil
-    int HardwareId = 0);
+    int HardwareId = 0,
+    // ab Version 15: wer es trägt (0 = niemand); nur beim Beitritt wiederhergestellt, sonst Standardplatz
+    int CarriedBy = 0);
 
 public sealed record SideJobData(List<string> Offers, int LastDay, int FlyerJobsDone, int ExtraInquiriesTomorrow);
 

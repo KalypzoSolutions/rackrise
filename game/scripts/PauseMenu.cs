@@ -3,7 +3,7 @@ using Godot;
 namespace RackRise.Client;
 
 /// <summary>Was das Menü „Zusammen spielen“ braucht. Host und Join geben bei Fehlern eine Meldung zurück, sonst null.</summary>
-public sealed record CoopActions(Func<string?> Status, Func<string, string?> Host, Func<string, string, string?> Join, Action Leave);
+public sealed record CoopActions(Func<string?> Status, Func<string, string, string?> Host, Func<string, string, string, string?> Join, Action Leave);
 
 /// <summary>Esc-Menü: Weiter, Speichern, Einstellungen, Zusammen spielen, Neues Spiel, Beenden. Allein steht dabei die Zeit still.</summary>
 public partial class PauseMenu : Control
@@ -79,11 +79,13 @@ public partial class PauseMenu : Control
             var name = new LineEdit { Text = Coop.Name, PlaceholderText = "Dein Name", MaxLength = 16 };
             box.AddChild(Ui.Label("Dein Name"));
             box.AddChild(name);
-            box.AddChild(Ui.Button("Sitzung hosten", () => ShowCoop(_coop.Host(name.Text))));
+            var password = new LineEdit { Text = Coop.Password, PlaceholderText = "Passwort (empfohlen, sonst kommt jeder rein)", Secret = true };
+            box.AddChild(password);
+            box.AddChild(Ui.Button("Sitzung hosten", () => ShowCoop(_coop.Host(name.Text, password.Text))));
             box.AddChild(Ui.Label($"Dein Spielstand ist die gemeinsame Garage. Mitspieler brauchen deine IP-Adresse; übers Internet Port {Sim.Net.HostSession.DefaultPort} (TCP) im Router freigeben.", Ui.Muted));
             var ip = new LineEdit { Text = Coop.LastHost, PlaceholderText = "IP-Adresse des Hosts, z. B. 192.168.1.20" };
             box.AddChild(ip);
-            box.AddChild(Ui.Button("Beitreten", () => ShowCoop(_coop.Join(ip.Text.Trim(), name.Text))));
+            box.AddChild(Ui.Button("Beitreten", () => ShowCoop(_coop.Join(ip.Text.Trim(), name.Text, password.Text))));
             box.AddChild(Ui.Label("Beim Beitreten spielst du in der Garage des Hosts. Dein eigener Spielstand bleibt unangetastet.", Ui.Muted));
         }
         if (_coopError is not null) box.AddChild(Ui.Label(_coopError, Ui.Bad));
