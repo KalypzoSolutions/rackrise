@@ -806,6 +806,8 @@ public partial class WorkbenchView : Control
             Alignment = HorizontalAlignment.Left;
             AddThemeFontSizeOverride("font_size", 14);
             if (part.IsBroken) Modulate = Ui.Bad;
+            Icon = Ui.Photo(Models.Photo(part));
+            AddThemeConstantOverride("icon_max_width", 64);
             Pressed += () => view.Insert(part);
         }
 

@@ -598,7 +598,7 @@ def bounds_g(objs=None, include_zero_scale=False):
 def check(name, size=None, budget=None, tol=0.05):
     """Druckt Maße/Dreiecke und meldet Abweichungen (bricht nicht ab)."""
     rest_pose()
-    mn, mx, sz = bounds_g()
+    mn, mx, sz = bounds_g([o for o in bpy.context.scene.objects if not o.name.startswith("smoke")])  # Defekt-Rauch ragt über
     tris = tri_count()
     print(f"[{name}] size B×H×T = {sz[0]:.3f} × {sz[1]:.3f} × {sz[2]:.3f}  "
           f"min={tuple(round(v, 3) for v in mn)} max={tuple(round(v, 3) for v in mx)}  tris={tris}")

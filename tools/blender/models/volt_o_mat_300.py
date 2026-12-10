@@ -1,4 +1,5 @@
 import sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).resolve().parents[1])); import common as c
+import teile  # noqa: E402
 import math
 
 # Netzteil "Volt-O-Mat 300" (MODELLE.md 4.1 Nr. 6). Pivot Mitte Unterseite, +Z = Anschlussseite, Slot: kommt von +Y.
@@ -145,6 +146,8 @@ def build():
         c.box(f"plug_{nm}", (cw, ch, cd), (ex, ey, ez - 0.01 - cd / 2), schwarz, body)
         if nm != "sata":  # Rastnase der Molex-Stecker
             c.box(f"latch_{nm}", (0.008, 0.003, cd * 0.8), (ex, ey + ch / 2 + 0.0015, ez - 0.01 - cd * 0.4), schwarz, body)
+    teile.defekt(body, scorch=[((0.02, 0.06, ZF + 0.0008), "z", 0.012)], smoke=(0, 0.115, 0), smoke_size=0.025,
+                 caps=[((0.062, H, 0.05), 0.006)])
     c.empty("fx_smoke", (0, 0.086, 0), body, size=0.02)
     c.bpy.context.view_layer.update()
     anim(body, fan)
@@ -168,4 +171,4 @@ def _export_keep_pose(name, cat):  # Exporter laesst Objekte in Sampling-Pose zu
 
 
 c.export = _export_keep_pose
-c.run(build, "volt_o_mat_300", "parts", size=(0.150, 0.086, 0.290), budget=1200)
+c.run(build, "volt_o_mat_300", "parts", size=(0.150, 0.103, 0.290), budget=1200)

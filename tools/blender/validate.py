@@ -31,7 +31,7 @@ SPEC = {
     "server_blechkiste_2000": ("servers", (0.22, 0.50, 0.48), 1500, {"anchor_altar", "fx_top", "anchor_stack_top"},
                                {"power_on", "power_off", "fan_spin_loop", "led_disk_blink_loop",
                                 "led_error_blink_loop", "crash_shake"}, set()),
-    "garage_room": ("garage", None, 6000,
+    "garage_room": ("garage", None, 13400,  # D-026: Budget 40 000 (MODELLE.md 8)
                     {"anchor_workbench", "anchor_shelf", "anchor_chair", "anchor_spawn", "anchor_coffee_corner"},
                     {"door_open", "door_close", "lamp_flicker"}, set()),
     "workbench": ("furniture", (1.8, 0.9, 0.7), 3000,
@@ -50,7 +50,8 @@ SPEC = {
     "router": ("props", None, 1000, {"port_0", "port_3"}, set(), set()),
     "switch_8": ("props", None, 1000, {"port_0", "port_7"}, set(), set()),
     "player_body": ("player", None, 2700, {"eye", "grip_r"}, {"idle_loop", "walk_loop", "carry_loop", "sit_loop", "type_loop"}, set()),
-    "street_scene": ("garage", None, 20000, {"anchor_parcel", "anchor_sun", "bound_walk", "lights_night"}, set(), set()),
+    "street_scene": ("garage", None, 60000,  # D-026: Budget 180 000 (MODELLE.md 28)
+                      {"anchor_parcel", "anchor_sun", "bound_walk", "lights_night"}, set(), set()),
     "cable_power_1m": ("props", (1.0, 0.03, 0.25), 600, set(), set(), set()),
     "cable_pile": ("props", (0.50, 0.15, 0.40), 1500, set(), set(), set()),
     "coffee_machine": ("props", (0.22, 0.36, 0.28), 1500, {"anchor_cup", "fx_steam", "fx_smoke"},
@@ -61,6 +62,13 @@ SPEC = {
     "server_altar": ("props", (0.16, 0.12, 0.08), 1000, set(), {"flame_flicker_loop", "appear"}, set()),
     "flyer_stack": ("props", (0.15, 0.05, 0.21), 400, set(), set(), {"state_voll", "state_wenig"}),
     "parcel_box": ("props", (0.40, 0.30, 0.30), 500, set(), set(), set()),
+    "parcel_box_large": ("props", (0.36, 0.603, 0.56), 900, set(), set(), set()),
+    "rack_19": ("props", (0.60, 1.32, 0.80), 3000, {f"rack_u_{u}" for u in range(24)}, set(), set()),
+    "rack_server_1he": ("servers", (0.483, 0.0445, 0.63), 2500, {"anchor_stack_top", "led_power_glow", "led_disk_glow", "led_error_glow"},
+                        {"power_on", "led_disk_blink_loop"}, set()),
+    "rack_server_2he": ("servers", (0.483, 0.089, 0.63), 3000, {"anchor_stack_top", "led_power_glow", "led_disk_glow", "led_error_glow"},
+                        {"power_on", "led_disk_blink_loop"}, set()),
+    "figure_kalle": ("player", None, 3500, {"eye"}, {"idle_loop", "wave"}, set()),
     "pizza_box": ("props", (0.33, 0.05, 0.33), 800, set(), {"lid_open", "lid_close"}, set()),
     "fp_arms": ("player", None, 6000, {"grip_r"},
                 {"idle_loop", "grab", "hold_loop", "insert", "pull", "type_loop", "drink", "shield_eyes"}, set()),
@@ -76,7 +84,45 @@ SPEC = {
     "moving_box": ("props", (0.36, 0.30, 0.45), 1500, {"label"}, set(), set()),
     "parts_bin": ("props", (0.25, 0.18, 0.40), 1500, {"label"}, set(), set()),
     "bed": ("furniture", (0.95, 0.75, 2.05), 3000, set(), set(), set()),
+    # Teile-Varianten und Klima (MODELLE.md 4.9)
+    "flitzplatte": ("parts", (0.1016, 0.026, 0.147), 800, {"fx_smoke"}, PARTS_ANIMS, set()),
+    "blitzplatte_nv": ("parts", (0.1016, 0.020, 0.147), 800, {"fx_smoke"}, PARTS_ANIMS, set()),
+    "merkhilfe_ddr4": ("parts", (0.133, 0.035, 0.008), 600, set(), PARTS_ANIMS, set()),
+    "elefantengedaechtnis_ddr5": ("parts", (0.133, 0.043, 0.008), 600, set(), PARTS_ANIMS, set()),
+    "rechenknecht_x": ("parts", (0.09, 0.127, 0.073), 1200, set(), PARTS_ANIMS | {"fan_spin_loop"}, set()),
+    "denkmaschine": ("parts", (0.11, 0.171, 0.082), 1200, {"bulb_glow"}, PARTS_ANIMS | {"fan_spin_loop"}, set()),
+    "ampere_monster": ("parts", None, 1200, {"fx_smoke"}, PARTS_ANIMS | {"fan_spin_loop"}, set()),
+    "netzflitzer_10g": ("parts", (0.027, 0.100, 0.125), 800, {"led_link_glow", "led_act_glow"}, PARTS_ANIMS | {"fan_spin_loop"}, set()),
+    "ventilator": ("props", (0.42, 1.243, 0.57), 2000, {"head", "rotor", "fx_wind"},
+                   {"fan_spin_loop", "oscillate_loop", "wobble"}, set()),
+    "klimageraet": ("props", (0.527, 1.289, 0.755), 2000, {"flap", "fx_cold", "fx_drip", "led_power_glow"},
+                    {"flap_swing_loop", "power_on"}, set()),
+    # Gehäuse, Mainboards, fertige Server (MODELLE.md 4.10)
+    "kellerkasten_mini": ("parts", (0.22, 0.50, 0.48), 3000, {"slot_board", "slot_psu", "bay_0", "fx_top"},
+                          {"fan_spin_loop", "led_disk_blink_loop", "wobble"}, set()),
+    "blechkiste_3000": ("parts", (0.22, 0.50, 0.48), 3000, {"slot_board", "slot_psu", "bay_0", "bay_1", "bay_2", "fx_top"},
+                        {"fan_spin_loop", "led_disk_blink_loop", "wobble"}, set()),
+    "turmbau_t6": ("parts", (0.22, 0.50, 0.48), 3000, {"slot_board", "slot_psu", "fx_top"} | {f"bay_{i}" for i in range(6)},
+                   {"fan_spin_loop", "led_disk_blink_loop"}, set()),
+    "schnellwechsler_hs8": ("parts", (0.22, 0.50, 0.48), 3000, {"slot_board", "slot_psu", "fx_top"} | {f"bay_{i}" for i in range(8)},
+                            {"fan_spin_loop", "led_disk_blink_loop"} | {f"bay_door_{n}_{oc}" for n in range(8) for oc in ("open", "close")}, set()),
+    "sparbrett_mu2": ("parts", (0.244, 0.035, 0.244), 3000, {"slot_cpu_0", "slot_ram_0", "slot_ram_1", "slot_nic"}, PARTS_ANIMS, set()),
+    "werkelbrett_w8": ("parts", (0.305, 0.035, 0.244), 3000, {"slot_cpu_0", "slot_nic"} | {f"slot_ram_{i}" for i in range(8)}, PARTS_ANIMS, set()),
+    "doppelherz_dh2": ("parts", (0.305, 0.035, 0.244), 3000, {"slot_cpu_0", "slot_cpu_1", "slot_nic"} | {f"slot_ram_{i}" for i in range(8)},
+                       PARTS_ANIMS, set()),
+    "profibrett_p16": ("parts", (0.305, 0.040, 0.244), 3000, {"slot_cpu_0", "slot_nic"} | {f"slot_ram_{i}" for i in range(8)}, PARTS_ANIMS, set()),
+    "zwillingswerk_z2": ("parts", (0.305, 0.035, 0.244), 3000, {"slot_cpu_0", "slot_cpu_1", "slot_nic"} | {f"slot_ram_{i}" for i in range(16)},
+                         PARTS_ANIMS, set()),
 }
+_SERVER_SPEC = SPEC["server_blechkiste_2000"]
+for _n in ("kellerkasten_mini", "blechkiste_3000", "turmbau_t6"):
+    SPEC[f"server_{_n}"] = _SERVER_SPEC
+
+
+# Alle Teile haben heil/kaputt (MODELLE.md 4.11); das Spiel schaltet nach Part.IsBroken um.
+for _n, (_cat, *_rest) in list(SPEC.items()):
+    if _cat == "parts":
+        SPEC[_n] = (_cat, *_rest[:-1], _rest[-1] | {"state_ok", "state_defekt"})
 
 
 def _net(n_ports):
@@ -105,7 +151,7 @@ for _name, _cat, _size, _budget, _ports in [
 
 ALLOWED_MATS = ({f"mat_{p}" for p in c.PALETTE} | {f"mat_led_{k}" for k in c.LED}
                 | {f"mat_glow_{k}" for k in c.GLOW} | {"mat_screen", "mat_flamme"})
-EXTRA_MATS = {"mat_oelfleck"}  # Sonderfarben, die die Liste ausdrücklich beschreibt
+EXTRA_MATS = {"mat_oelfleck", "mat_glow_patch"}  # Sonderfarben, die die Liste ausdrücklich beschreibt
 
 
 def load(path):
@@ -162,7 +208,7 @@ def check_model(name, spec):
     if [r.name for r in roots] != [name]:
         errs.append(f"Wurzel {[r.name for r in roots]}")
     if size:
-        _, _, sz = c.bounds_g([o for o in objs if not o.name.startswith("antenna")])  # Antennen ragen über (MODELLE.md 33)
+        _, _, sz = c.bounds_g([o for o in objs if not o.name.startswith(("antenna", "smoke"))])  # Antennen und Defekt-Rauch ragen über
         for i, (a, b) in enumerate(zip(sz, size)):
             if abs(a - b) > b * 0.05 + 1e-4:
                 errs.append(f"Maß {'XYZ'[i]} {a:.3f}≠{b}")

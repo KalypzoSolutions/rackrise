@@ -1,4 +1,5 @@
 import sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).resolve().parents[1])); import common as c
+import teile  # noqa: E402
 """Nr. 3 – CPU „Rechenknecht Q4“ mit aufgesetztem Kühler (MODELLE.md 3.4, 4.1)."""
 import math
 import bpy
@@ -107,6 +108,7 @@ def build():
         fan.append(c.mesh_from_pydata("p", v, f, bk, body))
     fan = c.place(J("fan", fan), (0, FAN_Y, 0), (0, 0, TILT), body)
 
+    teile.defekt(body, scorch=[((0, FAN_Y + 0.0072, 0), "y", 0.012)], smoke=(0, 0.09, 0), smoke_size=0.018)
     bpy.context.view_layer.update()
     part_anims(body)
 

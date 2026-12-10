@@ -65,6 +65,9 @@ public partial class Main : Node3D
     private Node3D? _duck;
     private Node3D? _flyers;
     private Node3D? _laptop;
+    private Node3D? _fanModel;
+    private Node3D? _acModel;
+    private double _fanSwing;
     private AnimationPlayer? _roomAnim;
     private bool _doorShownOpen;
     private ColorRect _flash = null!;
@@ -290,6 +293,8 @@ public partial class Main : Node3D
             "haustuer" => "@benutzen|Verbindungstür zum Haus",
             "kaffee" => _game.CoffeeMachineBroken ? "@benutzen|Kaffeemaschine reparieren" : "@benutzen|Kaffee kochen",
             "ente" => "@benutzen|Quietscheente fragen",
+            "ventilator" => _game.FanOn ? "@benutzen|Ventilator aus" : "@benutzen|Ventilator an",
+            "klima" => _game.AirConditionerOn ? "@benutzen|Klimagerät aus" : "@benutzen|Klimagerät an",
             "schlafplatz" => "@benutzen|Hinlegen",
             "lager" => _game.CarriedServer is not null ? "@benutzen|Server einlagern" : "@benutzen|Lager: Teile und Server",
             "flyer" => "@benutzen|Flyer ansehen",
@@ -321,6 +326,12 @@ public partial class Main : Node3D
                     return;
                 }
                 _game.SetDoor(!_game.DoorOpen);
+                return;
+            case "ventilator":
+                if (_game.SetFan(!_game.FanOn) is { Ok: false } fanFail) _hud.Notify(fanFail.Reason!);
+                return;
+            case "klima":
+                if (_game.SetAirConditioner(!_game.AirConditionerOn) is { Ok: false } acFail) _hud.Notify(acFail.Reason!);
                 return;
             case "ente":
                 Sfx.Play("squeak", -4);
@@ -689,6 +700,38 @@ public partial class Main : Node3D
     private Vector3 RoomPos(string node, Vector3 fallback) =>
         _room is not null && Models.Find(_room, node) is { } n ? n.GlobalPosition : fallback;
 
+    /// <summary>Ventilator/Klimagerät als anklickbarer Körper; Kollision nur um das Gerät, nicht um Kabel und Schlauch.</summary>
+    private Node3D? SpawnClimate(string file, string interact, Vector3 pos, float yaw, Vector3 size)
+    {
+        if (Models.Spawn(file) is not { } model) return null;
+        var body = new StaticBody3D { Name = interact, Position = pos, RotationDegrees = new Vector3(0, yaw, 0) };
+        body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = new Vector3(0, size.Y / 2, 0) });
+        body.SetMeta("interact", interact);
+        body.AddChild(model);
+        AddChild(body);
+        return model;
+    }
+
+    /// <summary>Läuft das Gerät, spielt die Schleife; beim Einschalten erst die Anlauf-Animation (Klimagerät rüttelt).</summary>
+    private static void PlayClimate(Node3D? model, bool on, string loop, string? start = null)
+    {
+        if (model?.FindChild("AnimationPlayer", true, false) is not AnimationPlayer anim || !anim.HasAnimation(loop)) return;
+        if (on && !anim.IsPlaying())
+        {
+            if (start is not null && anim.HasAnimation(start) && anim.CurrentAnimation != loop)
+            {
+                anim.Play(start);
+                anim.Queue(loop);
+            }
+            else anim.Play(loop);
+        }
+        else if (!on && anim.IsPlaying())
+        {
+            anim.Stop(); // nächstes Einschalten rüttelt wieder
+            anim.ClearQueue();
+        }
+    }
+
     private static void PlayAnim(Node? root, string animation)
     {
         if (root?.FindChild("AnimationPlayer", true, false) is AnimationPlayer anim && anim.HasAnimation(animation)) anim.Play(animation);
@@ -730,6 +773,20 @@ public partial class Main : Node3D
                 PlayAnim(_laptop, "lid_open");
             }
         }
+
+        // Strom & Wärme: Geräte stehen erst da, wenn sie gekauft sind; laufen nur mit Strom.
+        _fanModel ??= _game.OwnsFan ? SpawnClimate("props/ventilator.glb", "ventilator", new Vector3(0.45f, 0, -2.45f), 90, new Vector3(0.45f, 1.25f, 0.45f)) : null;
+        _acModel ??= _game.OwnsAirConditioner ? SpawnClimate("props/klimageraet.glb", "klima", new Vector3(-1.65f, 0, 2.35f), 180, new Vector3(0.45f, 0.75f, 0.4f)) : null;
+        var fanOn = _game.FanOn && !_game.FuseTripped;
+        PlayClimate(_fanModel, fanOn, "fan_spin_loop");
+        // Schwenken per Code: der AnimationPlayer spielt nur eine Animation, und die gehört dem Rotor (wie oscillate_loop im Modell)
+        if (fanOn && _fanModel is not null && Models.Find(_fanModel, "head") is { } head)
+        {
+            _fanSwing += GetProcessDeltaTime();
+            head.RotationDegrees = new Vector3(-6, 30 * Mathf.Sin((float)_fanSwing * Mathf.Tau / 4), 4);
+        }
+        PlayClimate(_acModel, _game.AirConditionerOn && !_game.FuseTripped, "flap_swing_loop", "power_on");
+        if (_acModel is not null) Models.SetGlow(_acModel, "led_power", _game.AirConditionerOn && !_game.FuseTripped);
 
         // Lüfter werden lauter mit Servern und Staub; altes Netzteil fiept (wear Regel 5).
         var running = _game.Servers.Where(s => s.IsPoweredOn).ToList();
@@ -920,7 +977,7 @@ public partial class Main : Node3D
         // Fertiges Servermodell mit LEDs gibt es nur für die Blechkiste; Hot-Swap-Gehäuse zeigen ihr eigenes Modell.
         // Offen oder unfertig abgestellt (UX-Update): Gehäuse mit den eingebauten Teilen, wie auf der Werkbank.
         var model = !server.IsClosed || !server.IsComplete ? BuildOpenServer(server, [])
-            : server.Chassis?.HotSwap == true ? Models.SpawnPart(server.Chassis) : Models.Spawn("servers/server_blechkiste_2000.glb");
+            : server.Chassis is { } closed ? Models.SpawnServer(closed) : null;
         StandardMaterial3D? led = null;
         if (model is null)
         {
@@ -1186,7 +1243,7 @@ public partial class Main : Node3D
     /// <summary>Offenes Gehäuse mit allen eingebauten Teilen in ihren Slots; neu gebaut, wenn sich Teile oder Seitenteil ändern.</summary>
     private static void UpdateOpenModel(OpenModel open, Server? server, Node3D anchor)
     {
-        var signature = server is null ? "" : server.Name + ":" + string.Join(",", server.Parts.Select(p => p.Name)) + ":" + server.SidePanelOn;
+        var signature = server is null ? "" : server.Name + ":" + string.Join(",", server.Parts.Select(p => p.Name + (p.IsBroken ? "!" : ""))) + ":" + server.SidePanelOn + ":" + server.IsPoweredOn;
         if (signature == open.Signature) return;
         open.Clear();
         open.Signature = signature;
@@ -1208,7 +1265,11 @@ public partial class Main : Node3D
 
         void Put(Node3D parent, string slot, Part part)
         {
-            if (Models.Attach(parent, slot, Models.SpawnPart(part)) is { } model) parts[part] = model;
+            if (Models.Attach(parent, slot, Models.SpawnPart(part)) is { } model)
+            {
+                parts[part] = model;
+                if (part is Cpu) Models.SetGlow(model, "bulb", server.IsPoweredOn && !part.IsBroken); // Denkmaschine: Idee leuchtet, solange sie rechnet
+            }
         }
         if (server.Board is not null) Put(chassis, "slot_board", server.Board);
         if (server.Psu is not null) Put(chassis, "slot_psu", server.Psu);
@@ -1217,6 +1278,10 @@ public partial class Main : Node3D
         for (var i = 0; i < server.Cpus.Count; i++) Put(board, $"slot_cpu_{i}", server.Cpus[i]);
         for (var i = 0; i < server.RamModules.Count; i++) Put(board, $"slot_ram_{i}", server.RamModules[i]);
         if (server.Nic is not null) Put(board, "slot_nic", server.Nic);
+        // Slotblende dort weg, wo das NIC-Blech durch die Rückwand geht: Doppelsockel-Boards haben slot_nic weiter außen
+        var low = Models.Find(board, "slot_nic") is { } nic && nic.Position.X < -0.1f;
+        if (Models.Find(chassis, "slot_cover_mid") is { } mid) mid.Visible = server.Nic is null || low;
+        if (Models.Find(chassis, "slot_cover_low") is { } lower) lower.Visible = server.Nic is null || !low;
         return chassis;
     }
 

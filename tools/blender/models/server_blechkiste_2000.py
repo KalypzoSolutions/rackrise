@@ -4,9 +4,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import blechkiste_2000 as bk
 
 
-def build():
-    blau, grau, schw = c.mat("blech_blau"), c.mat("blech_grau"), c.mat("plastik_schwarz")
-    root = c.root("server_blechkiste_2000")
+def build(name="server_blechkiste_2000", outer="blech_blau", extra=None, stack_top=0.504):
+    """Geschlossener Server; mit outer/extra auch für Kellerkasten Mini, Blechkiste 3000, Turmbau T6 (MODELLE.md 4.10)."""
+    blau, grau, schw = c.mat(outer), c.mat("blech_grau"), c.mat("plastik_schwarz")
+    root = c.root(name)
     body, lift, R = bk.make_body(root)
 
     h, zb = 0.5 - bk.FLOOR, -0.232   # hinten 8 mm kürzer: Platz für Lüfter und Kabel
@@ -29,7 +30,7 @@ def build():
 
     c.empty("anchor_altar", (0, 0.47, 0.24), body)
     c.empty("fx_top", (0, 0.50, 0), body)
-    c.empty("anchor_stack_top", (0, 0.504, 0), root)  # Stapeln (D-029): Deckel liegt gemessen bei 0,504; am unbewegten Wurzel-Objekt
+    c.empty("anchor_stack_top", (0, stack_top, 0), root)  # Stapeln (D-029): Deckel liegt gemessen bei 0,504; am unbewegten Wurzel-Objekt
     bk.jacks(body, zb)  # das echte LAN-Kabel steckt das Spiel hier ein (früher: festes gelbes Kabelstück)
 
     key = lambda a, t, **kw: bk.body_key(a, body, lift, t, **kw)
@@ -64,6 +65,8 @@ def build():
         key(a, 0.75, drz=4, scale=(1.04, 0.94, 1.04))           # landet schief
         key(a, 0.9, drz=-1)
         key(a, 1.0)
+    if extra:
+        extra(body)
     bk.rest_frame()
 
 
