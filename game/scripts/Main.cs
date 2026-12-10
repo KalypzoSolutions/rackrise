@@ -346,10 +346,10 @@ public partial class Main : Node3D
                 _game.Execute(new SetDoor(!_game.DoorOpen));
                 return;
             case "ventilator":
-                if (_game.SetFan(!_game.FanOn) is { Ok: false } fanFail) _hud.Notify(fanFail.Reason!);
+                if (_game.Execute(new SetFan(!_game.FanOn)) is { Ok: false } fanFail) _hud.Notify(fanFail.Reason!);
                 return;
             case "klima":
-                if (_game.SetAirConditioner(!_game.AirConditionerOn) is { Ok: false } acFail) _hud.Notify(acFail.Reason!);
+                if (_game.Execute(new SetAirConditioner(!_game.AirConditionerOn)) is { Ok: false } acFail) _hud.Notify(acFail.Reason!);
                 return;
             case "ente":
                 Sfx.Play("squeak", -4);
