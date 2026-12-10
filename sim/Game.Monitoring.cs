@@ -44,9 +44,9 @@ public sealed partial class Game
         : server.IsDegraded ? "DEGRADED"
         : "OK";
 
-    public void Acknowledge(Alert alert) => alert.Acknowledged = true;
+    internal void Acknowledge(Alert alert) => alert.Acknowledged = true;
 
-    public void AcknowledgeAll()
+    internal void AcknowledgeAll()
     {
         foreach (var a in _alerts) a.Acknowledged = true;
     }

@@ -23,7 +23,7 @@ public sealed partial class Game
     internal GarageDevice ReceiveDevice(NetworkDevice hardware) => AddDevice(hardware.Model.Kind, hardware);
 
     /// <summary>Gerät aus- und wieder einschalten: hilft gegen Aufhängen (Abschnitt 10 Regel 3).</summary>
-    public ActionResult RestartDevice(GarageDevice device)
+    internal ActionResult RestartDevice(GarageDevice device)
     {
         if (device.Hardware is null) return ActionResult.Fail("Eine Steckdosenleiste startet man nicht neu. Man steckt sie höchstens um.");
         if (device.IsBroken) return ActionResult.Fail($"{device.Name} ist kaputt. Neu starten hilft da auch nicht mehr.");

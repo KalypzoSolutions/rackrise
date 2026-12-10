@@ -2,21 +2,27 @@ using Godot;
 
 namespace RackRise.Client;
 
-/// <summary>Esc-Menü: Weiter, Speichern, Einstellungen, Neues Spiel, Beenden. Solange es offen ist, steht die Zeit still.</summary>
+/// <summary>Was das Menü „Zusammen spielen“ braucht. Host und Join geben bei Fehlern eine Meldung zurück, sonst null.</summary>
+public sealed record CoopActions(Func<string?> Status, Func<string, string?> Host, Func<string, string, string?> Join, Action Leave);
+
+/// <summary>Esc-Menü: Weiter, Speichern, Einstellungen, Zusammen spielen, Neues Spiel, Beenden. Allein steht dabei die Zeit still.</summary>
 public partial class PauseMenu : Control
 {
     private readonly Action _resume;
     private readonly Action _save;
     private readonly Action _newGame;
     private readonly Action _quit;
+    private readonly CoopActions _coop;
     private Button _newGameButton = null!;
     private bool _confirmNewGame;
     private bool _settingsOpen;
+    private bool _coopOpen;
+    private string? _coopError;
     private int _settingsTab;
 
-    public PauseMenu(Action resume, Action save, Action newGame, Action quit)
+    public PauseMenu(Action resume, Action save, Action newGame, Action quit, CoopActions coop)
     {
-        (_resume, _save, _newGame, _quit) = (resume, save, newGame, quit);
+        (_resume, _save, _newGame, _quit, _coop) = (resume, save, newGame, quit, coop);
     }
 
     public override void _Ready()
@@ -29,14 +35,22 @@ public partial class PauseMenu : Control
     /// <summary>Esc in den Einstellungen geht zurück zur Pause. false = Menü ist schon auf der ersten Seite.</summary>
     public bool Back()
     {
-        if (!_settingsOpen) return false;
+        if (!_settingsOpen && !_coopOpen) return false;
         ShowPage(settings: false);
         return true;
+    }
+
+    private void ShowCoop(string? error = null)
+    {
+        (_coopError, _settingsOpen, _coopOpen, _confirmNewGame) = (error, false, true, false);
+        Ui.Clear(this);
+        Build();
     }
 
     public void ShowPage(bool settings, int? tab = null)
     {
         _settingsOpen = settings;
+        _coopOpen = false;
         _settingsTab = tab ?? _settingsTab;
         _confirmNewGame = false; // Rückfrage für „Neues Spiel“ gilt nach dem Neuaufbau wieder
         Ui.Clear(this);
@@ -47,16 +61,44 @@ public partial class PauseMenu : Control
     {
         AddChild(new ColorRect { Color = new Color(0, 0, 0, 0.55f), AnchorRight = 1, AnchorBottom = 1 });
         if (_settingsOpen) BuildSettings();
+        else if (_coopOpen) BuildCoop();
         else BuildMain();
+    }
+
+    private void BuildCoop()
+    {
+        var (root, box) = Ui.Dialog("Zusammen spielen", 460);
+        AddChild(root);
+        if (_coop.Status() is { } status)
+        {
+            box.AddChild(Ui.Label(status));
+            box.AddChild(Ui.Button("Sitzung verlassen", () => { _coop.Leave(); ShowPage(settings: false); }, icon: "os/shutdown"));
+        }
+        else
+        {
+            var name = new LineEdit { Text = Coop.Name, PlaceholderText = "Dein Name", MaxLength = 16 };
+            box.AddChild(Ui.Label("Dein Name"));
+            box.AddChild(name);
+            box.AddChild(Ui.Button("Sitzung hosten", () => ShowCoop(_coop.Host(name.Text))));
+            box.AddChild(Ui.Label($"Dein Spielstand ist die gemeinsame Garage. Mitspieler brauchen deine IP-Adresse; übers Internet Port {Sim.Net.HostSession.DefaultPort} (TCP) im Router freigeben.", Ui.Muted));
+            var ip = new LineEdit { Text = Coop.LastHost, PlaceholderText = "IP-Adresse des Hosts, z. B. 192.168.1.20" };
+            box.AddChild(ip);
+            box.AddChild(Ui.Button("Beitreten", () => ShowCoop(_coop.Join(ip.Text.Trim(), name.Text))));
+            box.AddChild(Ui.Label("Beim Beitreten spielst du in der Garage des Hosts. Dein eigener Spielstand bleibt unangetastet.", Ui.Muted));
+        }
+        if (_coopError is not null) box.AddChild(Ui.Label(_coopError, Ui.Bad));
+        box.AddChild(Ui.KeyHint("Esc", "zurück"));
+        box.AddChild(Ui.Button("Zurück", () => ShowPage(settings: false)));
     }
 
     private void BuildMain()
     {
-        var (root, box) = Ui.Dialog("Pause", 360);
+        var (root, box) = Ui.Dialog(_coop.Status() is null ? "Pause" : "Menü (die Zeit läuft weiter)", 360);
         AddChild(root);
         box.AddChild(Ui.Button("Weiter", _resume));
         box.AddChild(Ui.Button("Speichern", _save, icon: "hud/save"));
         box.AddChild(Ui.Button("Einstellungen", () => ShowPage(settings: true), icon: "app/settings"));
+        box.AddChild(Ui.Button(_coop.Status() is null ? "Zusammen spielen" : "Mitspieler", () => ShowCoop()));
         _newGameButton = Ui.Button("Neues Spiel", OnNewGame);
         box.AddChild(_newGameButton);
         box.AddChild(Ui.Button("Speichern und beenden", _quit, icon: "os/shutdown"));

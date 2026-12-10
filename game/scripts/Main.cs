@@ -9,7 +9,7 @@ namespace RackRise.Client;
 /// <summary>
 /// Die Garage mit den 3D-Modellen aus docs/MODELLE.md (Greybox, falls Modelle fehlen). Die Szene wird komplett per Code aufgebaut (siehe CLAUDE.md).
 /// Kommandozeile (nach "--"): --screenshot=&lt;pfad.png&gt; [--open=werkbank|admin|regal|sicherung|kaffee|schlafen|laptop|pause|einstellungen|steuerung|kreismenue] [--app=surfbrett|wachhund|dateien|startmenue|…]
-/// [--url=bitbasar.gx] [--look=werkbank|regal|tor|nah] [--licht=aus] [--tor=auf] [--uhr=21] [--demo] [--demo-bau] [--demo-wachhund] [--demo-hitze] [--demo-schlaf] [--demo-einkauf] [--demo-netz].
+/// [--url=bitbasar.gx] [--look=werkbank|regal|tor|nah] [--licht=aus] [--tor=auf] [--name=Pia] [--host] [--join=192.168.1.20[:port]] [--uhr=21] [--demo] [--demo-bau] [--demo-wachhund] [--demo-hitze] [--demo-schlaf] [--demo-einkauf] [--demo-netz].
 /// Mit --screenshot wird kein Spielstand gelesen oder geschrieben.
 /// </summary>
 public partial class Main : Node3D
@@ -85,10 +85,15 @@ public partial class Main : Node3D
 
     public override void _Ready()
     {
-        _saveEnabled = !OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--screenshot="));
+        // Spieltexte überall mit deutschen Zahlen, sonst rechnen Mitspieler mit anderer Systemsprache abweichende Prüfsummen (D-032).
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+        _saveEnabled =!OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--screenshot="));
         string notice;
-        if (_saveEnabled) _game = SaveSystem.LoadOrNew(out notice);
+        if (Coop.Client is { } client) (_game, notice, _saveEnabled) = (client.Game, $"Du spielst in der Garage von {client.Game.Players[0].Name}.", false);
+        else if (_saveEnabled) _game = SaveSystem.LoadOrNew(out notice);
         else (_game, notice) = (Sim.Game.NewGame(), "");
+        if (PendingNotice is not null) (notice, PendingNotice) = (PendingNotice, null);
+        if (Coop.Client is not null) GD.Print($"Coop: joined as player {_game.LocalPlayer}.");
         GetTree().AutoAcceptQuit = false;
         if (_saveEnabled) GraphicsSettings.Load(); // Screenshots immer mit Standard-Grafik
         Controls.Apply();
@@ -133,13 +138,15 @@ public partial class Main : Node3D
         };
         _game.SunBlinded += () =>
         {
+            if (_game.ActingPlayer.Id != _game.LocalPlayer) return; // nur wer das Tor aufmacht
             _player.PlayArms("shield_eyes");
             _flash.Color = _flash.Color with { A = 1 };
             CreateTween().TweenProperty(_flash, "color:a", 0f, 1.6);
             _hud.Notify("AAAH! Die Sonne! Du warst zu lange drin.", 4);
         };
-        _game.CoffeeReady += () =>
+        _game.CoffeeReady += who =>
         {
+            if (who != _game.LocalPlayer) return;
             Sfx.Play("ding", -6);
             _player.PlayArms("drink");
             _hud.Notify("Kaffee! Schlürf. Die Welt ist wieder scharf.", 3);
@@ -149,8 +156,9 @@ public partial class Main : Node3D
             Sfx.Play("klack", -10);
             _hud.Notify("Die Kaffeemaschine röchelt, raucht und schweigt. Reparieren oder neu kaufen.", 5, critical: true);
         };
-        _game.PassedOut += () =>
+        _game.PassedOut += who =>
         {
+            if (who != _game.LocalPlayer) return;
             _flash.Color = new Color(0, 0, 0, 1);
             CreateTween().TweenProperty(_flash, "color:a", 0f, 2.5);
             _hud.Notify("Du bist am Schreibtisch eingeschlafen. Ein paar Stunden sind weg. Der Nacken auch.", 6, critical: true);
@@ -161,7 +169,7 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
-        _game.Tick(delta);
+        if (!TickCoop(delta)) return;
         UpdateWalkToPc();
         UpdateRack();
         UpdateStorage();
@@ -234,6 +242,8 @@ public partial class Main : Node3D
     private void SaveAndQuit()
     {
         Save(notify: false);
+        Coop.Host?.Dispose();
+        Coop.Client?.Dispose();
         GetTree().Quit();
     }
 
@@ -245,14 +255,21 @@ public partial class Main : Node3D
             save: () => Save(notify: true),
             newGame: () =>
             {
+                if (Coop.Client is not null)
+                {
+                    LeaveSession("Neues Spiel geht nur in der eigenen Garage. Hier ist sie.");
+                    return;
+                }
+                if (Coop.Host is not null) LeaveSession(null);
                 if (_saveEnabled) SaveSystem.Delete();
                 GetTree().ReloadCurrentScene();
             },
-            quit: SaveAndQuit);
+            quit: SaveAndQuit,
+            coop: CoopMenu());
         var layer = new CanvasLayer { Layer = 10 };
         layer.AddChild(_pauseMenu);
         AddChild(layer);
-        _game.Clock.IsPaused = true;
+        if (!_game.Online) _game.Clock.IsPaused = true; // zusammen läuft die Zeit weiter
         _player.ControlsEnabled = false;
         Input.MouseMode = Input.MouseModeEnum.Visible;
     }
@@ -320,12 +337,12 @@ public partial class Main : Node3D
                     _hud.Notify("Erst aus dem Tor gehen, sonst gibt's Beule.");
                     return;
                 }
-                _game.SetDoor(!_game.DoorOpen);
+                _game.Execute(new SetDoor(!_game.DoorOpen));
                 return;
             case "ente":
                 Sfx.Play("squeak", -4);
                 PlayAnim(_duck, "squeak");
-                _hud.Notify(_game.DuckTip(), 6);
+                _hud.Notify(_game.Execute(new AskDuck()).Value ?? "Quak?", 6);
                 return;
             case { } p when p.StartsWith("paket:"):
                 OpenParcel(p);
@@ -372,14 +389,14 @@ public partial class Main : Node3D
     private void PickUpDevice(GarageDevice device)
     {
         ClosePanel();
-        var r = _game.PickUpDevice(device);
+        var r = _game.Execute(new PickUpDevice(device.Id));
         if (r.Ok) _player.PlayArms("grab");
         _hud.Notify(r.Ok ? $"{device.Name} in der Hand. Die Kabel kommen mit. {Controls.Word("abstellen")} stellt sie ab." : r.Reason!);
     }
 
     private Control OpenWorkbench()
     {
-        if (_game.CarriedServer is { } carried && _game.WorkbenchServer is null) _game.PutOnWorkbench(carried);
+        if (_game.CarriedServer is { } carried && _game.WorkbenchServer is null) _game.Execute(new PutOnWorkbench(carried.Id));
         UpdateWorkbenchModel();
         _hud.ShowHud(false);
         var anchor = (_workbench is not null ? Models.Find(_workbench, "anchor_server") : null) ?? _workbench ?? this;
@@ -436,7 +453,7 @@ public partial class Main : Node3D
 
     private void Sleep(SleepPlan plan)
     {
-        var r = _game.LieDown(plan);
+        var r = _game.Execute(new LieDown(plan));
         if (!r.Ok)
         {
             _hud.Notify(r.Reason!);
@@ -517,7 +534,7 @@ public partial class Main : Node3D
             _hud.Notify("Kein Strom. Die Sicherung ist raus.");
             return;
         }
-        if (!_game.AdminPcOn) _game.PowerOnAdminPc();
+        if (!_game.AdminPcOn) _game.Execute(new PowerOnAdminPc());
         _seated = true;
         _player.Seated = true;
         _player.ControlsEnabled = false;
@@ -1254,7 +1271,10 @@ public partial class Main : Node3D
             else if (arg == "--demo-stapel") DemoStack();
             else if (arg == "--demo-netz") Desktop.DevicePages.DemoLogin(_game);
             else if (arg == "--demo-einkauf") DemoShopping();
-            else if (arg == "--tor=auf") _game.SetDoor(true);
+            else if (arg == "--tor=auf") _game.Execute(new SetDoor(true));
+            else if (arg.StartsWith("--name=")) Coop.Name = arg["--name=".Length..];
+            else if (arg == "--host" && Coop.Host is null && Coop.Client is null && StartHosting(Coop.Name) is { } hostError) _hud.Notify(hostError, 8);
+            else if (arg.StartsWith("--join=") && Coop.Client is null && Coop.Host is null && JoinHost(arg["--join=".Length..], Coop.Name) is { } joinError) _hud.Notify(joinError, 8);
             else if (arg.StartsWith("--uhr=")) _game.Tick((double.Parse(arg["--uhr=".Length..], System.Globalization.CultureInfo.InvariantCulture) - _game.HourOfDay + 24) % 24 / 24 * Sim.Tuning.RealSecondsPerDay);
             else if (arg == "--demo-hitze") DemoHeat();
             else if (arg == "--demo-schlaf") { _game.Tick(600); Sleep(SleepPlan.UntilMorning); }
@@ -1297,23 +1317,20 @@ public partial class Main : Node3D
     /// <summary>Halb gebauter Server auf der Werkbank (Gehäuse offen, Board, CPU, RAM, Netzteil, noch keine Platte) für Screenshots.</summary>
     private void DemoHalfBuilt()
     {
-        var server = _game.StartServerOnWorkbench("kiste1").Value!;
+        var server = _game.Execute(new StartServerOnWorkbench("kiste1")).Value!;
         var chassis = _game.Inventory.OfType<Chassis>().First();
-        _game.InstallPart(server, chassis, handsOn: true);
-        foreach (var step in new[] { Assembly.PanelScrew + 1, Assembly.PanelScrew + 2, Assembly.Panel }) _game.ToggleStep(server, chassis, step, undo: true);
-        foreach (var part in _game.Inventory.Where(p => p is not Drive).OrderBy(p => p is Motherboard ? 0 : 1).ToList()) _game.InstallPart(server, part, handsOn: true);
+        _game.Execute(new InstallPart(server.Id, chassis.Id, HandsOn: true));
+        foreach (var step in new[] { Assembly.PanelScrew + 1, Assembly.PanelScrew + 2, Assembly.Panel }) _game.Execute(new ToggleStep(server.Id, chassis.Id, step, Undo: true));
+        foreach (var part in _game.Inventory.Where(p => p is not Drive).OrderBy(p => p is Motherboard ? 0 : 1).ToList()) _game.Execute(new InstallPart(server.Id, part.Id, HandsOn: true));
     }
 
     /// <summary>Lagerregal: ein fertiger und ein halb gebauter Server eingelagert, Startteile in den Kisten.</summary>
     private void DemoStorage()
     {
-        var full = _game.AddServer("alt1");
-        foreach (var part in _game.Inventory.Where(p => p is not Chassis).Take(4).ToList()) _game.InstallPart(full, part);
-        foreach (var server in new[] { full })
-        {
-            _game.PickUp(server);
-            _game.StoreServer(server);
-        }
+        var full = _game.Execute(new AddServer("alt1")).Value!;
+        foreach (var part in _game.Inventory.Where(p => p is not Chassis).Take(4).ToList()) _game.Execute(new InstallPart(full.Id, part.Id));
+        _game.Execute(new PickUp(full.Id));
+        _game.Execute(new StoreServer(full.Id));
         _player.Position = StoragePos + new Vector3(-2.2f, 0.05f, 0);
         _player.LookAtPoint(StoragePos + new Vector3(0, 1.6f, 0));
     }
@@ -1323,9 +1340,9 @@ public partial class Main : Node3D
     {
         DemoHalfBuilt();
         var server = _game.FindServer("kiste1")!;
-        _game.PickUp(server);
+        _game.Execute(new PickUp(server.Id));
         var spot = WorkbenchPos + new Vector3(0, 0, 0.9f);
-        _game.PutDown(server, new Placement(spot.X, 0, spot.Z, 90)); // offene Seite (−X) zeigt dann nach +Z, zur Kamera
+        _game.Execute(new PutDown(server.Id, new Placement(spot.X, 0, spot.Z, 90))); // offene Seite (−X) zeigt dann nach +Z, zur Kamera
         _player.Position = spot + new Vector3(0.3f, 0.05f, 1.4f);
         _player.LookAtPoint(spot + new Vector3(0, 0.25f, 0));
     }
@@ -1333,37 +1350,38 @@ public partial class Main : Node3D
     /// <summary>Spielt den M1-Ablauf im Schnelldurchlauf durch, damit Screenshots etwas zeigen.</summary>
     private void Demo()
     {
-        var server = _game.AddServer("kiste1");
-        foreach (var part in _game.Inventory.ToList()) _game.InstallPart(server, part);
-        _game.PowerOn(server);
-        _game.Terminal.Execute("ssh kiste1");
-        _game.Terminal.Execute("install-os --raid1");
+        var server = _game.Execute(new AddServer("kiste1")).Value!;
+        foreach (var part in _game.Inventory.ToList()) _game.Execute(new InstallPart(server.Id, part.Id));
+        _game.Execute(new PowerOn(server.Id));
+        DemoConsole("ssh kiste1");
+        DemoConsole("install-os --raid1");
         _game.Update(Tuning.InstallOsSeconds);
-        _game.Terminal.Execute("df -h");
-        _game.Terminal.Execute("smartctl -a /dev/sda");
-        var contract = _game.AcceptInquiry(_game.Inquiries.First());
-        _game.Provision(contract, server);
+        DemoConsole("df -h");
+        DemoConsole("smartctl -a /dev/sda");
+        var contract = _game.Execute(new AcceptInquiry(_game.Inquiries.First().Id)).Value!;
+        _game.Execute(new Provision(contract.Id, [server.Id]));
         _game.Update(Tuning.RealSecondsPerDay * 1.4); // Tag 2, 08:00 ist vorbei: neue Anfragen im Postfach
-        _game.Terminal.Execute("top");
+        DemoConsole("top");
     }
+
+    private void DemoConsole(string line) => _game.Execute(new TerminalInput(Sim.Game.MainConsole, line));
 
     /// <summary>Demo fürs Stapeln (Regel 15, D-029): kiste1 frei, Stellwerk 24 quer drauf, Weiche 8 obendrauf; Turm 8 neben dem Tor.</summary>
     private void DemoStack()
     {
         DemoCables();
-        _game.Reputation.Change(100);
-        _game.Wallet.Earn(2000, "Demo");
+        _game.Execute(new Cheat(Money: 2000, Reputation: 100));
         foreach (var name in new[] { "Weichensteller Stellwerk 24", "Funkloch Turm 8" })
-            _game.AddToCart(_game.DealerOffers.First(e => e.Name == name));
-        _game.CheckoutBlechbude(Sim.Market.Shipping.Courier);
+            _game.Execute(new AddDealerItemToCart(name));
+        _game.Execute(new CheckoutBlechbude(Sim.Market.Shipping.Courier));
         _game.Tick(Sim.Tuning.RealSecondsPerDay / 6);
         IStackable below = _game.FindServer("kiste1")!;
         var y = 0.5;
         foreach (var device in new[] { _game.Devices.First(d => d.Name == "Weichensteller Stellwerk 24"), _game.Devices.First(d => d.Kind == DeviceKind.Switch) })
         {
-            _game.PickUpDevice(device);
+            _game.Execute(new PickUpDevice(device.Id));
             var yaw = device.Model!.Form == DeviceForm.Rack19 ? 90 : 0;
-            _game.StackOn(device, below, new Placement(1.5, y, -0.9, 200 + yaw), yaw);
+            _game.Execute(new StackOn(0, device.Id, below is Server bs ? bs.Id : 0, below is GarageDevice bd ? bd.Id : 0, new Placement(1.5, y, -0.9, 200 + yaw), yaw));
             y += device.Height;
             below = device;
         }
@@ -1374,29 +1392,29 @@ public partial class Main : Node3D
     {
         Demo();
         var server = _game.FindServer("kiste1")!;
-        server.PowerOff();
-        _game.PickUp(server);
-        _game.PutDown(server, new Placement(1.5, 0, -0.9, 200));
+        _game.Execute(new PowerOff(server.Id));
+        _game.Execute(new PickUp(server.Id));
+        _game.Execute(new PutDown(server.Id, new Placement(1.5, 0, -0.9, 200)));
         var strip = _game.Devices.First(d => d.Kind == DeviceKind.PowerStrip);
         var router = _game.Devices.First(d => d.Kind == DeviceKind.Router);
-        _game.ConnectPower(server, new PortRef(strip.Id, 2), [new(1.0, 0.012, 0.2), new(0.2, 0.012, -0.8), new(-0.9, 0.012, -2.3)]);
-        _game.ConnectNetwork(server, new PortRef(router.Id, 1), [new(1.6, 0.012, 0.1), new(2.2, 0.012, -1.5)]);
-        _game.PowerOn(server);
-        _game.Wallet.Earn(100, "Demo");
-        _game.BuyEquipment(Equipment.NetworkSwitch);
+        _game.Execute(new ConnectCable(server.Id, Power: true, new PortRef(strip.Id, 2), [new(1.0, 0.012, 0.2), new(0.2, 0.012, -0.8), new(-0.9, 0.012, -2.3)]));
+        _game.Execute(new ConnectCable(server.Id, Power: false, new PortRef(router.Id, 1), [new(1.6, 0.012, 0.1), new(2.2, 0.012, -1.5)]));
+        _game.Execute(new PowerOn(server.Id));
+        _game.Execute(new Cheat(Money: 100));
+        _game.Execute(new BuyEquipment(Equipment.NetworkSwitch));
         var sw = _game.Devices.First(d => d.Kind == DeviceKind.Switch);
-        _game.PlugDevice(sw, new PortRef(router.Id, 3), [new(-2.0, 0.012, 1.6), new(0.5, 0.012, -0.4), new(2.3, 0.012, -1.9)]);
+        _game.Execute(new PlugDevice(sw.Id, new PortRef(router.Id, 3), [new(-2.0, 0.012, 1.6), new(0.5, 0.012, -0.4), new(2.3, 0.012, -1.9)]));
     }
 
     /// <summary>Demo für den Wachhund: Exporter läuft, eine Platte stirbt, RAID degraded.</summary>
     private void DemoWatchdog()
     {
         Demo();
-        _game.Terminal.Execute("apt install node-exporter");
+        DemoConsole("apt install node-exporter");
         _game.Update(Tuning.AptInstallSeconds + 1);
-        _game.FindServer("kiste1")!.Drives[1].ConditionPercent = 0;
+        _game.Execute(new Cheat(WearOutPart: _game.FindServer("kiste1")!.Drives[1].Id));
         _game.Update(Tuning.RealSecondsPerDay);
-        _game.Terminal.Execute("mdadm --detail /dev/md0");
+        DemoConsole("mdadm --detail /dev/md0");
     }
 
     /// <summary>Demo für Strom und Wärme: viele Server, warme Garage, Verlauf im Wachhund.</summary>
@@ -1405,9 +1423,11 @@ public partial class Main : Node3D
         DemoWatchdog();
         for (var i = 2; i <= 8; i++)
         {
-            var s = _game.AddServer($"kiste{i}");
-            foreach (var part in Catalog.StarterKit()) s.TryInstall(part);
-            if (_game.TotalWatts + s.LoadWatts < Tuning.FuseLimitWatts) _game.PowerOn(s);
+            var s = _game.Execute(new AddServer($"kiste{i}")).Value!;
+            var before = _game.Inventory.ToList();
+            _game.Execute(new Cheat(StarterKit: true));
+            foreach (var part in _game.Inventory.Except(before).ToList()) _game.Execute(new InstallPart(s.Id, part.Id));
+            if (_game.TotalWatts + s.LoadWatts < Tuning.FuseLimitWatts) _game.Execute(new PowerOn(s.Id));
         }
         _game.Update(Tuning.RealSecondsPerDay);
     }

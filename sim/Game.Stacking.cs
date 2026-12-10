@@ -32,10 +32,10 @@ public sealed partial class Game
         _ => false,
     };
 
-    private static bool IsCarried(IStackable item) => item switch
+    private bool IsCarried(IStackable item) => item switch
     {
-        Server s => s.Location == ServerLocation.Carried,
-        GarageDevice d => d.Carried,
+        Server s => IsCarriedByMe(s),
+        GarageDevice d => IsCarriedByMe(d),
         _ => false,
     };
 
@@ -65,7 +65,7 @@ public sealed partial class Game
     }
 
     /// <summary>Getragenes Gerät oder getragenen Server obendrauf abstellen. <paramref name="at"/> = Weltlage für den Client.</summary>
-    public ActionResult StackOn(IStackable top, IStackable bottom, Placement at, double relYawDegrees = 0, double offsetX = 0, double offsetZ = 0)
+    internal ActionResult StackOn(IStackable top, IStackable bottom, Placement at, double relYawDegrees = 0, double offsetX = 0, double offsetZ = 0)
     {
         if (!IsCarried(top)) return ActionResult.Fail($"{top.Name} trägst du gerade nicht.");
         var check = CanStack(top, bottom, relYawDegrees, offsetX, offsetZ);

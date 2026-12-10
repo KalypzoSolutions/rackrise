@@ -36,7 +36,7 @@ public sealed partial class Game
     /// <summary>Wandsteckdose 0 = Tor, 1 = Werkbank, 2 = Regal (Tuning.WallSockets).</summary>
     private bool WallSocketLive(int socket) => CircuitLive(socket switch { 0 => Breaker.Door, 1 => Breaker.Bench, _ => Breaker.Shelf });
 
-    public ActionResult SetBreaker(Breaker b, bool on)
+    internal ActionResult SetBreaker(Breaker b, bool on)
     {
         if (IsBreakerOn(b) == on) return ActionResult.Fail(on ? "Der ist schon oben." : "Der ist schon unten.");
         if (b == Breaker.Main)

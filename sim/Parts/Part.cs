@@ -10,6 +10,9 @@ public enum MemoryGeneration { Ddr3, Ddr4, Ddr5 }
 /// <summary>Ein einzelnes Bauteil. Jede Instanz ist ein eigenes Stück Hardware.</summary>
 public abstract class Part(string name, decimal priceEuro, int watts, int conditionPercent)
 {
+    /// <summary>Feste Kennung für Befehle (Mehrspieler Technik 1); 0 = noch nicht vergeben, siehe <see cref="Game.AssignIds"/>.</summary>
+    public int Id { get; internal set; }
+
     public string Name { get; } = name;
     public decimal PriceEuro { get; } = priceEuro;
 
@@ -22,7 +25,7 @@ public abstract class Part(string name, decimal priceEuro, int watts, int condit
     public int ConditionPercent
     {
         get => (int)Math.Ceiling(_condition - 1e-9);
-        set => _condition = Math.Clamp(value, 0, 100);
+        internal set => _condition = Math.Clamp(value, 0, 100);
     }
 
     /// <summary>Zustand mit Nachkommastellen; Verschleiß zieht hier kleine Beträge ab.</summary>

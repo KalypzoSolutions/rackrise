@@ -61,7 +61,7 @@ public sealed partial class Game
         _contracts.Any(c => c.CustomerName == name && c.Status is ContractStatus.Active or ContractStatus.WaitingForProvisioning);
 
     /// <summary>Anfrage ins Postfach. Bei mehr als <see cref="Tuning.MaxOpenInquiries"/> fällt die älteste verfallende weg.</summary>
-    public void AddInquiry(Inquiry inquiry)
+    internal void AddInquiry(Inquiry inquiry)
     {
         _inquiries.Add(inquiry);
         while (_inquiries.Count > Tuning.MaxOpenInquiries)
@@ -72,7 +72,7 @@ public sealed partial class Game
     }
 
     /// <summary>Anfrage ablehnen. Kostet nichts.</summary>
-    public void DeclineInquiry(Inquiry inquiry) => _inquiries.Remove(inquiry);
+    internal void DeclineInquiry(Inquiry inquiry) => _inquiries.Remove(inquiry);
 
     private void ExpireInquiries(double now) => _inquiries.RemoveAll(i => i.ExpiresAtDay <= now);
 

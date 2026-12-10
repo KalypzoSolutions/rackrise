@@ -7,6 +7,9 @@ public enum ContractStatus { WaitingForProvisioning, Active, Cancelled, Ended }
 /// <summary>Ein angenommener Kundenauftrag.</summary>
 public sealed class Contract(string customerName, Product product, double acceptedAtDay, int durationWeeks = Tuning.DefaultContractWeeks)
 {
+    /// <summary>Feste Kennung für Befehle.</summary>
+    public int Id { get; internal set; }
+
     public string CustomerName { get; } = customerName;
     public Product Product { get; } = product;
     public double AcceptedAtDay { get; } = acceptedAtDay;
@@ -78,6 +81,9 @@ public sealed record Inquiry(
     double? ExpiresAtDay = null,
     bool OwnNetwork = false)
 {
+    /// <summary>Feste Kennung für Befehle.</summary>
+    public int Id { get; internal set; }
+
     /// <summary>Preis pro Woche als Text, mit Aufschlag für das eigene Netz.</summary>
     public string PriceText => OwnNetwork ? $"{Product.PriceText} + 20 % für das eigene Netz" : Product.PriceText;
 }

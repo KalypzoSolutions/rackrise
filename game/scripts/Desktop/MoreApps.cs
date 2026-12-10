@@ -259,7 +259,7 @@ public partial class FilesApp(Sim.Game game, GaragixDesktop desktop) : VBoxConta
         var items = new List<GaragixDesktop.MenuItem> { new("Öffnen", null, () => Activate(path)) };
         if (own) items.Add(new("Löschen", null, () =>
         {
-            if (!game.DeleteDocument(name)) return;
+            if (!game.Execute(new Sim.DeleteDocument(name)).Ok) return;
             ShowFolder();
             _status.Text = $"{name} gelöscht. Ganz ohne Papierkorb. Mutig.";
         }));
@@ -355,7 +355,7 @@ public partial class EditorApp(Sim.Game game) : VBoxContainer, IFocusable
     private void Save()
     {
         var own = Path is { } p && !_readOnly && p.StartsWith(Sim.Game.DocumentsFolder + "/") ? p[(Sim.Game.DocumentsFolder.Length + 1)..] : null;
-        var result = game.SaveDocument(_name.Text, _text.Text, replacing: own);
+        var result = game.Execute(new Sim.SaveDocument(_name.Text, _text.Text, Replacing: own));
         if (!result.Ok)
         {
             _status.Text = result.Reason!;

@@ -27,7 +27,7 @@ public sealed partial class Game
     public static bool HasAltar(Server server) => server.IsPoweredOn && server.UptimeDays >= Tuning.AltarAfterDays;
 
     /// <summary>Gummiente: Debug-Tipp der Reihe nach (Regel 3).</summary>
-    public string DuckTip() => DuckTips[_duckIndex++ % DuckTips.Length];
+    internal string DuckTip() => DuckTips[_duckIndex++ % DuckTips.Length];
 
     public static readonly string[] DuckTips =
     [

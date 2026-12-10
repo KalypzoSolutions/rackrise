@@ -7,5 +7,5 @@ public sealed class Reputation(int start)
 
     internal void Restore(int value) => Value = Math.Clamp(value, 0, 100);
 
-    public void Change(int delta) => Value = Math.Clamp(Value + delta, 0, 100);
+    internal void Change(int delta) => Value = Math.Clamp(Value + delta, 0, 100);
 }

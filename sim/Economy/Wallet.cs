@@ -23,7 +23,7 @@ public sealed class Wallet(decimal startBalance)
     public bool CanBuy => Balance > Tuning.OverdraftLimitEuro;
 
     /// <summary>Ein Kauf klappt nur, wenn er nicht unter die Dispo-Grenze führt.</summary>
-    public bool TrySpend(decimal amount, string? text = null)
+    internal bool TrySpend(decimal amount, string? text = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
         if (Balance - amount < Tuning.OverdraftLimitEuro) return false;
@@ -40,7 +40,7 @@ public sealed class Wallet(decimal startBalance)
         _transactions.AddRange(transactions);
     }
 
-    public void Earn(decimal amount, string? text = null)
+    internal void Earn(decimal amount, string? text = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
         Balance += amount;
@@ -48,7 +48,7 @@ public sealed class Wallet(decimal startBalance)
     }
 
     /// <summary>Pflichtzahlung (Strom). Darf auch unter die Dispo-Grenze gehen.</summary>
-    public void Charge(decimal amount, string? text = null)
+    internal void Charge(decimal amount, string? text = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
         Balance -= amount;

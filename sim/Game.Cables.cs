@@ -43,8 +43,8 @@ public sealed partial class Game
 
     // ---------- Server ----------
 
-    public ActionResult ConnectPower(Server server, PortRef? port = null, IReadOnlyList<CablePoint>? route = null) => Connect(server, true, port, route);
-    public ActionResult ConnectNetwork(Server server, PortRef? port = null, IReadOnlyList<CablePoint>? route = null) => Connect(server, false, port, route);
+    internal ActionResult ConnectPower(Server server, PortRef? port = null, IReadOnlyList<CablePoint>? route = null) => Connect(server, true, port, route);
+    internal ActionResult ConnectNetwork(Server server, PortRef? port = null, IReadOnlyList<CablePoint>? route = null) => Connect(server, false, port, route);
 
     private ActionResult Connect(Server server, bool power, PortRef? port, IReadOnlyList<CablePoint>? route)
     {
@@ -73,9 +73,9 @@ public sealed partial class Game
     }
 
     /// <summary>Stromkabel ziehen: Server geht hart aus (zählt als Ausfall). Das Kabel bleibt am Server hängen (Verlauf bleibt).</summary>
-    public void DisconnectPower(Server server) => Unplug(server, power: true);
+    internal void DisconnectPower(Server server) => Unplug(server, power: true);
 
-    public void DisconnectNetwork(Server server) => Unplug(server, power: false);
+    internal void DisconnectNetwork(Server server) => Unplug(server, power: false);
 
     /// <param name="keepRoute">Abziehen: Kabel bleibt liegen. Aufheben: Kabel kommt mit, Verlauf weg.</param>
     private void Unplug(Server server, bool power, bool keepRoute = true)
@@ -100,7 +100,7 @@ public sealed partial class Game
     /// Kabel neu verlegen, ohne es erst abzuziehen (Regel 13): gleicher Platz = nur neuer Verlauf, kein Ausfall.
     /// Anderer Platz = umstecken; beim Strom eines laufenden Servers ist das ein Ausfall.
     /// </summary>
-    public ActionResult RerouteCable(Server server, bool power, IReadOnlyList<CablePoint> route, PortRef? port = null)
+    internal ActionResult RerouteCable(Server server, bool power, IReadOnlyList<CablePoint> route, PortRef? port = null)
     {
         var current = power ? server.PowerPort : server.NetworkPort;
         if (current is null) return ActionResult.Fail("Das Kabel steckt nirgends. Erst einstecken.");
@@ -120,7 +120,7 @@ public sealed partial class Game
     // ---------- Geräte ----------
 
     /// <summary>Kabel einer Leiste, eines Switches oder Routers einstecken (Leiste: Wand oder andere Leiste; Switch: Router oder anderer Switch; Router: Internet-Dose).</summary>
-    public ActionResult PlugDevice(GarageDevice device, PortRef port, IReadOnlyList<CablePoint>? route = null)
+    internal ActionResult PlugDevice(GarageDevice device, PortRef port, IReadOnlyList<CablePoint>? route = null)
     {
         if (device.Uplink is not null) return ActionResult.Fail("Das Kabel steckt schon.");
         if (device.Kind == DeviceKind.Router)
@@ -145,14 +145,14 @@ public sealed partial class Game
     }
 
     /// <summary>Kabel einer Leiste oder eines Switches ziehen; es bleibt am Gerät hängen (Verlauf bleibt).</summary>
-    public void UnplugDevice(GarageDevice device)
+    internal void UnplugDevice(GarageDevice device)
     {
         device.Uplink = null;
         RefreshLinks();
     }
 
     /// <summary>Gerätekabel neu verlegen (Regel 13): gleicher Platz = nur Verlauf; anderer Platz = umstecken, bei Fehler bleibt es, wo es war.</summary>
-    public ActionResult RerouteDevice(GarageDevice device, IReadOnlyList<CablePoint> route, PortRef? port = null)
+    internal ActionResult RerouteDevice(GarageDevice device, IReadOnlyList<CablePoint> route, PortRef? port = null)
     {
         if (device.Uplink is not { } current) return ActionResult.Fail("Das Kabel steckt nirgends. Erst einstecken.");
         if (port is null || port == current)

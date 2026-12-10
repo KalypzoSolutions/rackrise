@@ -216,7 +216,7 @@ public partial class BrowserApp(Sim.Game game) : VBoxContainer, IFocusable
 
     private void ToggleBookmark()
     {
-        game.ToggleBookmark(SiteOf(Current.Address));
+        game.Execute(new Sim.ToggleBookmark(SiteOf(Current.Address)));
         RefreshBookmarks(force: true);
     }
 

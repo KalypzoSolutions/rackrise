@@ -41,7 +41,14 @@ public sealed partial class Game
         return FromSaveData(data);
     }
 
-    private SaveData ToSaveData() => new(
+    private SaveData ToSaveData()
+    {
+        var outer = Unattended();
+        try { return Snapshot(); }
+        finally { _acting = outer; }
+    }
+
+    private SaveData Snapshot() => new(
         SaveData.CurrentVersion,
         Clock.Day,
         Clock.SecondsIntoDay,
@@ -62,14 +69,14 @@ public sealed partial class Game
             s.UnsyncedDriveIndexes.ToList(),
             s.AssemblyState, s.Location, s.RackSlot, s.PowerPlugged, s.NetworkPlugged, s.WobblyAfterCarry,
             s.UpSeconds, s.OverheatSeconds, s.PendingRebuild, s.Position,
-            s.PowerPort, s.NetworkPort, s.PowerRoute.ToList(), s.NetworkRoute.ToList(), s.StackedOn?.StackKey, s.PartsRevealed, s.OldData)).ToList(),
+            s.PowerPort, s.NetworkPort, s.PowerRoute.ToList(), s.NetworkRoute.ToList(), s.StackedOn?.StackKey, s.PartsRevealed, s.OldData, s.Id, s.CarriedBy)).ToList(),
         _contracts.Select(c => new ContractData(
             c.CustomerName, c.Product.Name, c.AcceptedAtDay, c.Status, c.Server?.Name, c.CancelReason,
             c.SlaMissesInARow, c.ActiveSecondsThisWeek, c.UpSecondsThisWeek,
             c.DurationWeeks, c.WeeklyPriceEuro, c.TermStartDay, c.Renewals, c.SlaMissedThisTerm, c.OfflineSeconds, c.ComplaintSent,
             c.Servers.Skip(1).Select(x => x.Name).ToList(), c.OwnNetwork, c.UnreachableSeconds,
-            c.ActiveSecondsToday, c.NoRenewal, c.MigrationEndsAt)).ToList(),
-        _inquiries.Select(i => new InquiryData(i.CustomerName, i.Product.Name, i.Message, i.DurationWeeks, i.ExpiresAtDay, i.OwnNetwork)).ToList(),
+            c.ActiveSecondsToday, c.NoRenewal, c.MigrationEndsAt, c.Id)).ToList(),
+        _inquiries.Select(i => new InquiryData(i.CustomerName, i.Product.Name, i.Message, i.DurationWeeks, i.ExpiresAtDay, i.OwnNetwork, i.Id)).ToList(),
         new TerminalData(Terminal.Session?.Name, Terminal.Cwd, Terminal.Log.TakeLast(SavedLogLines).ToList()),
         LastStatement is { } st
             ? new StatementData(st.Week, st.Income, st.SlaCredits, st.Electricity, st.ReputationChange, st.CancelledCustomers.ToList())
@@ -91,7 +98,7 @@ public sealed partial class Game
         new GarageData(OwnsCordlessScrewdriver, OwnsMagneticBit, OwnsLaptop, PowerStrips, NetworkSwitches, LeftoverScrews, _duckIndex,
             _devices.Select(d => new DeviceData(d.Id, d.Kind, d.Position, d.Uplink, d.UplinkRoute.ToList(),
                 d.Model?.Name, d.Hardware?.Condition ?? 100, d.IsBroken, d.Hung, d.DeadPorts.Order().ToList(), d.StackedOn?.StackKey,
-                d.Password, d.Forwards.ToList(), d.Denied.ToList(), new Dictionary<int, string>(d.Vlans), new Dictionary<int, int>(d.PortVlans), d.DisabledPorts.Order().ToList())).ToList()),
+                d.Password, d.Forwards.ToList(), d.Denied.ToList(), new Dictionary<int, string>(d.Vlans), new Dictionary<int, int>(d.PortVlans), d.DisabledPorts.Order().ToList(), d.Hardware?.Id ?? 0)).ToList()),
         new SideJobData(_sideJobOffers.ToList(), LastSideJobDay, FlyerJobsDone, _extraInquiriesTomorrow),
         Wallet.Transactions.Select(t => new TransactionData(t.Day, t.Text, t.Amount)).ToList(),
         _history.Select(h => new HistoryData(h.Day, h.RoomCelsius, h.Watts)).ToList(),
@@ -101,7 +108,9 @@ public sealed partial class Game
             _loans.Select(l => new LoanData(l.Id, l.Amount, l.Weeks, l.Interest, l.TakenDay, l.DaysPaid, l.Overdue)).ToList(),
             MissedLoanRates, _nextLoanId,
             _dailyStatements.Select(d => new DailyStatementData(d.Day, d.Customers.Select(c => new CustomerLineData(c.Customer, c.Amount)).ToList(),
-                d.Electricity, d.LoanRates, d.LateFees, d.OverdraftInterest)).ToList()));
+                d.Electricity, d.LoanRates, d.LateFees, d.OverdraftInterest)).ToList()),
+        _nextId,
+        PlayersToData());
 
     private static Game FromSaveData(SaveData data)
     {
@@ -139,6 +148,8 @@ public sealed partial class Game
             server.PendingRebuild = sd.PendingRebuild;
             server.PartsRevealed = sd.PartsRevealed;
             server.OldData = sd.OldData;
+            server.Id = sd.Id;
+            server.CarriedBy = sd.CarriedBy;
         }
 
         foreach (var cd in data.Contracts)
@@ -164,6 +175,7 @@ public sealed partial class Game
                 ActiveSecondsToday = data.Bank is null ? cd.ActiveSecondsThisWeek : cd.ActiveSecondsToday,
                 NoRenewal = cd.NoRenewal,
                 MigrationEndsAt = cd.MigrationEndsAt,
+                Id = cd.Id,
             };
             foreach (var name in (cd.Server is null ? [] : new[] { cd.Server }).Concat(cd.ExtraServers ?? []))
                 contract.Servers.Add(game.FindServer(name) ?? throw new InvalidDataException($"Spielstand: Server {name} fehlt."));
@@ -172,7 +184,7 @@ public sealed partial class Game
 
         game._inquiries.AddRange(data.Inquiries.Select(i => new Inquiry(
             i.CustomerName, Product.ByName(i.Product), i.Message,
-            i.DurationWeeks > 0 ? i.DurationWeeks : Tuning.DefaultContractWeeks, i.ExpiresAtDay, i.OwnNetwork)));
+            i.DurationWeeks > 0 ? i.DurationWeeks : Tuning.DefaultContractWeeks, i.ExpiresAtDay, i.OwnNetwork) { Id = i.Id }));
         game._mails.AddRange((data.Mails ?? []).Select(m => new Mail(m.From, m.Subject, m.Body, m.Day)));
 
         // Version 1–2 kannten keinen Markt: heute neue Inserate.
@@ -204,13 +216,14 @@ public sealed partial class Game
         else game.LastDoorOpenDay = game.Clock.TotalDays; // alte Stände: nicht gleich geblendet
         game._history.AddRange((data.History ?? []).Select(h => new HistoryPoint(h.Day, h.RoomCelsius, h.Watts)));
         game.RestorePlayer(data.Player);
+        game.RestorePlayers(data.Players);
         game.RestoreBuddy(data.Buddy);
         game.RestoreWeb(data.Web);
         if (data.Garage is { } g)
         {
             game.OwnsCordlessScrewdriver = g.CordlessScrewdriver;
             game.OwnsMagneticBit = g.MagneticBit;
-            game.OwnsLaptop = g.Laptop;
+            if (data.Players is null) game._players[0].OwnsLaptop = g.Laptop; // ab Version 15 je Spieler
             if (g.Devices is { Count: > 0 } devices)
             {
                 // Getragenes Gerät landet beim Laden auf seinem Standardplatz (Position null).
@@ -223,6 +236,7 @@ public sealed partial class Game
                     if (device.Hardware is { } hw)
                     {
                         hw.Condition = d.Condition;
+                        hw.Id = d.HardwareId;
                         if (d.Broken) hw.Break();
                     }
                     device.DeadPorts.UnionWith(d.DeadPorts ?? []);
@@ -284,6 +298,8 @@ public sealed partial class Game
 
         if (data.LastStatement is { } st)
             game.LastStatement = new WeeklyStatement(st.Week, st.Income, st.SlaCredits, st.Electricity, st.ReputationChange, st.CancelledCustomers);
+        game._nextId = Math.Max(1, data.NextId); // vor Version 15 sind alle Ids 0 und werden hier vergeben
+        game.AssignIds();
         return game;
     }
 
@@ -298,7 +314,7 @@ public sealed partial class Game
         NetworkCard n => new NicData(n.Name, n.PriceEuro, n.Condition, n.Gbit, n.Watts),
         NetworkDevice n => new NetDeviceData(n.Name, n.PriceEuro, n.Condition),
         _ => throw new InvalidOperationException($"Unbekannter Teiltyp {part.GetType().Name}"),
-    })) with { Broken = part.IsBroken };
+    })) with { Broken = part.IsBroken, Id = part.Id };
 
     private static Part FromData(PartData data)
     {
@@ -315,6 +331,7 @@ public sealed partial class Game
             _ => throw new InvalidDataException("Unbekannter Teiltyp im Spielstand."),
         };
         part.Condition = data.Condition;
+        part.Id = data.Id;
         if (data.Broken) part.Break();
         return part;
     }

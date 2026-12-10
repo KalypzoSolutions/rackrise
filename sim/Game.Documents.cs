@@ -22,7 +22,7 @@ public sealed partial class Game
     /// Speichert ein Dokument unter „Dokumente“. Der Name bekommt „.txt“, wenn keine Endung da ist.
     /// Ein anderes vorhandenes Dokument wird nicht überschrieben; nur <paramref name="replacing"/> (die gerade offene Datei) darf es.
     /// </summary>
-    public ActionResult<string> SaveDocument(string name, string text, string? replacing = null)
+    internal ActionResult<string> SaveDocument(string name, string text, string? replacing = null)
     {
         name = name.Trim();
         if (name.Length == 0) return ActionResult<string>.Fail("Ohne Namen geht es nicht. Wie wäre es mit „Notiz“?");
@@ -39,7 +39,7 @@ public sealed partial class Game
         return ActionResult<string>.Success(name);
     }
 
-    public bool DeleteDocument(string name) => _documents.Remove(name);
+    internal bool DeleteDocument(string name) => _documents.Remove(name);
 
     /// <summary>Alle Dateien des Admin-PCs; Wert null = Ordner, sonst Inhalt.</summary>
     public Dictionary<string, string?> AdminFiles()

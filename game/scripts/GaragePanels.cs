@@ -89,7 +89,7 @@ public partial class RackPanel(Sim.Game game, Action<string> arms, Action<Server
             if (game.CarriedServer is { } carried)
                 box.AddChild(Ui.Button($"{carried.Name} einschieben", () =>
                 {
-                    var r = game.PlaceInRack(carried, slot);
+                    var r = game.Execute(new PlaceInRack(carried.Id, slot));
                     if (r.Ok) arms("insert");
                     Say(r, $"{carried.Name} steht. Jetzt Strom- und Netzkabel stecken.");
                 }));
@@ -113,31 +113,31 @@ public static class ServerControls
         box.AddChild(Ui.Label($"{s.Name} · {state}", s.IsUp ? Ui.Green : s.IsPoweredOn ? Ui.Warn : Ui.Red, wrap: false));
         var cables = new HFlowContainer();
         cables.AddChild(s.PowerPlugged
-            ? Ui.Button("Strom ziehen", () => { game.DisconnectPower(s); arms("pull"); say(ActionResult.Success, "Stecker raus. Der Server ist aus, das Kabel hängt noch an ihm."); }, icon: "action/power_unplug")
+            ? Ui.Button("Strom ziehen", () => { game.Execute(new DisconnectCable(s.Id, true)); arms("pull"); say(ActionResult.Success, "Stecker raus. Der Server ist aus, das Kabel hängt noch an ihm."); }, icon: "action/power_unplug")
             : Ui.Button("Stromkabel nehmen", () => takeCable(s, true), icon: "action/power_plug"));
         cables.AddChild(s.NetworkPlugged
-            ? Ui.Button("Netz ziehen", () => { game.DisconnectNetwork(s); arms("pull"); say(ActionResult.Success, "Netzkabel raus. Kunden sehen nichts mehr."); }, icon: "action/net_unplug")
+            ? Ui.Button("Netz ziehen", () => { game.Execute(new DisconnectCable(s.Id, false)); arms("pull"); say(ActionResult.Success, "Netzkabel raus. Kunden sehen nichts mehr."); }, icon: "action/net_unplug")
             : Ui.Button("Netzkabel nehmen", () => takeCable(s, false), icon: "action/net_plug"));
         // Neu verlegen, ohne abzuziehen (Regel 13): takeCable merkt selbst, dass das Kabel schon steckt.
         if (s.PowerPort is not null) cables.AddChild(Ui.Button("Strom neu verlegen", () => takeCable(s, true), icon: "action/cable_clip"));
         if (s.NetworkPort is not null) cables.AddChild(Ui.Button("Netz neu verlegen", () => takeCable(s, false), icon: "action/cable_clip"));
         if (!s.PowerPlugged || !s.NetworkPlugged)
-            cables.AddChild(Ui.Button("Anschließen (nächster freier Platz)", () => say(game.PlugIn(s), $"{s.Name} hängt an Strom und Netz."), icon: "action/power_plug"));
+            cables.AddChild(Ui.Button("Anschließen (nächster freier Platz)", () => say(game.Execute(new PlugIn(s.Id)), $"{s.Name} hängt an Strom und Netz."), icon: "action/power_plug"));
         box.AddChild(cables);
         var actions = new HFlowContainer();
         if (s.IsPoweredOn)
-            actions.AddChild(Ui.Button("Ausschalten (hart)", () => { s.PowerOff(); say(ActionResult.Success, $"{s.Name} ist aus. Hart, aber fair."); }, icon: "os/shutdown"));
+            actions.AddChild(Ui.Button("Ausschalten (hart)", () => { game.Execute(new PowerOff(s.Id)); say(ActionResult.Success, $"{s.Name} ist aus. Hart, aber fair."); }, icon: "os/shutdown"));
         else
         {
             actions.AddChild(Ui.Button("Einschalten", () =>
             {
-                var r = game.PowerOn(s);
+                var r = game.Execute(new PowerOn(s.Id));
                 if (r.Ok) Sfx.Play("boot", -12);
                 say(r, $"{s.Name} fährt hoch. Weiter am Admin-PC: ssh {s.Name}");
             }, icon: "action/power_button"));
             actions.AddChild(Ui.Button("Aufheben", () =>
             {
-                var r = game.PickUp(s);
+                var r = game.Execute(new PickUp(s.Id));
                 if (r.Ok) arms("grab");
                 say(r, $"{s.Name} ist in deinen Armen. Zur Werkbank (E) oder abstellen (G).");
             }, icon: "action/pick_up"));
@@ -185,16 +185,16 @@ public partial class FusePanel(Sim.Game game) : GarageDialog("Sicherungskasten",
             grid.AddChild(Ui.Label(Sim.Game.BreakerName(b), on ? Ui.Ink : Ui.Red, wrap: false));
             grid.AddChild(Ui.Button(on ? "Rausmachen" : "Rein (Hebel hoch)", () =>
             {
-                var r = game.SetBreaker(b, !on);
+                var r = game.Execute(new SetBreaker(b, !on));
                 if (r.Ok) Sfx.Play("klack", -4);
                 Say(r, b == Breaker.Main && !on ? "Klack. Licht ist wieder da. Server einzeln wieder einschalten, sonst fliegt sie gleich wieder." : r.Reason ?? "Klack.");
             }, b == Breaker.Main || !game.FuseTripped));
         }
         Content.AddChild(grid);
         var climate = new HFlowContainer();
-        climate.AddChild(Ui.Button(game.DoorOpen ? "Tor schließen" : "Tor öffnen", () => game.SetDoor(!game.DoorOpen), icon: "device/garage_door"));
-        if (game.OwnsFan) climate.AddChild(Ui.Button(game.FanOn ? "Ventilator aus" : "Ventilator an", () => Say(game.SetFan(!game.FanOn), "Ok."), icon: "device/fan"));
-        if (game.OwnsAirConditioner) climate.AddChild(Ui.Button(game.AirConditionerOn ? "Klimagerät aus" : "Klimagerät an", () => Say(game.SetAirConditioner(!game.AirConditionerOn), "Ok."), icon: "device/air_conditioner"));
+        climate.AddChild(Ui.Button(game.DoorOpen ? "Tor schließen" : "Tor öffnen", () => game.Execute(new SetDoor(!game.DoorOpen)), icon: "device/garage_door"));
+        if (game.OwnsFan) climate.AddChild(Ui.Button(game.FanOn ? "Ventilator aus" : "Ventilator an", () => Say(game.Execute(new SetFan(!game.FanOn)), "Ok."), icon: "device/fan"));
+        if (game.OwnsAirConditioner) climate.AddChild(Ui.Button(game.AirConditionerOn ? "Klimagerät aus" : "Klimagerät an", () => Say(game.Execute(new SetAirConditioner(!game.AirConditionerOn)), "Ok."), icon: "device/air_conditioner"));
         Content.AddChild(climate);
         if (!game.OwnsFan || !game.OwnsAirConditioner) Content.AddChild(Ui.Label("Ventilator und Klimagerät gibt's in der Blechbude (blechbude.gx).", Ui.Muted));
     }
@@ -212,7 +212,7 @@ public partial class CoffeePanel(Sim.Game game) : GarageDialog("Kaffeemaschine �
         else if (game.CoffeeMachineBroken)
         {
             Content.AddChild(Ui.Label("Kaputt. Sie röchelt nur noch.", Ui.Red));
-            Content.AddChild(Ui.Button($"Reparieren ({Ui.Euro(Tuning.CoffeeRepairEuro)}, {Tuning.CoffeeRepairSeconds:0} s)", () => Say(game.RepairCoffeeMachine(), "Du schraubst …")));
+            Content.AddChild(Ui.Button($"Reparieren ({Ui.Euro(Tuning.CoffeeRepairEuro)}, {Tuning.CoffeeRepairSeconds:0} s)", () => Say(game.Execute(new RepairCoffeeMachine()), "Du schraubst …")));
             Content.AddChild(Ui.Label($"Oder eine neue im Bitbasar ({Ui.Euro(Tuning.CoffeeMachineEuro)}).", Ui.Muted));
         }
         else if (game.CoffeeBrewing)
@@ -223,7 +223,7 @@ public partial class CoffeePanel(Sim.Game game) : GarageDialog("Kaffeemaschine �
         else
             Content.AddChild(Ui.Button($"Kaffee kochen ({Ui.Euro(Tuning.CoffeeEuro)}, +{Tuning.CoffeeEnergy:0} Energie, {Tuning.CoffeeBrewWatts} W)", () =>
             {
-                var r = game.BrewCoffee();
+                var r = game.Execute(new BrewCoffee());
                 if (r.Ok) Sfx.Play("brew", -8);
                 Say(r, "Die Maschine röchelt los.");
             }));
@@ -241,7 +241,7 @@ public partial class SleepPanel(Sim.Game game, Action<SleepPlan> sleep) : Garage
         Content.AddChild(Ui.Button($"Bis morgen {Tuning.WakeUpHour:00}:00 schlafen", () => sleep(SleepPlan.UntilMorning), can.Ok, "hud/night"));
         Content.AddChild(Ui.Button($"Nickerchen ({Tuning.NapHours:0} Std.)", () => sleep(SleepPlan.Nap), can.Ok));
         var wake = new CheckBox { Text = "Bei kritischem Alarm wecken", ButtonPressed = game.WakeOnCriticalAlert };
-        wake.Toggled += on => game.WakeOnCriticalAlert = on;
+        wake.Toggled += on => game.Execute(new SetWakeOnCriticalAlert(on));
         Content.AddChild(wake);
         Content.AddChild(Ui.Label("Die Server laufen im Zeitraffer weiter. Hoffentlich.", Ui.Muted));
     }
@@ -273,7 +273,7 @@ public partial class SleepOverlay(Sim.Game game) : Control
         var z = Ui.Label("Zzz …", Ui.Cream, wrap: false);
         z.HorizontalAlignment = HorizontalAlignment.Center;
         _box.AddChild(z);
-        _box.AddChild(Ui.Button("Aufwachen", game.WakeUp));
+        _box.AddChild(Ui.Button("Aufwachen", () => game.Execute(new WakeUp())));
         game.WokeUp += ShowReport;
     }
 
@@ -288,6 +288,7 @@ public partial class SleepOverlay(Sim.Game game) : Control
 
     private void ShowReport(SleepReport r)
     {
+        if (r.Player != game.LocalPlayer) return; // ein Mitspieler ist aufgewacht
         Ui.Clear(_box);
         var (panel, content) = Ui.Dialog(r.WokenByAlarm ? "Piep! Piep! Piep!" : "Guten Morgen!", 520);
         if (r.WokenByAlarm)
@@ -306,7 +307,6 @@ public partial class SleepOverlay(Sim.Game game) : Control
 public partial class LaptopPanel(Sim.Game game) : Control
 {
     private Desktop.ConsoleApp _console = null!;
-    private static Sim.Console.Terminal? _terminal;
 
     public override void _Ready()
     {
@@ -315,8 +315,7 @@ public partial class LaptopPanel(Sim.Game game) : Control
         var (root, content) = Ui.Window("Klappkiste (Laptop)");
         root.OffsetLeft = 160; root.OffsetRight = -160; root.OffsetTop = 120; root.OffsetBottom = -80;
         AddChild(root);
-        _terminal ??= new Sim.Console.Terminal(game);
-        _console = new Desktop.ConsoleApp(game, _terminal) { SizeFlagsVertical = SizeFlags.ExpandFill };
+        _console = new Desktop.ConsoleApp(game, "laptop") { SizeFlagsVertical = SizeFlags.ExpandFill };
         content.AddChild(_console);
         content.AddChild(Ui.Label("Aufkleber: „Ich ❤ RAID“. L oder Esc klappt zu.", Ui.Muted));
         _console.FocusInput();
@@ -363,18 +362,18 @@ public partial class DevicePanel(Sim.Game game, GarageDevice device, Action<stri
         }
         var row = new HFlowContainer();
         if (device.Hardware is not null)
-            row.AddChild(Ui.Button("Neu starten", () => { var r = game.RestartDevice(device); arms("pull"); Say(r, r.Reason ?? ""); }, icon: "action/power_button"));
+            row.AddChild(Ui.Button("Neu starten", () => { var r = game.Execute(new RestartDevice(device.Id)); arms("pull"); Say(r, r.Reason ?? ""); }, icon: "action/power_button"));
         // Reset-Knopf hinten (Regel 5): Werkszustand, falls man sich ausgesperrt hat
         if (device.Manageable)
-            row.AddChild(Ui.Button("Reset (Knopf hinten)", () => { var r = game.ResetDevice(device); arms("insert"); Say(r, r.Reason ?? ""); }, icon: "action/power_button"));
+            row.AddChild(Ui.Button("Reset (Knopf hinten)", () => { var r = game.Execute(new ResetDevice(device.Id)); arms("insert"); Say(r, r.Reason ?? ""); }, icon: "action/power_button"));
         if (device.Kind == DeviceKind.Router)
             row.AddChild(device.Uplink is null
-                ? Ui.Button("An die Internet-Dose", () => { var r = game.PlugDevice(device, Sim.Game.InternetPort); arms("insert"); Say(r, "Steckt. Das Internet ist wieder da. Oder zumindest das Lämpchen."); }, icon: "action/net_plug")
-                : Ui.Button("Von der Dose abziehen", () => { game.UnplugDevice(device); arms("pull"); Say(ActionResult.Success, "Abgezogen. Kein Internet mehr, für niemanden."); }, icon: "action/net_unplug"));
+                ? Ui.Button("An die Internet-Dose", () => { var r = game.Execute(new PlugDevice(device.Id, Sim.Game.InternetPort)); arms("insert"); Say(r, "Steckt. Das Internet ist wieder da. Oder zumindest das Lämpchen."); }, icon: "action/net_plug")
+                : Ui.Button("Von der Dose abziehen", () => { game.Execute(new UnplugDevice(device.Id)); arms("pull"); Say(ActionResult.Success, "Abgezogen. Kein Internet mehr, für niemanden."); }, icon: "action/net_unplug"));
         else
             row.AddChild(device.Uplink is null
                 ? Ui.Button("Kabel nehmen", () => takeCable(device), icon: device.Kind == DeviceKind.PowerStrip ? "action/power_plug" : "action/net_plug")
-                : Ui.Button("Kabel ziehen", () => { game.UnplugDevice(device); arms("pull"); Say(ActionResult.Success, "Stecker raus. Alles, was dranhängt, hat jetzt Pause."); }, icon: device.Kind == DeviceKind.PowerStrip ? "action/power_unplug" : "action/net_unplug"));
+                : Ui.Button("Kabel ziehen", () => { game.Execute(new UnplugDevice(device.Id)); arms("pull"); Say(ActionResult.Success, "Stecker raus. Alles, was dranhängt, hat jetzt Pause."); }, icon: device.Kind == DeviceKind.PowerStrip ? "action/power_unplug" : "action/net_unplug"));
         if (device.Uplink is not null && device.Kind != DeviceKind.Router) row.AddChild(Ui.Button("Neu verlegen", () => takeCable(device), icon: "action/cable_clip"));
         row.AddChild(Ui.Button("Aufheben", () => pickUp(device), icon: "action/pick_up"));
         Content.AddChild(row);

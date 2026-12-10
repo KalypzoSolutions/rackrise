@@ -125,8 +125,8 @@ public class BuddyFunWebTests
     public void Duck_gives_debug_tips_in_turn()
     {
         var game = Game.NewGame(seed: 1);
-        var first = game.DuckTip();
-        Assert.NotEqual(first, game.DuckTip());
+        var first = game.Execute(new AskDuck()).Value;
+        Assert.NotEqual(first, game.Execute(new AskDuck()).Value);
         Assert.StartsWith("Quak", first);
     }
 

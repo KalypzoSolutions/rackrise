@@ -136,6 +136,9 @@ public sealed class GarageDevice(int id, DeviceKind kind, NetworkDevice? hardwar
     public Placement? Position { get; internal set; }
     public bool Carried { get; internal set; }
 
+    /// <summary>Spieler, der es trägt (nur wenn <see cref="Carried"/>).</summary>
+    public int CarriedBy { get; internal set; }
+
     /// <summary>Router/Switch: Modell und Zustand (Hardware-Katalog Abschnitt 10). Leiste: null.</summary>
     public NetworkDevice? Hardware { get; internal set; } = hardware ?? kind switch
     {

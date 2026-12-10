@@ -197,7 +197,7 @@ public partial class Main
         {
             var before = HandPort;
             var wasOn = _hand.Server?.IsPoweredOn == true;
-            var moved = _hand.Server is { } rs ? _game.RerouteCable(rs, _hand.Power, route, port) : _game.RerouteDevice(_hand.Device!, route, port);
+            var moved = _hand.Server is { } rs ? _game.Execute(new RerouteCable(rs.Id, _hand.Power, route, port)) : _game.Execute(new RerouteDevice(_hand.Device!.Id, route, port));
             if (!moved.Ok)
             {
                 _hud.Notify(moved.Reason!);
@@ -213,9 +213,9 @@ public partial class Main
         }
         var result = _hand switch
         {
-            { Server: { } s, Power: true } => _game.ConnectPower(s, port, route),
-            { Server: { } s } => _game.ConnectNetwork(s, port, route),
-            { Device: { } d } => _game.PlugDevice(d, port, route),
+            { Server: { } s, Power: true } => _game.Execute(new ConnectCable(s.Id, Power: true, port, route)),
+            { Server: { } s } => _game.Execute(new ConnectCable(s.Id, Power: false, port, route)),
+            { Device: { } d } => _game.Execute(new PlugDevice(d.Id, port!, route)),
             _ => ActionResult.Fail("?"),
         };
         if (!result.Ok)
