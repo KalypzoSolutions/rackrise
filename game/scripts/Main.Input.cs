@@ -1,4 +1,5 @@
 using Godot;
+using RackRise.Sim;
 using RackRise.Sim.Servers;
 
 namespace RackRise.Client;
@@ -123,19 +124,19 @@ public partial class Main
         else if (_ghostSpot is not null && _ghostStackOn is { } below && ((IStackable?)_game.CarriedServer ?? _game.CarriedDevice) is { } top)
         {
             // Stapeln (Zusammenbau Regel 15): Umriss ist auf dem unteren Gerät eingerastet.
-            var r = _game.StackOn(top, below, _ghostSpot, _placeYawDegrees);
+            var r = _game.Execute(new StackOn(top is Server ts ? ts.Id : 0, top is GarageDevice td ? td.Id : 0, below is Server bs ? bs.Id : 0, below is GarageDevice bd ? bd.Id : 0, _ghostSpot, _placeYawDegrees));
             if (r.Ok) _player.PlayArms("insert");
             _hud.Notify(r.Ok ? $"{top.Name} steht auf {below.Name}." : r.Reason!);
         }
         else if (_game.CarriedDevice is { } device)
         {
             if (_ghostSpot is null) _hud.Notify(_ghostStackReason ?? "Da passt es nicht hin. Freie, ebene Fläche suchen (nicht im Laufweg).");
-            else if (_game.PutDownDevice(device, _ghostSpot).Ok) _player.PlayArms("insert");
+            else if (_game.Execute(new PutDownDevice(device.Id, _ghostSpot)).Ok) _player.PlayArms("insert");
         }
         else if (_game.CarriedServer is { } carried)
         {
             if (_ghostSpot is null) _hud.Notify(_ghostStackReason ?? "Da passt er nicht hin. Freie, ebene Fläche suchen (nicht im Laufweg).");
-            else if (_game.PutDown(carried, _ghostSpot).Ok)
+            else if (_game.Execute(new PutDown(carried.Id, _ghostSpot)).Ok)
             {
                 _player.PlayArms("insert");
                 _hud.Notify($"{carried.Name} steht. {Controls.Word("benutzen")}: Kabel stecken und einschalten.");
@@ -220,17 +221,17 @@ public partial class Main
             items.Add(new("Aufschrauben", "action/open_case", () => OpenSite(server), server.Location != ServerLocation.Workbench));
             // UX-Update: Strom/Netz, Ein/Aus und Ersatz direkt am Server
             if (server.IsPlaced && (!server.PowerPlugged || !server.NetworkPlugged))
-                items.Add(new("Anschließen", "action/power_plug", () => _hud.Notify(_game.PlugIn(server) is { Ok: false } r ? r.Reason! : $"{server.Name} hängt an Strom und Netz.")));
+                items.Add(new("Anschließen", "action/power_plug", () => _hud.Notify(_game.Execute(new PlugIn(server.Id)) is { Ok: false } r ? r.Reason! : $"{server.Name} hängt an Strom und Netz.")));
             if (server.IsPoweredOn)
                 items.Add(new(server.IsUp ? "Herunterfahren" : "Ausschalten (hart)", "os/shutdown", () =>
                 {
-                    if (server.IsUp) _hud.Notify(_game.Terminal.ExecuteViaClick(server, "shutdown"));
-                    else server.PowerOff();
+                    if (server.IsUp) _hud.Notify(_game.Execute(new TerminalClick(server.Id, "shutdown")) is var t && t.Ok ? t.Value! : t.Reason!);
+                    else _game.Execute(new PowerOff(server.Id));
                 }));
             else if (server.IsPlaced)
                 items.Add(new("Einschalten", "action/power_button", () =>
                 {
-                    var r = _game.PowerOn(server);
+                    var r = _game.Execute(new PowerOn(server.Id));
                     if (r.Ok) Sfx.Play("boot", -12);
                     _hud.Notify(r.Ok ? $"{server.Name} fährt hoch." : r.Reason!);
                 }));
@@ -248,7 +249,7 @@ public partial class Main
         {
             items.Add(new("Aufheben", "action/pick_up", () => PickUpDevice(device), !CarryingSomething));
             if (device.Hardware is not null)
-                items.Add(new("Neu starten", "action/power_button", () => { var r = _game.RestartDevice(device); _hud.Notify(r.Reason ?? "Neu gestartet.", 4); }, !device.IsBroken));
+                items.Add(new("Neu starten", "action/power_button", () => { var r = _game.Execute(new RestartDevice(device.Id)); _hud.Notify(r.Reason ?? "Neu gestartet.", 4); }, !device.IsBroken));
             items.Add(new("Infos", "action/info", () => _hud.Notify(device.Hardware is null
                 ? $"{device.Name}: {(device.Live ? "hat Strom" : "ohne Strom")}."
                 : $"{device.Name} ({device.HostName}): {(device.IsBroken ? "kaputt" : device.Hung ? "hängt" : device.Live ? "läuft" : "kein Netz")}, Zustand {device.Hardware.ConditionPercent} %.", 5)));
@@ -258,7 +259,7 @@ public partial class Main
 
     private void PickUpServer(Server server)
     {
-        var r = _game.PickUp(server);
+        var r = _game.Execute(new PickUp(server.Id));
         if (r.Ok) _player.PlayArms("grab");
         _hud.Notify(r.Ok ? $"{server.Name} in den Armen. {Controls.Word("abstellen")} stellt ihn ab." : r.Reason!);
     }

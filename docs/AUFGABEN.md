@@ -346,22 +346,26 @@ Reihenfolge so, dass nach jedem Schritt etwas Sichtbares im Spiel ist. Modelle a
 Reihenfolge ist Pflicht: Phase 29 zuerst, und zwar möglichst früh, weil jedes neue Feature weitere direkte Aufrufe aus `game/` in die Simulation bringt. Phase 29 ändert am Einzelspieler nichts Sichtbares.
 
 ### Phase 29: Fundament im Einzelspieler (Technik 1, 3)
-- [ ] Sim: `GameCommand`-Records für alle ändernden Aktionen (Kaufen, Einbauen, Tragen, Kabel, Konsole, Kaffee, Schlafen …) mit Spieler-Id; `Game.Execute(cmd)` gibt das `ActionResult` zurück; Befehle als JSON speicherbar (Tests: jeder Befehl hin und zurück)
-- [ ] Client: alle ändernden `Game`-Aufrufe in `game/scripts` auf `Execute` umstellen; Prüfung im CI, dass `game/` keine ändernden Methoden mehr direkt ruft (Liste erlaubter Lese-Methoden)
-- [ ] Sim: Spieler-Zustand je Spieler (`PlayerState`: Name, Farbe, Ort, Energie, Müdigkeit, Bett/Schlaf, getragenes Ding, Laptop, Konsolen-Sitzungen); Einzelspieler = Spieler 1; Spielstand-Version erhöhen, ältere Stände werden Spieler 1 (Tests)
-- [ ] Sim: feste Ids für alles, worauf Befehle zeigen (Teile, Server, Geräte, Inserate, Aufträge, Kabel), statt Objekt-Verweisen oder Listen-Platz
-- [ ] Sim: Prüfsumme der Welt (`Game.StateHash()`, Kommazahlen gerundet); Reihenfolge-Prüfung: kein Würfeln oder Ausgeben in Schleifen über `HashSet`/`Dictionary` mit String-Schlüsseln (deren Reihenfolge ist je Prozess anders); Test: zwei Prozesse spielen denselben Bot-Durchlauf mit denselben Befehlen, Prüfsummen stündlich gleich
-- [ ] Prüfen: alle Tests grün, Bot-Durchlauf unverändert, Einzelspieler fühlt sich gleich an
+- [x] Sim: `GameCommand`-Records für alle ändernden Aktionen (Kaufen, Einbauen, Tragen, Kabel, Konsole, Kaffee, Schlafen …) mit Spieler-Id; `Game.Execute(cmd)` gibt das `ActionResult` zurück; Befehle als JSON speicherbar (Tests in `CommandTests`: jeder Befehl hin und zurück, per Reflection auch neue)
+- [x] Client: alle ändernden `Game`-Aufrufe in `game/scripts` auf `Execute` umstellen; Prüfung im CI: die ändernden Methoden sind `internal`, der CI-Build von `game/` scheitert also an jedem direkten Aufruf (statt einer Liste erlaubter Lese-Methoden). Demos nutzen den Befehl `Cheat`.
+- [x] Sim: Spieler-Zustand je Spieler (`PlayerState`: Name, Farbe, Ort, Energie, Müdigkeit, Bett/Schlaf, getragenes Ding, Laptop, Konsolen-Sitzungen); Einzelspieler = Spieler 1; Spielstand-Version 15, ältere Stände werden Spieler 1. Bett und Kaffeemaschine bleiben gemeinsam; die Regeln rechnen für den Spieler des Befehls, sonst Spieler 1 (nie für den lokalen Rechner)
+- [x] Sim: feste Ids für alles, worauf Befehle zeigen: Teile, Server, Aufträge, Anfragen neu (`Game.AssignIds` nach jedem Befehl und Simulationsschritt, im Spielstand); Geräte, Inserate, Pakete, Kredite, Alarme hatten schon Ids; Kabel hängen an Server oder Gerät
+- [x] Sim: Prüfsumme der Welt (`Game.StateHash()`, Kommazahlen auf 4 Stellen) über das Spielstand-Format; Reihenfolge-Prüfung: kein `GetHashCode`, Zufall nur über `GameRandom`; Test (`LockstepTests`): ein zweiter `dotnet`-Prozess spielt denselben Bot-Durchlauf mit denselben Befehlen, Prüfsummen 72 Spielstunden lang gleich. Client stellt die Kultur fest auf de-DE (Zahlen in Spieltexten)
+- [x] Prüfen: alle Tests grün, Bot-Durchlauf unverändert
+- [ ] Handtest im Spiel: Einzelspieler fühlt sich gleich an (Werkbank, Tragen, Kabel, Konsole, Laptop, Markt, Demos `--demo-…`)
 
 ### Phase 30: Sitzung und Netz (Technik 2–5)
+*Stand 2026-12-10: erste spielbare Fassung. Ein Spieler hostet im eigenen Spiel (`HostSession`, TCP-Port 24680), Mitspieler treten per IP bei (`ClientSession`). Statt ENet: TCP mit JSON-Zeilen in `sim/Net`, ohne Godot testbar. Statt „…“-Zustand: `Execute` wartet beim Mitspieler auf die Bestätigung (im LAN wenige ms, höchstens 5 s), damit die Oberfläche unverändert bleibt. Tests: `SessionTests`.*
 - [ ] Sim `sim/Net/`: Nachrichten (Hallo mit Version und Name, Willkommen mit Stand, Befehl, Befehl bestätigt mit Nummer und Zeitpunkt, Zeit bis t, Prüfsumme, Abgleich, Figur, Chat, Tschüss); Host-Sitzung und Client-Sitzung; Test-Leitung im Speicher mit Verzögerung (Tests: zwei und vier Spieler, gleiche Prüfsummen nach 3 Spieltagen Bot-Durchlauf)
 - [ ] Sim: Abgleich bei abweichender Prüfsumme und beim Beitritt (Tests: absichtlich verfälschter Client wird repariert)
 - [ ] Client: ENet-Anbindung (Host auf Port, Beitritt per Adresse), Befehle mit „…“-Zustand bis zur Bestätigung, Meldungen für falsche Version, volles Spiel, falsches Passwort, Abbruch
-- [ ] Prüfen: zwei Spiele auf einem Rechner (localhost), dann zwei Rechner im LAN
+- [x] Prüfen: zwei Spiele auf einem Rechner (localhost): `--name=Pia --host` und `--name=Lars --join=127.0.0.1`, 40 s ohne Abgleich
+- [ ] Prüfen: zwei Rechner im LAN
+- [ ] Rest: Chat, Test-Leitung mit Verzögerung, Test mit vier Spielern (Passwort und höchstens 4 Spieler sind drin)
 
 ### Phase 31: Mitspieler sehen
 - [ ] Modell Spielfigur mit Farbe (Latzhose, Kappe) und Namensschild, Lauf-, Trage-, Sitz-, Schlaf- und Winke-Animation ([MODELLE](MODELLE.md))
-- [ ] Figuren aus den 20-Hz-Updates mit Glättung; Getragenes in der Hand des anderen; gezogenes Kabel sichtbar
+- [ ] Figuren aus den 20-Hz-Updates mit Glättung; Getragenes in der Hand des anderen; gezogenes Kabel sichtbar *(Stand: Kapsel in Spielerfarbe mit Namensschild, 10 Hz mit Glättung; Getragenes und Kabel fehlen noch)*
 - [ ] Belegt-Anzeige: Stuhl am Admin-PC, Werkbank, Server in Wartung; Hinweis mit Name (Regel 5); Monitor eines belegten PCs zeigt „Ludo arbeitet“ statt des fremden Desktops [ASSUMPTION]
 - [ ] Figuren schieben sich sanft weg (Edge case)
 
@@ -373,12 +377,12 @@ Reihenfolge ist Pflicht: Phase 29 zuerst, und zwar möglichst früh, weil jedes 
 - [ ] Wochenbericht-Abschnitt „Team“ mit Gag-Titeln; Gags aus Regel 12
 
 ### Phase 33: Zeit, Schlaf, Pause (Regeln 7, 8, 11)
-- [ ] Sim: Zeitraffer nur, wenn alle schlafen; allein schlafen in Echtzeit; Alarme wecken alle Schlafenden (Tests)
-- [ ] Pausemenü ohne Anhalten, „Pause für alle“ nur beim Host; Speichern/Beenden nur Host
-- [ ] Verbindung weg: Figur 2 min „Zzz“, Getragenes fällt, Belegungen frei; Wiederkommen holt den alten Zustand (Tests in `sim/Net`)
+- [x] Sim: Zeitraffer nur, wenn alle schlafen; allein schlafen in Echtzeit; Alarme wecken alle Schlafenden (Tests)
+- [ ] Pausemenü ohne Anhalten, „Pause für alle“ nur beim Host; Speichern/Beenden nur Host *(Stand: Esc hält zusammen nicht an, nur der Host speichert; „Pause für alle“ fehlt)*
+- [ ] Verbindung weg: Figur 2 min „Zzz“, Getragenes fällt, Belegungen frei; Wiederkommen holt den alten Zustand (Tests in `sim/Net`) *(Stand: Getragenes fällt sofort, gleicher Name = derselbe Spieler; „Zzz“ fehlt)*
 
 ### Phase 34: Menüs und Beitreten (Regeln 2, 3)
-- [ ] Hauptmenü „Mitspielen“: Hosten (Spielstand, Port, Passwort, max. Spieler), Beitreten (Adresse:Port, Name, Farbe); letzte Adressen merken; Profil (Name, Farbe) in `user://profile.json`
+- [ ] Hauptmenü „Mitspielen“: Hosten (Spielstand, Port, Passwort, max. Spieler), Beitreten (Adresse:Port, Name, Farbe); letzte Adressen merken; Profil (Name, Farbe) in `user://profile.json` *(Stand: Esc-Menü „Zusammen spielen“ mit Name, Hosten, Beitreten per Adresse[:Port]; Farbe automatisch)*
 - [ ] Spielerliste mit Ping (Tab gedrückt halten), Host kann Spieler entfernen
 - [ ] Hilfe-Seite in der Nerdpedia: Portfreigabe und VPN erklärt, mit Witz
 

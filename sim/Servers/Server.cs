@@ -29,6 +29,9 @@ public sealed class Server(string name) : IStackable
     /// <summary>Nummer der Platte, deren Rebuild durch Ausschalten oder Neustart unterbrochen wurde.</summary>
     private string? _pendingRebuild;
 
+    /// <summary>Feste Kennung für Befehle; der Name kann sich ändern.</summary>
+    public int Id { get; internal set; }
+
     public string Name { get; internal set; } = name;
 
     public Chassis? Chassis { get; private set; }
@@ -74,6 +77,9 @@ public sealed class Server(string name) : IStackable
 
     /// <summary>Wo der Server steht. Alte Spielstände und Tests: im Regal und angeschlossen.</summary>
     public ServerLocation Location { get; internal set; } = ServerLocation.Rack;
+
+    /// <summary>Spieler, der ihn trägt (nur bei <see cref="ServerLocation.Carried"/>).</summary>
+    public int CarriedBy { get; internal set; }
 
     /// <summary>Regalplatz 0–11, wenn <see cref="Location"/> = Rack und von Hand eingeräumt.</summary>
     public int? RackSlot { get; internal set; }
@@ -148,7 +154,7 @@ public sealed class Server(string name) : IStackable
     /// Teil einsetzen. Ohne <paramref name="handsOn"/> ist es sofort fertig verschraubt und verkabelt (Klick-Weg, alte Spielstände);
     /// mit <paramref name="handsOn"/> liegt es nur im Slot und Schrauben und Kabel fehlen noch (Werkbank-Nahansicht).
     /// </summary>
-    public ActionResult TryInstall(Part part, bool handsOn = false)
+    internal ActionResult TryInstall(Part part, bool handsOn = false)
     {
         if (CanInstall(part, handsOn) is { Ok: false } refused) return refused;
         var result = Insert(part, dryRun: false);
@@ -229,7 +235,7 @@ public sealed class Server(string name) : IStackable
     }
 
     /// <summary>Teil ausbauen. Mit <paramref name="handsOn"/> müssen vorher alle Schrauben raus und Kabel ab sein.</summary>
-    public ActionResult TryRemove(Part part, bool handsOn = false)
+    internal ActionResult TryRemove(Part part, bool handsOn = false)
     {
         if (IsPoweredOn && !(part is Drive && Chassis?.HotSwap == true))
             return ActionResult.Fail("Erst ausschalten. Im laufenden Betrieb gehen nur Platten in Hot-Swap-Schächten.");
@@ -288,7 +294,7 @@ public sealed class Server(string name) : IStackable
         }
     }
 
-    public ActionResult PowerOn()
+    internal ActionResult PowerOn()
     {
         if (IsPoweredOn) return ActionResult.Fail("Der Server läuft schon.");
         if (!IsComplete)
@@ -336,7 +342,7 @@ public sealed class Server(string name) : IStackable
     }
 
     /// <summary>Neustart: Dienste aus, nach <see cref="Tuning.RebootSeconds"/> wieder da.</summary>
-    public ActionResult Reboot()
+    internal ActionResult Reboot()
     {
         if (!IsPoweredOn) return ActionResult.Fail("Der Server ist aus.");
         _runningServices.Clear();
@@ -363,7 +369,7 @@ public sealed class Server(string name) : IStackable
         }
     }
 
-    public void PowerOff()
+    internal void PowerOff()
     {
         if (IsPoweredOn) RememberRebuild();
         IsPoweredOn = false;
@@ -474,7 +480,7 @@ public sealed class Server(string name) : IStackable
         Parts.SelectMany(p => StepsOf(p).Where(s => IsDone(p, s) == undo && CanToggle(p, s, undo).Ok).Select(s => new AssemblyIssue(p, s)));
 
     /// <summary>Einen Schritt erledigen oder rückgängig machen.</summary>
-    public ActionResult ToggleStep(Part part, string step, bool undo = false)
+    internal ActionResult ToggleStep(Part part, string step, bool undo = false)
     {
         var check = CanToggle(part, step, undo);
         if (!check.Ok) return check;

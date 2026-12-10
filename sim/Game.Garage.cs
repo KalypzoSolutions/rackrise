@@ -29,8 +29,8 @@ public sealed partial class Game
     public bool OwnsCordlessScrewdriver { get; private set; }
     public bool OwnsMagneticBit { get; private set; }
 
-    /// <summary>Laptop (D-005): Konsole überall per Taste.</summary>
-    public bool OwnsLaptop { get; private set; }
+    /// <summary>Laptop (D-005): Konsole überall per Taste. Jeder Spieler hat seinen eigenen (Mehrspieler Regel 4).</summary>
+    public bool OwnsLaptop => ActingPlayer.OwnsLaptop;
 
     /// <summary>Steckdosenleisten (je 6 Plätze), Router und Switches (Ports je Modell, D-029); tragbar und frei aufstellbar (D-018).</summary>
     // Start: Leiste steckt in der Wandsteckdose an der Werkbank (socket_bench), der Funkloch Kistchen 4 an der Internet-Dose.
@@ -43,7 +43,7 @@ public sealed partial class Game
     public IReadOnlyList<GarageDevice> Devices => _devices;
     public int PowerStrips => _devices.Count(d => d.Kind == DeviceKind.PowerStrip);
     public int NetworkSwitches => _devices.Count(d => d.Kind == DeviceKind.Switch);
-    public GarageDevice? CarriedDevice => _devices.FirstOrDefault(d => d.Carried);
+    public GarageDevice? CarriedDevice => _devices.FirstOrDefault(IsCarriedByMe);
 
     private GarageDevice AddDevice(DeviceKind kind, NetworkDevice? hardware = null)
     {
@@ -69,8 +69,16 @@ public sealed partial class Game
     /// <summary>Übrig gebliebene Schrauben (Gag, Regel 11: nach jedem Server bleibt eine übrig).</summary>
     public int LeftoverScrews { get; private set; }
 
-    /// <summary>Server, den der Spieler gerade trägt.</summary>
-    public Server? CarriedServer => _servers.FirstOrDefault(s => s.Location == ServerLocation.Carried);
+    /// <summary>Server, den der handelnde Spieler gerade trägt.</summary>
+    public Server? CarriedServer => _servers.FirstOrDefault(IsCarriedByMe);
+
+    private bool IsCarriedByMe(Server s) => s.Location == ServerLocation.Carried && s.CarriedBy == ActingPlayer.Id;
+
+    /// <summary>Trägt es der handelnde (beim Anzeigen: der lokale) Spieler?</summary>
+    public bool IsCarriedByMe(GarageDevice d) => d.Carried && d.CarriedBy == ActingPlayer.Id;
+
+    /// <summary>Wer trägt es gerade? Für „Ludo trägt kiste2.“ (Regel 5).</summary>
+    private string Carrier(int playerId) => PlayerById(playerId)?.Name ?? "Jemand";
 
     public int PowerSockets => PowerStrips * Tuning.PowerStripSockets;
     public int NetworkPorts => _devices.Where(d => d.Kind is DeviceKind.Router or DeviceKind.Switch).Sum(d => d.Ports);
@@ -118,7 +126,7 @@ public sealed partial class Game
     };
 
     /// <summary>Ausrüstung kaufen. Kommt sofort (die Blechbude liefert per Lastenrad).</summary>
-    public ActionResult BuyEquipment(Equipment item)
+    internal ActionResult BuyEquipment(Equipment item)
     {
         switch (item)
         {
@@ -136,7 +144,7 @@ public sealed partial class Game
             case Equipment.NetworkSwitch: AddDevice(DeviceKind.Switch); break;
             case Equipment.CordlessScrewdriver: OwnsCordlessScrewdriver = true; break;
             case Equipment.MagneticBit: OwnsMagneticBit = true; break;
-            case Equipment.Laptop: OwnsLaptop = true; break;
+            case Equipment.Laptop: ActingPlayer.OwnsLaptop = true; break;
             case Equipment.Cot: Bed = Bed.Cot; break;
             case Equipment.Sofa: Bed = Bed.Sofa; break;
         }
@@ -147,7 +155,7 @@ public sealed partial class Game
     // ---------- Werkbank ----------
 
     /// <summary>Teil an der Werkbank festmachen oder lösen (Schraube, Hebel, Kabel). Liefert true, wenn eine Schraube runtergefallen ist.</summary>
-    public ActionResult<bool> ToggleStep(Server server, Part part, string step, bool undo = false)
+    internal ActionResult<bool> ToggleStep(Server server, Part part, string step, bool undo = false)
     {
         if (CanWorkOn(server, part) is { Ok: false } where) return ActionResult<bool>.Fail(where.Reason!);
         var wasClosed = server.IsClosed;
@@ -180,10 +188,11 @@ public sealed partial class Game
     // ---------- Tragen (Regel 12) ----------
 
     /// <summary>Server aufheben: von der Werkbank (auch offen oder unfertig), aus dem Regal oder vom Boden. Nur ausgeschaltet.</summary>
-    public ActionResult PickUp(Server server)
+    internal ActionResult PickUp(Server server)
     {
         if (CarriedServer is { } carried) return ActionResult.Fail($"Du trägst schon {carried.Name}. Zwei Server schafft nur Kalle. Sagt er.");
         if (CarriedDevice is { } device) return ActionResult.Fail($"Erst {device.Name} abstellen.");
+        if (server.Location == ServerLocation.Carried) return ActionResult.Fail($"{Carrier(server.CarriedBy)} trägt {server.Name} gerade.");
         if (server.IsPoweredOn) return ActionResult.Fail("Erst ausschalten. Laufende Server trägt man nicht spazieren.");
         if (CanLift(server) is { Ok: false } stacked) return stacked;
         // Auch offen oder halb gebaut tragbar (UX-Update); weiterbauen geht nur an der Werkbank (Regel 14).
@@ -193,6 +202,7 @@ public sealed partial class Game
         server.Position = null;
         server.StackedOn = null;
         server.Location = ServerLocation.Carried;
+        server.CarriedBy = ActingPlayer.Id;
         if (server.BoardUnscrewed) server.WobblyAfterCarry = true;
         return ActionResult.Success;
     }
@@ -210,9 +220,9 @@ public sealed partial class Game
     }
 
     /// <summary>Getragenen Server auf einen freien Regalplatz schieben.</summary>
-    public ActionResult PlaceInRack(Server server, int slot)
+    internal ActionResult PlaceInRack(Server server, int slot)
     {
-        if (server.Location != ServerLocation.Carried) return ActionResult.Fail("Den Server trägst du gerade nicht.");
+        if (!IsCarriedByMe(server)) return ActionResult.Fail("Den Server trägst du gerade nicht.");
         if (!IsShelfSlotFree(slot)) return ActionResult.Fail("Der Platz ist belegt.");
         server.Location = ServerLocation.Rack;
         server.RackSlot = slot;
@@ -220,26 +230,33 @@ public sealed partial class Game
     }
 
     /// <summary>Getragenen Server frei im Raum abstellen (Taste G, D-018). Ob der Platz frei ist, prüft der Client per Kollision.</summary>
-    public ActionResult PutDown(Server server, Placement? at = null)
+    internal ActionResult PutDown(Server server, Placement? at = null)
     {
-        if (server.Location != ServerLocation.Carried) return ActionResult.Fail("Den Server trägst du gerade nicht.");
+        if (!IsCarriedByMe(server)) return ActionResult.Fail("Den Server trägst du gerade nicht.");
         server.Location = ServerLocation.Floor;
         server.Position = at;
         return ActionResult.Success;
     }
 
     /// <summary>Automatisch absetzen (Einschlafen, Hinlegen, Nebenjob): erst ein freier Regalplatz, sonst Standardplatz des Clients.</summary>
-    internal void SetDownCarried()
+    internal void SetDownCarried(PlayerState player)
     {
-        if (CarriedServer is not { } server) return;
-        if (FirstFreeShelfSlot() is { } slot) PlaceInRack(server, slot);
-        else PutDown(server);
+        var before = _acting;
+        _acting = player;
+        try
+        {
+            if (CarriedDevice is { } device) (device.Carried, device.Position) = (false, null); // auf seinen Standardplatz
+            if (CarriedServer is not { } server) return;
+            if (FirstFreeShelfSlot() is { } slot) PlaceInRack(server, slot);
+            else PutDown(server);
+        }
+        finally { _acting = before; }
     }
 
     /// <summary>Getragenen Server zurück auf die Werkbank legen (zum Umbauen).</summary>
-    public ActionResult PutOnWorkbench(Server server)
+    internal ActionResult PutOnWorkbench(Server server)
     {
-        if (server.Location != ServerLocation.Carried) return ActionResult.Fail("Den Server trägst du gerade nicht.");
+        if (!IsCarriedByMe(server)) return ActionResult.Fail("Den Server trägst du gerade nicht.");
         if (WorkbenchServer is { } other) return ActionResult.Fail($"Auf der Werkbank liegt schon {other.Name}.");
         server.Location = ServerLocation.Workbench;
         Reveal(server);
@@ -247,21 +264,23 @@ public sealed partial class Game
     }
 
     /// <summary>Leiste, Router oder Switch aufheben. Die Stecker bleiben drin, die Kabel gehen mit (keine Kabellängen, Regel 13).</summary>
-    public ActionResult PickUpDevice(GarageDevice device)
+    internal ActionResult PickUpDevice(GarageDevice device)
     {
         if (CarriedServer is { } server) return ActionResult.Fail($"Du trägst schon {server.Name}.");
         if (CarriedDevice is { } other) return ActionResult.Fail($"Du trägst schon {other.Name}.");
+        if (device.Carried) return ActionResult.Fail($"{Carrier(device.CarriedBy)} trägt {device.Name} gerade.");
         if (CanLift(device) is { Ok: false } stacked) return stacked;
         device.Carried = true;
+        device.CarriedBy = ActingPlayer.Id;
         device.Position = null;
         device.StackedOn = null;
         return ActionResult.Success;
     }
 
     /// <summary>Getragenes Gerät frei abstellen (Taste G).</summary>
-    public ActionResult PutDownDevice(GarageDevice device, Placement at)
+    internal ActionResult PutDownDevice(GarageDevice device, Placement at)
     {
-        if (!device.Carried) return ActionResult.Fail($"{device.Name} trägst du gerade nicht.");
+        if (!IsCarriedByMe(device)) return ActionResult.Fail($"{device.Name} trägst du gerade nicht.");
         device.Carried = false;
         device.Position = at;
         return ActionResult.Success;

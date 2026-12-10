@@ -88,17 +88,18 @@ public sealed partial class Game
     }
 
     /// <summary>Job annehmen und die Szene mit Antwort <paramref name="answer"/> spielen. Zeit springt 0,25 Spieltag vor.</summary>
-    public ActionResult<SideJobResult> DoSideJob(SideJob job, int answer)
+    internal ActionResult<SideJobResult> DoSideJob(SideJob job, int answer)
     {
         if (!_sideJobOffers.Contains(job.Id)) return ActionResult<SideJobResult>.Fail("Der Job ist heute nicht im Angebot.");
         if (SideJobDoneToday) return ActionResult<SideJobResult>.Fail("Ein Job pro Tag reicht. Du hast auch noch eine Firma.");
         if (answer < 0 || answer >= job.Answers.Count) return ActionResult<SideJobResult>.Fail("Diese Antwort gibt es nicht.");
         if (IsSleeping) return ActionResult<SideJobResult>.Fail("Du schläfst.");
-        SetDownCarried();
+        SetDownCarried(ActingPlayer);
 
         LastSideJobDay = Clock.Day;
         _sideJobOffers.Remove(job.Id);
-        Update(Tuning.SideJobDays * Tuning.RealSecondsPerDay); // Server laufen weiter (Edge case)
+        // Server laufen weiter (Edge case). Zusammen läuft die Zeit für die anderen normal weiter: kein Vorspulen.
+        if (_players.Count(p => p.Online) == 1) Update(Tuning.SideJobDays * Tuning.RealSecondsPerDay);
 
         var chosen = job.Answers[answer];
         var pay = job.Pay;

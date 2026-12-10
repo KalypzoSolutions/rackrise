@@ -9,23 +9,72 @@ public enum Bed { Mat, Cot, Sofa }
 public enum SleepPlan { UntilMorning, Nap }
 
 /// <summary>Zusammenfassung nach dem Aufwachen (Regel 8).</summary>
-public sealed record SleepReport(double Hours, decimal MoneyChange, int NewAlerts, int NewMails, bool WokenByAlarm, string? Alarm, string Dream);
+public sealed record SleepReport(double Hours, decimal MoneyChange, int NewAlerts, int NewMails, bool WokenByAlarm, string? Alarm, string Dream, int Player = 1);
 
 /// <summary>Spieler: Energie, Kaffee, Schlafen (docs/features/coffee/design.md, docs/features/sleep/design.md).</summary>
 public sealed partial class Game
 {
     private double _coffeeLeft;
+    private int _coffeeFor = 1; // Spieler, der den Kaffee bekommt
     private double _repairLeft;
-    private int _cupDay;
-    private double _sleepUntilDay;
-    private double _sleepStartDay;
-    private decimal _sleepStartMoney;
-    private int _sleepStartAlerts;
-    private int _sleepStartMails;
-    private string? _wakeAlarm;
+    private readonly List<PlayerState> _players = [new(1, "Du") { Online = true }];
+    private PlayerState? _acting;
 
-    /// <summary>Energie 0–100 (Kaffee Regel 1).</summary>
-    public double Energy { get; internal set; } = Tuning.EnergyStart;
+    /// <summary>Alle Spieler; im Einzelspieler nur Spieler 1 (Mehrspieler Regel 2).</summary>
+    public IReadOnlyList<PlayerState> Players => _players;
+
+    public PlayerState? PlayerById(int id) => _players.FirstOrDefault(p => p.Id == id);
+
+    /// <summary>
+    /// Für wen die Regeln gerade rechnen: während eines Befehls sein Spieler, in der Simulation (Tick, Update, Speichern)
+    /// Spieler 1, damit alle Rechner dieselbe Welt rechnen (Technik 1). Sonst, also beim Anzeigen, der lokale Spieler.
+    /// </summary>
+    public PlayerState ActingPlayer => _acting ?? PlayerById(LocalPlayer) ?? _players[0];
+
+    /// <summary>Wer an diesem Rechner sitzt (nur für Anzeigen; der Mitspieler ist 2, 3 …).</summary>
+    public int LocalPlayer { get; set; } = 1;
+
+    /// <summary>Simulation ohne Befehl rechnet für Spieler 1, nie für den lokalen Spieler.</summary>
+    private PlayerState? Unattended()
+    {
+        var outer = _acting;
+        _acting ??= _players[0];
+        return outer;
+    }
+
+    private static readonly string[] PlayerColors = ["#e8a33d", "#3da5e8", "#5bc85b", "#d0508a"];
+
+    /// <summary>Neuer Mitspieler (Beitritt, Regel 3); gleicher Name bekommt „(2)“.</summary>
+    internal PlayerState AddPlayer(string name)
+    {
+        var unique = name;
+        for (var n = 2; _players.Any(p => p.Name == unique); n++) unique = $"{name} ({n})";
+        var id = _players.Max(p => p.Id) + 1;
+        var player = new PlayerState(id, unique) { Color = PlayerColors[(id - 1) % PlayerColors.Length] };
+        _players.Add(player);
+        return player;
+    }
+
+    /// <summary>Beitritt (Regel 3): wer mit demselben Namen schon mal da war, macht als derselbe Spieler weiter.</summary>
+    internal PlayerState Join(string name)
+    {
+        var player = _players.FirstOrDefault(p => p.Name == name && !p.Online) ?? AddPlayer(name);
+        player.Online = true;
+        return player;
+    }
+
+    /// <summary>Verbindung weg: Getragenes abstellen, aus dem Bett, offline. Server, Geld usw. bleiben.</summary>
+    internal ActionResult Leave(int id)
+    {
+        if (PlayerById(id) is not { } player || id == 1) return ActionResult.Fail("Diesen Mitspieler gibt es nicht.");
+        SetDownCarried(player);
+        player.IsSleeping = false;
+        player.Online = false;
+        return ActionResult.Success;
+    }
+
+    /// <summary>Energie 0–100 (Kaffee Regel 1) des handelnden Spielers.</summary>
+    public double Energy { get => ActingPlayer.Energy; internal set => ActingPlayer.Energy = value; }
 
     /// <summary>Kaffee läuft gerade durch (1000 W).</summary>
     public bool CoffeeBrewing => _coffeeLeft > 0;
@@ -39,10 +88,10 @@ public sealed partial class Game
     public bool RepairingCoffeeMachine => _repairLeft > 0;
 
     /// <summary>Tassen heute (ab der fünften zittert man).</summary>
-    public int CupsToday { get; private set; }
+    public int CupsToday => ActingPlayer.CupsToday;
 
     /// <summary>Zittern bis zu diesem Zeitpunkt (Spieltage).</summary>
-    public double JitterUntilDay { get; private set; }
+    public double JitterUntilDay => ActingPlayer.JitterUntilDay;
 
     public bool Jittery => Clock.TotalDays < JitterUntilDay;
 
@@ -69,26 +118,26 @@ public sealed partial class Game
     };
 
     /// <summary>Bei kritischem Alarm wecken (Schalter im Wachhund, Standard an).</summary>
-    public bool WakeOnCriticalAlert { get; set; } = true;
+    public bool WakeOnCriticalAlert { get; internal set; } = true;
 
-    public bool IsSleeping { get; private set; }
+    public bool IsSleeping => ActingPlayer.IsSleeping;
 
     /// <summary>Spielzeit, zu der der Schlaf endet.</summary>
-    public double SleepUntilDay => _sleepUntilDay;
+    public double SleepUntilDay => ActingPlayer.SleepUntilDay;
 
     /// <summary>Uhrzeit als Stunde 0–24.</summary>
     public double HourOfDay => Clock.SecondsIntoDay / Tuning.RealSecondsPerDay * 24;
 
     public bool IsNight => HourOfDay >= Tuning.NightStartHour || HourOfDay < Tuning.NightEndHour;
 
-    /// <summary>Kaffee fertig, mit Energie-Gewinn.</summary>
-    public event Action? CoffeeReady;
+    /// <summary>Kaffee fertig, mit Energie-Gewinn; Wert: wer ihn trinkt.</summary>
+    public event Action<int>? CoffeeReady;
 
     /// <summary>Die Kaffeemaschine ist kaputtgegangen (Rauchwölkchen).</summary>
     public event Action? CoffeeMachineBroke;
 
-    /// <summary>Auf der Tastatur eingeschlafen (Energie 0).</summary>
-    public event Action? PassedOut;
+    /// <summary>Auf der Tastatur eingeschlafen (Energie 0); Wert: der Spieler.</summary>
+    public event Action<int>? PassedOut;
 
     public event Action<SleepReport>? WokeUp;
 
@@ -99,52 +148,69 @@ public sealed partial class Game
     public void Tick(double realSeconds)
     {
         if (Clock.IsPaused || realSeconds <= 0) return;
-        if (IsSleeping)
+        var outer = Unattended();
+        try
         {
-            TickSleep(realSeconds);
-            TickBuddy(realSeconds);
-            return;
-        }
+            var online = _players.Where(p => p.Online).ToList();
+            if (online.All(p => p.IsSleeping))
+            {
+                // Zeitraffer nur, wenn alle schlafen (Mehrspieler); sonst schläft man in Echtzeit.
+                TickSleep(realSeconds, online);
+                TickBuddy(realSeconds);
+                return;
+            }
 
-        Update(realSeconds);
-        TickCoffee(realSeconds);
-        DrainEnergy(realSeconds);
-        TickBuddy(realSeconds);
+            Update(realSeconds);
+            TickCoffee(realSeconds);
+            foreach (var player in online)
+            {
+                if (!player.IsSleeping) DrainEnergy(player, realSeconds);
+                else
+                {
+                    player.Energy = Math.Min(100, player.Energy + EnergyPerHour(Bed) * realSeconds / (Tuning.RealSecondsPerDay / 24));
+                    if (Clock.TotalDays >= player.SleepUntilDay - 1e-9) WakeUp(player);
+                }
+            }
+            TickBuddy(realSeconds);
+        }
+        finally { _acting = outer; }
     }
 
-    private void DrainEnergy(double realSeconds)
+    private void DrainEnergy(PlayerState player, double realSeconds)
     {
         var factor = (IsNight ? Tuning.NightDrainFactor : 1) * (CoffeeMachineBroken ? Tuning.WithdrawalFactor : 1);
-        Energy = Math.Max(0, Energy - realSeconds / Tuning.EnergyDrainSecondsPerPoint * factor);
-        if (Energy <= 0) PassOut();
+        player.Energy = Math.Max(0, player.Energy - realSeconds / Tuning.EnergyDrainSecondsPerPoint * factor);
+        if (player.Energy <= 0) PassOut(player);
     }
 
     /// <summary>Eingeschlafen (Kaffee Regel 4): 0,25 Spieltag vorspulen, Server laufen weiter, Energie 60.</summary>
-    private void PassOut()
+    private void PassOut(PlayerState player)
     {
-        SetDownCarried(); // vorher abgestellt (Zusammenbau, Edge cases)
-        Update(Tuning.PassOutDays * Tuning.RealSecondsPerDay);
-        Energy = Tuning.EnergyAfterPassOut;
-        BuddySay("Alter, du hast auf der Tastatur geschlafen. Da steht jetzt 400-mal j.", force: true);
-        PassedOut?.Invoke();
+        SetDownCarried(player); // vorher abgestellt (Zusammenbau, Edge cases)
+        // Im Mehrspieler läuft die Zeit für die anderen weiter: kein Vorspulen.
+        if (_players.Count(p => p.Online) == 1) Update(Tuning.PassOutDays * Tuning.RealSecondsPerDay);
+        player.Energy = Tuning.EnergyAfterPassOut;
+        BuddySay($"Alter, {(player.Id == 1 ? "du hast" : player.Name + " hat")} auf der Tastatur geschlafen. Da steht jetzt 400-mal j.", force: true);
+        PassedOut?.Invoke(player.Id);
     }
 
     // ---------- Kaffee ----------
 
     /// <summary>Kaffee kochen: 10 s Brühen, 0,50 €, danach +35 Energie (Regel 2).</summary>
-    public ActionResult BrewCoffee()
+    internal ActionResult BrewCoffee()
     {
         if (CoffeeMachineBroken) return ActionResult.Fail("Die Maschine ist kaputt. Sie raucht nur noch beleidigt. Reparieren (30 €) oder neu kaufen (60 €, Bitbasar).");
         if (CoffeeBrewing) return ActionResult.Fail("Läuft schon durch. Geduld, junger Padawan.");
         if (!CircuitLive(Breaker.Kitchen)) return ActionResult.Fail("Kein Strom. Kein Kaffee. Die dunkelste Stunde.");
         if (!Wallet.TrySpend(Tuning.CoffeeEuro, "Kaffeebohnen")) return NoMoney();
         _coffeeLeft = Tuning.CoffeeBrewSeconds * WorkFactor;
+        _coffeeFor = ActingPlayer.Id;
         CheckFuse(); // 1000 W können genau der Tropfen sein
         return ActionResult.Success;
     }
 
     /// <summary>Reparieren: 30 €, 20 s Fummelei (Regel 5).</summary>
-    public ActionResult RepairCoffeeMachine()
+    internal ActionResult RepairCoffeeMachine()
     {
         if (!CoffeeMachineBroken) return ActionResult.Fail("Die Maschine läuft. Nicht anfassen, sonst geht sie kaputt.");
         if (RepairingCoffeeMachine) return ActionResult.Fail("Du fummelst schon.");
@@ -174,10 +240,11 @@ public sealed partial class Game
 
         // Fertig, auch wenn die Sicherung geflogen ist („Prioritäten.“).
         _coffeeLeft = 0;
-        Energy = Math.Min(100, Energy + Tuning.CoffeeEnergy);
-        if (_cupDay != Clock.Day) (_cupDay, CupsToday) = (Clock.Day, 0);
-        if (++CupsToday > Tuning.CupsBeforeJitter) JitterUntilDay = Clock.TotalDays + Tuning.JitterGameHours / 24;
-        CoffeeReady?.Invoke();
+        var drinker = PlayerById(_coffeeFor) ?? _players[0];
+        drinker.Energy = Math.Min(100, drinker.Energy + Tuning.CoffeeEnergy);
+        if (drinker.CupDay != Clock.Day) (drinker.CupDay, drinker.CupsToday) = (Clock.Day, 0);
+        if (++drinker.CupsToday > Tuning.CupsBeforeJitter) drinker.JitterUntilDay = Clock.TotalDays + Tuning.JitterGameHours / 24;
+        CoffeeReady?.Invoke(drinker.Id);
         if (Random.Chance(Tuning.CoffeeMachineBreakChance))
         {
             CoffeeMachineBroken = true;
@@ -194,12 +261,12 @@ public sealed partial class Game
             : ActionResult.Success;
 
     /// <summary>Schlafen bis morgen 07:00 oder 2 Stunden Nickerchen. Die Simulation läuft im Zeitraffer weiter.</summary>
-    public ActionResult LieDown(SleepPlan plan)
+    internal ActionResult LieDown(SleepPlan plan)
     {
         var check = CanLieDown();
         if (!check.Ok) return check;
         if (IsSleeping) return ActionResult.Fail("Du schläfst doch schon.");
-        SetDownCarried();
+        SetDownCarried(ActingPlayer);
 
         var now = Clock.TotalDays;
         double until;
@@ -215,56 +282,64 @@ public sealed partial class Game
 
     private void StartSleep(double untilDay)
     {
-        IsSleeping = true;
-        _sleepUntilDay = untilDay;
-        _sleepStartDay = Clock.TotalDays;
-        _sleepStartMoney = Wallet.Balance;
-        _sleepStartAlerts = _alerts.Count > 0 ? _alerts[^1].Id : 0;
-        _sleepStartMails = _mails.Count + _inquiries.Count;
-        _wakeAlarm = null;
+        var p = ActingPlayer;
+        p.IsSleeping = true;
+        p.SleepUntilDay = untilDay;
+        p.SleepStartDay = Clock.TotalDays;
+        p.SleepStartMoney = Wallet.Balance;
+        p.SleepStartAlerts = _alerts.Count > 0 ? _alerts[^1].Id : 0;
+        p.SleepStartMails = _mails.Count + _inquiries.Count;
+        p.WakeAlarm = null;
     }
 
-    private void TickSleep(double realSeconds)
+    private void TickSleep(double realSeconds, List<PlayerState> sleepers)
     {
         // 1 Spielstunde pro 0,5 s Echtzeit (Regel 3, Numbers).
         var hourSeconds = Tuning.RealSecondsPerDay / 24;
         var gameSeconds = realSeconds / Tuning.SleepRealSecondsPerGameHour * hourSeconds;
-        var remaining = (_sleepUntilDay - Clock.TotalDays) * Tuning.RealSecondsPerDay;
+        var remaining = (sleepers.Min(p => p.SleepUntilDay) - Clock.TotalDays) * Tuning.RealSecondsPerDay;
         gameSeconds = Math.Min(gameSeconds, Math.Max(0, remaining));
 
         // In Stunden-Schritten, damit ein Alarm rechtzeitig weckt.
-        while (gameSeconds > 1e-9 && IsSleeping)
+        while (gameSeconds > 1e-9 && sleepers.All(p => p.IsSleeping))
         {
             var step = Math.Min(gameSeconds, hourSeconds / 4);
             Update(step);
-            Energy = Math.Min(100, Energy + EnergyPerHour(Bed) * step / hourSeconds);
+            foreach (var p in sleepers) p.Energy = Math.Min(100, p.Energy + EnergyPerHour(Bed) * step / hourSeconds);
             gameSeconds -= step;
         }
-        if (IsSleeping && Clock.TotalDays >= _sleepUntilDay - 1e-9) WakeUp();
+        foreach (var p in sleepers)
+            if (p.IsSleeping && Clock.TotalDays >= p.SleepUntilDay - 1e-9) WakeUp(p);
     }
 
     private void OnAlertWhileSleeping(Alert alert)
     {
-        if (!IsSleeping || !alert.Critical || !WakeOnCriticalAlert) return;
-        _wakeAlarm = alert.Text;
-        WakeUp();
+        if (!alert.Critical || !WakeOnCriticalAlert) return;
+        foreach (var p in _players.Where(p => p.IsSleeping).ToList())
+        {
+            p.WakeAlarm = alert.Text;
+            WakeUp(p);
+        }
     }
 
     /// <summary>Schlaf beenden (Wecker, Alarm oder Spieler bricht ab).</summary>
-    public void WakeUp()
+    internal void WakeUp() => WakeUp(ActingPlayer);
+
+    private void WakeUp(PlayerState p)
     {
-        if (!IsSleeping) return;
-        IsSleeping = false;
-        var newAlerts = _alerts.Count(a => a.Id > _sleepStartAlerts);
-        var newMails = Math.Max(0, _mails.Count + _inquiries.Count - _sleepStartMails);
+        if (!p.IsSleeping) return;
+        p.IsSleeping = false;
+        var newAlerts = _alerts.Count(a => a.Id > p.SleepStartAlerts);
+        var newMails = Math.Max(0, _mails.Count + _inquiries.Count - p.SleepStartMails);
         var report = new SleepReport(
-            Math.Round((Clock.TotalDays - _sleepStartDay) * 24, 1),
-            Wallet.Balance - _sleepStartMoney,
+            Math.Round((Clock.TotalDays - p.SleepStartDay) * 24, 1),
+            Wallet.Balance - p.SleepStartMoney,
             newAlerts,
             newMails,
-            _wakeAlarm is not null,
-            _wakeAlarm,
-            Random.Pick(Dreams));
+            p.WakeAlarm is not null,
+            p.WakeAlarm,
+            Random.Pick(Dreams),
+            p.Id);
         WokeUp?.Invoke(report);
     }
 
@@ -289,15 +364,53 @@ public sealed partial class Game
         CoffeeMachineBroken = p.CoffeeMachineBroken;
         _repairLeft = p.RepairLeft;
         _coffeeLeft = p.CoffeeLeft;
-        CupsToday = p.CupsToday;
-        _cupDay = p.CupDay;
-        JitterUntilDay = p.JitterUntilDay;
+        _coffeeFor = p.CoffeeFor;
+        ActingPlayer.CupsToday = p.CupsToday;
+        ActingPlayer.CupDay = p.CupDay;
+        ActingPlayer.JitterUntilDay = p.JitterUntilDay;
         Bed = p.Bed;
         WakeOnCriticalAlert = p.WakeOnCriticalAlert;
         if (p.SleepUntilDay is { } until) StartSleep(until);
     }
 
+    /// <summary>Spieler 1 steht hier wie vor Version 15 (auch Gemeinsames wie die Kaffeemaschine); Mitspieler in <see cref="PlayersToData"/>.</summary>
     private Save.PlayerData PlayerToData() => new(
-        Energy, CoffeeMachineBroken, _repairLeft, _coffeeLeft, CupsToday, _cupDay, JitterUntilDay, Bed, WakeOnCriticalAlert,
-        IsSleeping ? _sleepUntilDay : null);
+        _players[0].Energy, CoffeeMachineBroken, _repairLeft, _coffeeLeft, _players[0].CupsToday, _players[0].CupDay, _players[0].JitterUntilDay, Bed, WakeOnCriticalAlert,
+        _players[0].IsSleeping ? _players[0].SleepUntilDay : null, _coffeeFor);
+
+    private List<Save.PlayerStateData> PlayersToData() => _players.Select(p => new Save.PlayerStateData(
+        p.Id, p.Name, p.Color, p.Position, p.Energy, p.CupsToday, p.CupDay, p.JitterUntilDay, p.IsSleeping ? p.SleepUntilDay : null, p.OwnsLaptop,
+        p.Consoles.Count == 0 ? null : p.Consoles.OrderBy(c => c.Key, StringComparer.Ordinal).ToDictionary(c => c.Key, c => c.Value.ToData(SavedLogLines)))).ToList();
+
+    /// <summary>Konsolen der Spieler, nach Servern und Geräten.</summary>
+    private void RestoreConsoles(List<Save.PlayerStateData>? players)
+    {
+        foreach (var d in players ?? [])
+            foreach (var (name, t) in d.Consoles ?? [])
+                ConsoleOf(PlayerById(d.Id)!, name).Restore(t);
+    }
+
+    /// <summary>Ab Version 15: alle Spieler. Spieler 1 kam schon über <see cref="RestorePlayer"/>; hier Name, Farbe, Laptop und die Mitspieler.</summary>
+    private void RestorePlayers(List<Save.PlayerStateData>? players)
+    {
+        foreach (var d in players ?? [])
+        {
+            var p = PlayerById(d.Id) ?? new PlayerState(d.Id, d.Name);
+            if (!_players.Contains(p)) _players.Add(p);
+            p.Name = d.Name;
+            p.Color = d.Color;
+            p.Position = d.Position;
+            p.Energy = Math.Clamp(d.Energy, 0, 100);
+            p.CupsToday = d.CupsToday;
+            p.CupDay = d.CupDay;
+            p.JitterUntilDay = d.JitterUntilDay;
+            p.OwnsLaptop = d.OwnsLaptop;
+            if (d.SleepUntilDay is { } until && !p.IsSleeping)
+            {
+                _acting = p;
+                StartSleep(until);
+                _acting = null;
+            }
+        }
+    }
 }

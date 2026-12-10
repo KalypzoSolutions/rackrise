@@ -108,7 +108,7 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
-    public ActionResult TakeLoan(decimal amount, int weeks)
+    internal ActionResult TakeLoan(decimal amount, int weeks)
     {
         if (CanTakeLoan(amount, weeks) is { Ok: false } no) return no;
         var loan = new Loan(_nextLoanId++, amount, weeks, LoanInterest(amount, weeks), Clock.Day);
@@ -119,7 +119,7 @@ public sealed partial class Game
     }
 
     /// <summary>Früher zurückzahlen ohne Strafe (Regel 5).</summary>
-    public ActionResult RepayLoan(Loan loan)
+    internal ActionResult RepayLoan(Loan loan)
     {
         if (!_loans.Contains(loan)) return ActionResult.Fail("Den Kredit gibt es nicht (mehr).");
         if (!Wallet.TrySpend(loan.PayoffEuro, $"Sparschwein: Kredit {loan.Id} zurückgezahlt"))
@@ -150,7 +150,7 @@ public sealed partial class Game
     }
 
     /// <summary>Kunden auf einen anderen Server umziehen; in der Umzugszeit ist der Dienst weg.</summary>
-    public ActionResult Migrate(Contract contract, Server target)
+    internal ActionResult Migrate(Contract contract, Server target)
     {
         if (CanMigrate(contract, target) is { Ok: false } no) return no;
         var minutes = MigrationMinutes(contract);
@@ -163,7 +163,7 @@ public sealed partial class Game
     }
 
     /// <summary>Sofort kündigen: Ruf −10, beleidigte Abschiedsmail.</summary>
-    public ActionResult CancelContract(Contract contract)
+    internal ActionResult CancelContract(Contract contract)
     {
         if (contract.Status is not (ContractStatus.Active or ContractStatus.WaitingForProvisioning))
             return ActionResult.Fail("Der Auftrag läuft nicht mehr.");
@@ -173,7 +173,7 @@ public sealed partial class Game
         return new ActionResult(true, $"{contract.CustomerName} ist gekündigt. Ruf −{Tuning.ReputationLossPlayerCancel}.");
     }
 
-    public ActionResult SetNoRenewal(Contract contract, bool noRenewal = true)
+    internal ActionResult SetNoRenewal(Contract contract, bool noRenewal = true)
     {
         if (contract.Status != ContractStatus.Active) return ActionResult.Fail("Nur laufende Aufträge.");
         contract.NoRenewal = noRenewal;

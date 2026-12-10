@@ -19,9 +19,9 @@ public sealed partial class Game
         Enumerable.Range(0, Tuning.StorageServerSlots).Cast<int?>().FirstOrDefault(i => StoredServers.All(s => s.RackSlot != i));
 
     /// <summary>Getragenen Server ins Lagerregal stellen.</summary>
-    public ActionResult StoreServer(Server server)
+    internal ActionResult StoreServer(Server server)
     {
-        if (server.Location != ServerLocation.Carried) return ActionResult.Fail("Den Server trägst du gerade nicht.");
+        if (!IsCarriedByMe(server)) return ActionResult.Fail("Den Server trägst du gerade nicht.");
         if (ContractsOn(server).Any()) return ActionResult.Fail($"Auf {server.Name} laufen noch Kunden. Erst umziehen oder kündigen, dann einlagern.");
         if (FreeStorageSlot() is not { } slot) return ActionResult.Fail($"Das Lagerregal ist voll ({Tuning.StorageServerSlots} Server). Erst einen rausholen oder ausschlachten.");
         server.Location = ServerLocation.Storage;
@@ -63,7 +63,7 @@ public sealed partial class Game
     /// Teil samt allem, was davor raus muss, ausbauen: Seitenteil ab, Stecker ab, Schrauben raus, ins Lager.
     /// Prüft vorher, ob alles hier erlaubt ist (Regel 14), und ändert dann nichts, wenn nicht.
     /// </summary>
-    public ActionResult StripPart(Server server, Part part)
+    internal ActionResult StripPart(Server server, Part part)
     {
         var order = StripOrder(server, part);
         if (order.Count == 0) return ActionResult.Fail("Das Teil ist nicht in diesem Server.");
@@ -110,7 +110,7 @@ public sealed partial class Game
         gallop ? Tuning.PackpferdGallopEuro : items >= Tuning.PackpferdFreeFromEuro ? 0m : Tuning.PackpferdStandardEuro;
 
     /// <summary>„Jetzt kaufen mit 1-Klick“: ein Paket je Kauf, Standard übermorgen 08:00, Galopp morgen 08:00.</summary>
-    public ActionResult BuyPackpferd(CatalogEntry entry, bool gallop = false)
+    internal ActionResult BuyPackpferd(CatalogEntry entry, bool gallop = false)
     {
         if (!PackpferdOffers.Contains(entry)) return ActionResult.Fail("Das führt Packpferd nicht.");
         var price = Catalog.ListPrice(entry);

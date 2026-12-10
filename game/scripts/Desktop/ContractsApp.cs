@@ -114,15 +114,15 @@ public partial class ContractsApp(Sim.Game game, GaragixDesktop desktop) : ListA
             foreach (var target in game.Servers.Where(s => game.CanMigrate(c, s).Ok))
             {
                 var t = target;
-                actions.AddChild(Ui.Button($"Umziehen auf {t.Name} ({Sim.Game.MigrationMinutes(c):0} min)", () => Report(game.Migrate(c, t), $"{c.CustomerName} zieht auf {t.Name} um.")));
+                actions.AddChild(Ui.Button($"Umziehen auf {t.Name} ({Sim.Game.MigrationMinutes(c):0} min)", () => Report(game.Execute(new Sim.Migrate(c.Id, t.Id)), $"{c.CustomerName} zieht auf {t.Name} um.")));
             }
         if (!waiting)
             actions.AddChild(Ui.Button(c.NoRenewal ? "Doch verlängern lassen" : "Nicht verlängern",
-                () => { Report(game.SetNoRenewal(c, !c.NoRenewal), c.NoRenewal ? "Endet zum Laufzeitende, ohne Ruf-Verlust." : "Darf wieder verlängern."); Refresh(); }));
+                () => { Report(game.Execute(new Sim.SetNoRenewal(c.Id, !c.NoRenewal)), c.NoRenewal ? "Endet zum Laufzeitende, ohne Ruf-Verlust." : "Darf wieder verlängern."); Refresh(); }));
         if (_confirmCancel == c)
             actions.AddChild(Ui.Button($"Wirklich kündigen? Ruf −{Sim.Tuning.ReputationLossPlayerCancel}", () =>
             {
-                Report(game.CancelContract(c), $"{c.CustomerName} ist gekündigt.");
+                Report(game.Execute(new Sim.CancelContract(c.Id)), $"{c.CustomerName} ist gekündigt.");
                 _confirmCancel = null;
                 _open = null;
                 Refresh();

@@ -74,7 +74,7 @@ public sealed partial class Game
     public bool Throttling => RoomCelsius > Tuning.ThrottleCelsius;
 
     /// <summary>Sicherung zurücksetzen (Sicherungskasten neben dem Tor).</summary>
-    public ActionResult ResetFuse()
+    internal ActionResult ResetFuse()
     {
         if (!FuseTripped) return ActionResult.Fail("Die Sicherung ist drin. Alles gut.");
         FuseTripped = false;
@@ -82,7 +82,7 @@ public sealed partial class Game
     }
 
     /// <summary>Server einschalten (am Regal): prüft Sicherung und Hitze, dann die Fehlerbilder des Servers.</summary>
-    public ActionResult PowerOn(Server server)
+    internal ActionResult PowerOn(Server server)
     {
         if (FuseTripped) return ActionResult.Fail("Kein Strom. Die Sicherung ist rausgeflogen. Sicherungskasten neben dem Tor!");
         if (RoomCelsius > Tuning.ShutdownCelsius)
@@ -101,7 +101,7 @@ public sealed partial class Game
     }
 
     /// <summary>Admin-PC hochfahren (am Schreibtisch).</summary>
-    public ActionResult PowerOnAdminPc()
+    internal ActionResult PowerOnAdminPc()
     {
         if (FuseTripped) return ActionResult.Fail("Kein Strom. Die Sicherung ist raus.");
         if (!CircuitLive(Breaker.Desk)) return ActionResult.Fail("Kein Strom am Schreibtisch. Sicherung „Schreibtisch & Netzwerk“ ist unten.");
@@ -111,15 +111,15 @@ public sealed partial class Game
     }
 
     /// <summary>„Herunterfahren“ im Startmenü: Der PC ist wirklich aus, die Server laufen weiter.</summary>
-    public void ShutDownAdminPc() => AdminPcOn = false;
+    internal void ShutDownAdminPc() => AdminPcOn = false;
 
-    public void SetDoor(bool open)
+    internal void SetDoor(bool open)
     {
         if (open && !DoorOpen) OnDoorOpened();
         DoorOpen = open;
     }
 
-    public ActionResult SetFan(bool on)
+    internal ActionResult SetFan(bool on)
     {
         if (!OwnsFan) return ActionResult.Fail("Du hast keinen Ventilator. Gibt's in der Blechbude.");
         if (on && !CircuitLive(Breaker.Kitchen)) return ActionResult.Fail("Kein Strom. Sicherung „Kaffee & Klima“ ist unten.");
@@ -128,7 +128,7 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
-    public ActionResult SetAirConditioner(bool on)
+    internal ActionResult SetAirConditioner(bool on)
     {
         if (!OwnsAirConditioner) return ActionResult.Fail("Du hast kein Klimagerät. Gibt's in der Blechbude.");
         if (on && !CircuitLive(Breaker.Kitchen)) return ActionResult.Fail("Kein Strom. Sicherung „Kaffee & Klima“ ist unten.");
@@ -137,7 +137,7 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
-    public ActionResult BuyFan()
+    internal ActionResult BuyFan()
     {
         if (OwnsFan) return ActionResult.Fail("Ein Ventilator reicht. Zwei machen nur mehr Wind um nichts.");
         if (!Wallet.TrySpend(Tuning.FanEuro, "Blechbude: Standventilator")) return NoMoney();
@@ -145,7 +145,7 @@ public sealed partial class Game
         return ActionResult.Success;
     }
 
-    public ActionResult BuyAirConditioner()
+    internal ActionResult BuyAirConditioner()
     {
         if (OwnsAirConditioner) return ActionResult.Fail("Du hast schon ein Klimagerät.");
         if (!Wallet.TrySpend(Tuning.AirConditionerEuro, "Blechbude: Mobiles Klimagerät")) return NoMoney();

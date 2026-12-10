@@ -20,7 +20,7 @@ public sealed partial class Game
     public IReadOnlyList<ChatMessage> Chat => _chat;
 
     /// <summary>„Kalle stummschalten“ (Regel 3).</summary>
-    public bool BuddyMuted { get; set; }
+    public bool BuddyMuted { get; internal set; }
 
     /// <summary>Kalle tippt gerade (Nachricht in der Warteschlange).</summary>
     public bool BuddyTyping => _pendingChat.Count > 0;
@@ -131,7 +131,7 @@ public sealed partial class Game
     }
 
     /// <summary>Spieler schreibt Kalle zurück. Kalle antwortet immer gleich hilfreich.</summary>
-    public void ChatToBuddy(string text)
+    internal void ChatToBuddy(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
         _chat.Add(new ChatMessage("Du", text.Trim(), Clock.Day));

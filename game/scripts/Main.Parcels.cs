@@ -1,4 +1,5 @@
 using Godot;
+using RackRise.Sim;
 using RackRise.Sim.Market;
 
 namespace RackRise.Client;
@@ -68,20 +69,19 @@ public partial class Main
     /// <summary>Testbild: Geld, Warenkorb voll, ein Gebot, zwei Kurier-Pakete vor dem Tor.</summary>
     private void DemoShopping()
     {
-        _game.Wallet.Earn(3000, "Demo");
-        _game.Reputation.Change(30 - _game.Reputation.Value);
-        foreach (var l in _game.Listings.Where(l => l.Kind == ListingKind.FixedPrice && !l.PickupOnly).Take(3).ToList()) _game.AddToCart(l);
+        _game.Execute(new Cheat(Money: 3000, Reputation: 30 - _game.Reputation.Value));
+        foreach (var l in _game.Listings.Where(l => l.Kind == ListingKind.FixedPrice && !l.PickupOnly).Take(3).ToList()) _game.Execute(new AddListingToCart(l.Id));
         var auction = _game.Listings.Where(l => l.Kind == ListingKind.Auction).MaxBy(l => l.EndsAt);
-        if (auction is not null) _game.Bid(auction, _game.ShownPrice(auction) + 20);
+        if (auction is not null) _game.Execute(new Bid(auction.Id, _game.ShownPrice(auction) + 20));
         foreach (var name in new[] { "Rechenknecht Q4", "Volt-O-Mat 450" })
         {
-            _game.AddToCart(Sim.Parts.Catalog.Find(name)!);
-            _game.CheckoutBlechbude(Shipping.Courier);
+            _game.Execute(new AddDealerItemToCart(Sim.Parts.Catalog.Find(name)!.Name));
+            _game.Execute(new CheckoutBlechbude(Shipping.Courier));
         }
-        _game.SaveSearch("DDR4");
+        _game.Execute(new SaveSearch("DDR4"));
         _game.Tick(2.1 / 24 * Sim.Tuning.RealSecondsPerDay);
-        _game.Buy(_game.Listings.First(l => l.Kind == ListingKind.FixedPrice && !l.PickupOnly && !_game.BitbasarCart.Contains(l.Id)), Shipping.Spar);
-        _game.AddToCart(Sim.Parts.Catalog.Find("Merkhilfe 16 GB DDR4")!);
-        _game.AddToCart(Sim.Parts.Catalog.Find("Merkhilfe 16 GB DDR4")!);
+        _game.Execute(new BuyListing(_game.Listings.First(l => l.Kind == ListingKind.FixedPrice && !l.PickupOnly && !_game.BitbasarCart.Contains(l.Id)).Id, Shipping.Spar));
+        _game.Execute(new AddDealerItemToCart(Sim.Parts.Catalog.Find("Merkhilfe 16 GB DDR4")!.Name));
+        _game.Execute(new AddDealerItemToCart(Sim.Parts.Catalog.Find("Merkhilfe 16 GB DDR4")!.Name));
     }
 }

@@ -24,7 +24,7 @@ public sealed partial class Game
     public IReadOnlyList<string> Bookmarks => _bookmarks;
 
     /// <summary>Name der eigenen Firma (Firmen-Homepage).</summary>
-    public string CompanyName { get; set; } = "Garagen-Hosting";
+    public string CompanyName { get; internal set; } = "Garagen-Hosting";
 
     /// <summary>Webadresse der eigenen Firma.</summary>
     public string CompanyAddress => new string(CompanyName.ToLowerInvariant()
@@ -34,20 +34,20 @@ public sealed partial class Game
     public bool IsWatched(int listingId) => _watchlist.Any(w => w.ListingId == listingId);
 
     /// <summary>Stern-Knopf: merken oder vergessen.</summary>
-    public void ToggleWatch(Listing listing)
+    internal void ToggleWatch(Listing listing)
     {
         if (_watchlist.RemoveAll(w => w.ListingId == listing.Id) == 0)
             _watchlist.Add(new WatchItem(listing.Id, listing.Title, ShownPrice(listing)));
         MarketVersion++;
     }
 
-    public void RemoveWatch(int listingId)
+    internal void RemoveWatch(int listingId)
     {
         _watchlist.RemoveAll(w => w.ListingId == listingId);
         MarketVersion++;
     }
 
-    public void ToggleBookmark(string address)
+    internal void ToggleBookmark(string address)
     {
         if (!_bookmarks.Remove(address)) _bookmarks.Add(address);
     }

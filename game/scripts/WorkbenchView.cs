@@ -1,4 +1,5 @@
 using Godot;
+using RackRise.Sim;
 using RackRise.Sim.Parts;
 using RackRise.Sim.Servers;
 
@@ -299,13 +300,13 @@ public partial class WorkbenchView : Control
             _steps.AddChild(Ui.Label("Die Werkbank ist leer.", Ui.Muted));
             _steps.AddChild(Ui.Button("+ Neuen Server anfangen", () =>
             {
-                var r = _game.StartServerOnWorkbench();
+                var r = _game.Execute(new StartServerOnWorkbench());
                 Say(r.Ok ? $"{r.Value!.Name} liegt bereit. Zuerst ein Gehäuse drauf." : r.Reason!, r.Ok);
                 Rebuild(force: true);
             }));
             var floor = _game.Servers.Where(x => x.Location == ServerLocation.Floor).ToList();
             if (_game.CarriedServer is { } carried)
-                _steps.AddChild(Ui.Button($"{carried.Name} aus den Armen ablegen", () => Do(_game.PutOnWorkbench(carried), $"{carried.Name} liegt auf der Werkbank.")));
+                _steps.AddChild(Ui.Button($"{carried.Name} aus den Armen ablegen", () => Do(_game.Execute(new PutOnWorkbench(carried.Id)), $"{carried.Name} liegt auf der Werkbank.")));
             foreach (var f in floor) _steps.AddChild(Ui.Label($"{f.Name} steht im Raum. Aufheben (am Server) und herbringen.", Ui.Muted));
             return;
         }
@@ -360,11 +361,11 @@ public partial class WorkbenchView : Control
             }
         }
         var actions = new HFlowContainer();
-        actions.AddChild(Ui.Button($"Entstauben ({_game.DustSprays})", () => Do(_game.Dust(s), "Pffft! Staubwolke."), _game.DustSprays > 0, "bench/dust"));
+        actions.AddChild(Ui.Button($"Entstauben ({_game.DustSprays})", () => Do(_game.Execute(new Dust(s.Id)), "Pffft! Staubwolke."), _game.DustSprays > 0, "bench/dust"));
         if (AtWorkbench) // vor Ort bleibt der Server stehen; Aufheben geht im Fenster des Servers
             actions.AddChild(Ui.Button("Aufheben", () =>
             {
-                var r = _game.PickUp(s);
+                var r = _game.Execute(new PickUp(s.Id));
                 Do(r, s.IsClosed && s.IsComplete ? $"{s.Name} ist in deinen Armen. Ab ins Regal." : $"{s.Name} ist in deinen Armen, halb offen. Nichts verlieren!");
                 if (r.Ok) _arms("grab");
             }, true, "action/pick_up"));
@@ -621,7 +622,7 @@ public partial class WorkbenchView : Control
         if (Server is null)
         {
             if (!AtWorkbench) return;
-            var r = _game.StartServerOnWorkbench();
+            var r = _game.Execute(new StartServerOnWorkbench());
             if (!r.Ok)
             {
                 Say(r.Reason!, false);
@@ -632,7 +633,7 @@ public partial class WorkbenchView : Control
         _arms("insert");
         Busy(_game.InstallSeconds, () =>
         {
-            var result = _game.InstallPart(s, part, handsOn: true);
+            var result = _game.Execute(new InstallPart(s.Id, part.Id, HandsOn: true));
             Do(result, part is Chassis ? $"{part.Name} liegt bereit. Seitenteil ist zu: erst die Rändelschrauben lösen (Häkchen „Lösen“)." : $"{part.Name} sitzt. Jetzt festmachen!");
             if (result.Ok) Sfx.Play("click", -8);
         });
@@ -647,7 +648,7 @@ public partial class WorkbenchView : Control
         if (Assembly.IsScrew(step)) Sfx.Play("screw", -10);
         Busy(seconds, () =>
         {
-            var r = _game.ToggleStep(s, part, step, undo);
+            var r = _game.Execute(new ToggleStep(s.Id, part.Id, step, undo));
             if (!r.Ok)
             {
                 Say(r.Reason!, false);
@@ -673,7 +674,7 @@ public partial class WorkbenchView : Control
         Sfx.Play("screw", -10);
         Busy(_game.StripSeconds(s, part), () =>
         {
-            var r = _game.StripPart(s, part);
+            var r = _game.Execute(new StripPart(s.Id, part.Id));
             Say(r.Reason ?? "", r.Ok);
             if (r.Ok) Sfx.Play("click", -8);
             Rebuild(force: true);

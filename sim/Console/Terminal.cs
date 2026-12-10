@@ -59,13 +59,13 @@ public sealed partial class Terminal(Game game)
     public List<string> Log { get; } = [];
 
     /// <summary>Befehl eintippen. Gibt die Ausgabe zurück (kann leer sein).</summary>
-    public string Execute(string input) => Run(Session, input, durationFactor: 1, logPrompt: Prompt);
+    internal string Execute(string input) => Run(Session, input, durationFactor: 1, logPrompt: Prompt);
 
     /// <summary>
     /// Klick-Weg (D-002): führt den Befehl auf <paramref name="server"/> aus, ohne die Sitzung zu wechseln,
     /// tippt ihn sichtbar ins Log und braucht länger (<see cref="Tuning.ClickPathFactor"/>).
     /// </summary>
-    public string ExecuteViaClick(Server server, string command) =>
+    internal string ExecuteViaClick(Server server, string command) =>
         Run(server, command, Tuning.ClickPathFactor, logPrompt: $"root@{server.Name}:~# [Klick]");
 
     private string Run(Server? target, string input, double durationFactor, string logPrompt)

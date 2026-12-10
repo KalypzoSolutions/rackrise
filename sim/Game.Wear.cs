@@ -93,7 +93,7 @@ public sealed partial class Game
     }
 
     /// <summary>RAID 1 wieder vollständig machen: neue Platte spiegeln (Regel 4, mdadm --add).</summary>
-    public ActionResult StartRebuild(Server server, Drive drive, double factor = 1)
+    internal ActionResult StartRebuild(Server server, Drive drive, double factor = 1)
     {
         if (!server.Drives.Contains(drive)) return ActionResult.Fail("Diese Platte steckt nicht in dem Server.");
         if (!server.OsInstalled || server.StorageMode != StorageMode.Mirror) return ActionResult.Fail("Auf diesem Server läuft kein RAID 1.");
@@ -111,7 +111,7 @@ public sealed partial class Game
     }
 
     /// <summary>Druckluftspray kaufen (5 €, sofort da).</summary>
-    public ActionResult BuyDustSpray()
+    internal ActionResult BuyDustSpray()
     {
         if (!Wallet.TrySpend(Tuning.DustSprayEuro, "Bitbasar: Druckluftspray"))
             return ActionResult.Fail($"Zu wenig Geld: Das würde über die Dispo-Grenze von {Tuning.OverdraftLimitEuro} € gehen.");
@@ -120,7 +120,7 @@ public sealed partial class Game
     }
 
     /// <summary>Entstauben: Lüfter von CPU und Netzteil +20 Zustand, höchstens 90 % (Regel 6). Server muss aus sein.</summary>
-    public ActionResult Dust(Server server)
+    internal ActionResult Dust(Server server)
     {
         if (server.IsPoweredOn) return ActionResult.Fail("Erst ausschalten. Druckluft in laufende Lüfter ist eine schlechte Idee.");
         if (DustSprays == 0) return ActionResult.Fail("Kein Druckluftspray da. Gibt's im Bitbasar für 5 €.");
@@ -131,7 +131,7 @@ public sealed partial class Game
     }
 
     /// <summary>Kaputtes Teil beim Wertstoffhof abgeben (2 €, Regel 7).</summary>
-    public ActionResult Dispose(Part part)
+    internal ActionResult Dispose(Part part)
     {
         if (!part.IsBroken) return ActionResult.Fail("Das Teil ist noch heil. Lieber verkaufen.");
         if (!Inventory.Contains(part)) return ActionResult.Fail("Das Teil liegt nicht im Lager.");
